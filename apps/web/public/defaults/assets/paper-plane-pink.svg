@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160">
+  <defs>
+    <linearGradient id="topWing" x1="0%" y1="0%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#FCE4EC" />
+      <stop offset="50%" stop-color="#F06292" />
+      <stop offset="100%" stop-color="#C2185B" />
+    </linearGradient>
+    <linearGradient id="bottomWing" x1="0%" y1="100%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#E1BEE7" />
+      <stop offset="55%" stop-color="#D81B60" />
+      <stop offset="100%" stop-color="#880E4F" />
+    </linearGradient>
+    <linearGradient id="innerFold" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#6A1B4D" />
+      <stop offset="100%" stop-color="#AD1457" />
+    </linearGradient>
+  </defs>
+  <!-- Nose aligned cleanly along +X axis (0 deg) so Math.atan2(dy, dx) steers the nose exactly -->
+  <polygon points="150,80 18,30 46,74" fill="url(#topWing)" stroke="#FFFFFF" stroke-width="2.5" stroke-linejoin="round" />
+  <polygon points="150,80 46,86 18,130" fill="url(#bottomWing)" stroke="#FFFFFF" stroke-width="2.5" stroke-linejoin="round" />
+  <polygon points="150,80 46,74 34,96 46,86" fill="url(#innerFold)" />
+  <line x1="46" y1="80" x2="148" y2="80" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.85" />
+</svg>

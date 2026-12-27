@@ -13,6 +13,7 @@
     "@oneremo/remotion": "workspace:*",
     "@radix-ui/react-slot": "^1.2.0",
     "@remotion/player": "4.0.286",
+    "@supabase/supabase-js": "^2.121.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^0.487.0",

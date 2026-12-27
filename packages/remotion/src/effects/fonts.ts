@@ -27,6 +27,9 @@ const FALLBACK_STACK: Record<CuratedFont, string> = {
 };
 
 export function loadCuratedFont(font: CuratedFont): string {
+  if (typeof window === "undefined") {
+    return FALLBACK_STACK[font];
+  }
   const cached = loadedFontFamilyCache.get(font);
   if (cached) {
     return cached;

@@ -6,7 +6,9 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./schema": "./src/schema.ts"
+    "./schema": "./src/schema.ts",
+    "./master": "./src/MasterComposition.tsx",
+    "./slots": "./src/utils/slots.ts"
   },
   "scripts": {
     "dev": "remotion studio src/entry.ts",
