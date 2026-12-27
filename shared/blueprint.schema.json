@@ -1,0 +1,1039 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://studio.local/schemas/blueprint.v1.schema.json",
+    "title": "MotionTemplateBlueprint",
+    "description": "Single Source of Truth untuk Blueprint JSON Remotion (Zod & Pydantic).",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "version",
+        "meta",
+        "theme",
+        "editableSlots",
+        "scenes"
+    ],
+    "properties": {
+        "version": {
+            "type": "string",
+            "const": "1.0"
+        },
+        "meta": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "title",
+                "width",
+                "height",
+                "fps",
+                "durationInFrames"
+            ],
+            "properties": {
+                "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                },
+                "width": {
+                    "type": "integer",
+                    "enum": [
+                        1080,
+                        1920
+                    ],
+                    "default": 1080
+                },
+                "height": {
+                    "type": "integer",
+                    "enum": [
+                        1920,
+                        1080,
+                        1350
+                    ],
+                    "default": 1920
+                },
+                "fps": {
+                    "type": "integer",
+                    "enum": [
+                        30,
+                        60
+                    ],
+                    "default": 60
+                },
+                "durationInFrames": {
+                    "type": "integer",
+                    "minimum": 60,
+                    "maximum": 7200
+                },
+                "bpm": {
+                    "type": "number",
+                    "minimum": 40,
+                    "maximum": 240
+                },
+                "beatFrames": {
+                    "type": "array",
+                    "description": "Daftar frame ketukan musik hasil analisis librosa.",
+                    "items": {
+                        "type": "integer",
+                        "minimum": 0
+                    }
+                }
+            }
+        },
+        "theme": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "lightBackground",
+                "darkBackground",
+                "primaryTextLight",
+                "primaryTextDark",
+                "accentColor",
+                "secondaryAccent",
+                "fontHeading",
+                "fontBody"
+            ],
+            "properties": {
+                "lightBackground": {
+                    "$ref": "#/$defs/HexColor"
+                },
+                "darkBackground": {
+                    "$ref": "#/$defs/HexColor"
+                },
+                "lyricsBackground": {
+                    "$ref": "#/$defs/HexColor"
+                },
+                "primaryTextLight": {
+                    "$ref": "#/$defs/HexColor"
+                },
+                "primaryTextDark": {
+                    "$ref": "#/$defs/HexColor"
+                },
+                "accentColor": {
+                    "$ref": "#/$defs/HexColor"
+                },
+                "secondaryAccent": {
+                    "$ref": "#/$defs/HexColor"
+                },
+                "ribbonGradient": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 4,
+                    "items": {
+                        "$ref": "#/$defs/HexColor"
+                    }
+                },
+                "fontHeading": {
+                    "$ref": "#/$defs/CuratedFont"
+                },
+                "fontBody": {
+                    "$ref": "#/$defs/CuratedFont"
+                }
+            }
+        },
+        "editableSlots": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "photos",
+                "texts",
+                "assets"
+            ],
+            "properties": {
+                "photos": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/MediaSlot"
+                    }
+                },
+                "texts": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/TextSlot"
+                    }
+                },
+                "assets": {
+                    "type": "array",
+                    "description": "Aset kustom seperti frame HP, stiker/pesawat kertas, atau logo.",
+                    "items": {
+                        "$ref": "#/$defs/AssetSlot"
+                    }
+                },
+                "audio": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "additionalProperties": false,
+                    "required": [
+                        "slotId",
+                        "label",
+                        "defaultUrl"
+                    ],
+                    "properties": {
+                        "slotId": {
+                            "type": "string",
+                            "minLength": 1
+                        },
+                        "label": {
+                            "type": "string",
+                            "minLength": 1
+                        },
+                        "defaultUrl": {
+                            "type": "string",
+                            "minLength": 1
+                        },
+                        "startFromSec": {
+                            "type": "number",
+                            "minimum": 0,
+                            "default": 0
+                        },
+                        "volume": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "default": 1
+                        }
+                    }
+                }
+            }
+        },
+        "scenes": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 30,
+            "items": {
+                "oneOf": [
+                    {
+                        "$ref": "#/$defs/SceneDeviceCameraIntro"
+                    },
+                    {
+                        "$ref": "#/$defs/ScenePhoneMockupStage"
+                    },
+                    {
+                        "$ref": "#/$defs/SceneSyncedLyricsView"
+                    },
+                    {
+                        "$ref": "#/$defs/SceneVinylTurntable"
+                    },
+                    {
+                        "$ref": "#/$defs/SceneRibbonPathTypography"
+                    },
+                    {
+                        "$ref": "#/$defs/SceneMusicPlayerOutro"
+                    },
+                    {
+                        "$ref": "#/$defs/ScenePhotoVelocityCut"
+                    },
+                    {
+                        "$ref": "#/$defs/SceneKineticTypoSolo"
+                    },
+                    {
+                        "$ref": "#/$defs/SceneCodeEditorWindow"
+                    }
+                ]
+            }
+        }
+    },
+    "$defs": {
+        "HexColor": {
+            "type": "string",
+            "pattern": "^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$"
+        },
+        "CuratedFont": {
+            "type": "string",
+            "enum": [
+                "Plus Jakarta Sans",
+                "Inter",
+                "Syne",
+                "Space Grotesk",
+                "Playfair Display",
+                "Montserrat",
+                "Bricolage Grotesque",
+                "JetBrains Mono",
+                "Instrument Serif",
+                "Poppins"
+            ]
+        },
+        "ShakePreset": {
+            "type": "string",
+            "enum": [
+                "none",
+                "subtle_handheld",
+                "beat_punch",
+                "heavy_bass",
+                "glitch_jitter"
+            ]
+        },
+        "EasingPreset": {
+            "type": "string",
+            "enum": [
+                "linear",
+                "easeOut",
+                "easeInOut",
+                "expoOut",
+                "springSnappy",
+                "springSmooth"
+            ]
+        },
+        "TransitionType": {
+            "type": "string",
+            "enum": [
+                "cut",
+                "cross_fade",
+                "whip_pan_left",
+                "whip_pan_right",
+                "whip_zoom",
+                "slide_up",
+                "flash_white",
+                "blur_dissolve"
+            ]
+        },
+        "TextAnimationPreset": {
+            "type": "string",
+            "enum": [
+                "spring_pop",
+                "slide_mask_up",
+                "word_highlight",
+                "typewriter",
+                "blur_reveal",
+                "tilt_slam"
+            ]
+        },
+        "MediaSlot": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "slotId",
+                "label",
+                "defaultUrl"
+            ],
+            "properties": {
+                "slotId": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9_]+$"
+                },
+                "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                },
+                "aspectHint": {
+                    "type": "string",
+                    "enum": [
+                        "portrait",
+                        "square",
+                        "landscape"
+                    ],
+                    "default": "portrait"
+                },
+                "defaultUrl": {
+                    "type": "string",
+                    "minLength": 1
+                }
+            }
+        },
+        "TextSlot": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "slotId",
+                "label",
+                "defaultValue"
+            ],
+            "properties": {
+                "slotId": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9_]+$"
+                },
+                "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                },
+                "defaultValue": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                }
+            }
+        },
+        "AssetSlot": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "slotId",
+                "label",
+                "role",
+                "defaultUrl"
+            ],
+            "properties": {
+                "slotId": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9_]+$"
+                },
+                "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                },
+                "role": {
+                    "type": "string",
+                    "enum": [
+                        "DEVICE_FRAME",
+                        "STICKER",
+                        "BACKGROUND",
+                        "LOGO"
+                    ]
+                },
+                "defaultUrl": {
+                    "type": "string",
+                    "minLength": 1
+                }
+            }
+        },
+        "CameraConfig": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "zoomFrom",
+                "zoomTo",
+                "shakePreset",
+                "easing"
+            ],
+            "properties": {
+                "zoomFrom": {
+                    "type": "number",
+                    "minimum": 0.5,
+                    "maximum": 3.0
+                },
+                "zoomTo": {
+                    "type": "number",
+                    "minimum": 0.5,
+                    "maximum": 3.0
+                },
+                "panX": {
+                    "type": "number",
+                    "minimum": -500,
+                    "maximum": 500,
+                    "default": 0
+                },
+                "panY": {
+                    "type": "number",
+                    "minimum": -500,
+                    "maximum": 500,
+                    "default": 0
+                },
+                "rotateDeg": {
+                    "type": "number",
+                    "minimum": -45,
+                    "maximum": 45,
+                    "default": 0
+                },
+                "shakePreset": {
+                    "$ref": "#/$defs/ShakePreset"
+                },
+                "easing": {
+                    "$ref": "#/$defs/EasingPreset"
+                }
+            }
+        },
+        "TransitionConfig": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "type",
+                "durationFrames"
+            ],
+            "properties": {
+                "type": {
+                    "$ref": "#/$defs/TransitionType"
+                },
+                "durationFrames": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 60
+                }
+            }
+        },
+        "TimedWord": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "text",
+                "atFrame"
+            ],
+            "properties": {
+                "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                },
+                "atFrame": {
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "endFrame": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "highlight": {
+                    "type": "boolean",
+                    "default": false
+                },
+                "tiltDeg": {
+                    "type": "number",
+                    "minimum": -25,
+                    "maximum": 25,
+                    "default": 0
+                },
+                "animation": {
+                    "$ref": "#/$defs/TextAnimationPreset",
+                    "default": "spring_pop"
+                },
+                "showWaveform": {
+                    "type": "boolean",
+                    "default": false
+                }
+            }
+        },
+        "SceneBaseProperties": {
+            "type": "object",
+            "required": [
+                "id",
+                "module",
+                "startFrame",
+                "durationInFrames",
+                "backgroundTheme",
+                "camera",
+                "transitionOut",
+                "props"
+            ],
+            "properties": {
+                "id": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9_]+$"
+                },
+                "startFrame": {
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "durationInFrames": {
+                    "type": "integer",
+                    "minimum": 15
+                },
+                "backgroundTheme": {
+                    "type": "string",
+                    "enum": [
+                        "light",
+                        "dark",
+                        "lyrics",
+                        "custom"
+                    ]
+                },
+                "customBackground": {
+                    "$ref": "#/$defs/HexColor"
+                },
+                "camera": {
+                    "$ref": "#/$defs/CameraConfig"
+                },
+                "transitionOut": {
+                    "$ref": "#/$defs/TransitionConfig"
+                }
+            }
+        },
+        "SceneDeviceCameraIntro": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/SceneBaseProperties"
+                }
+            ],
+            "properties": {
+                "module": {
+                    "const": "DEVICE_CAMERA_INTRO"
+                },
+                "props": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "deviceAssetSlot",
+                        "words"
+                    ],
+                    "properties": {
+                        "deviceAssetSlot": {
+                            "type": "string"
+                        },
+                        "lensGlint": {
+                            "type": "boolean",
+                            "default": true
+                        },
+                        "zoomIntoLensAtEnd": {
+                            "type": "boolean",
+                            "default": true
+                        },
+                        "words": {
+                            "type": "array",
+                            "minItems": 1,
+                            "items": {
+                                "$ref": "#/$defs/TimedWord"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "ScenePhoneMockupStage": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/SceneBaseProperties"
+                }
+            ],
+            "properties": {
+                "module": {
+                    "const": "PHONE_MOCKUP_STAGE"
+                },
+                "props": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "photoSlot",
+                        "words"
+                    ],
+                    "properties": {
+                        "deviceAssetSlot": {
+                            "type": "string"
+                        },
+                        "photoSlot": {
+                            "type": "string"
+                        },
+                        "showDynamicIsland": {
+                            "type": "boolean",
+                            "default": true
+                        },
+                        "initialTiltDeg": {
+                            "type": "number",
+                            "minimum": -30,
+                            "maximum": 30,
+                            "default": 8
+                        },
+                        "slideDownAtFrame": {
+                            "type": "integer",
+                            "minimum": 0
+                        },
+                        "words": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/$defs/TimedWord"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "SceneSyncedLyricsView": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/SceneBaseProperties"
+                }
+            ],
+            "properties": {
+                "module": {
+                    "const": "SYNCED_LYRICS_VIEW"
+                },
+                "props": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "coverPhotoSlot",
+                        "songTitleSlot",
+                        "lines"
+                    ],
+                    "properties": {
+                        "coverPhotoSlot": {
+                            "type": "string"
+                        },
+                        "songTitleSlot": {
+                            "type": "string"
+                        },
+                        "tiltDeg": {
+                            "type": "number",
+                            "minimum": -20,
+                            "maximum": 20,
+                            "default": -6
+                        },
+                        "lines": {
+                            "type": "array",
+                            "minItems": 1,
+                            "items": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                    "text",
+                                    "startFrame",
+                                    "endFrame"
+                                ],
+                                "properties": {
+                                    "text": {
+                                        "type": "string",
+                                        "minLength": 1
+                                    },
+                                    "startFrame": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                    },
+                                    "endFrame": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    },
+                                    "isFocusLine": {
+                                        "type": "boolean",
+                                        "default": false
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "SceneVinylTurntable": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/SceneBaseProperties"
+                }
+            ],
+            "properties": {
+                "module": {
+                    "const": "VINYL_TURNTABLE"
+                },
+                "props": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "sleevePhotoSlot",
+                        "centerLabelPhotoSlot",
+                        "songTitleSlot",
+                        "words"
+                    ],
+                    "properties": {
+                        "sleevePhotoSlot": {
+                            "type": "string"
+                        },
+                        "centerLabelPhotoSlot": {
+                            "type": "string"
+                        },
+                        "songTitleSlot": {
+                            "type": "string"
+                        },
+                        "showTonearm": {
+                            "type": "boolean",
+                            "default": true
+                        },
+                        "spinRpm": {
+                            "type": "number",
+                            "minimum": 10,
+                            "maximum": 78,
+                            "default": 33
+                        },
+                        "accentUnderline": {
+                            "type": "boolean",
+                            "default": true
+                        },
+                        "words": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/$defs/TimedWord"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "SceneRibbonPathTypography": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/SceneBaseProperties"
+                }
+            ],
+            "properties": {
+                "module": {
+                    "const": "RIBBON_PATH_TYPOGRAPHY"
+                },
+                "props": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "words"
+                    ],
+                    "properties": {
+                        "ribbonStyle": {
+                            "type": "string",
+                            "enum": [
+                                "dual_edge_waves",
+                                "diagonal_flow",
+                                "minimal_lines"
+                            ],
+                            "default": "dual_edge_waves"
+                        },
+                        "pathAssetSlot": {
+                            "type": "string",
+                            "description": "Aset stiker/pesawat kertas yang terbang mengikuti kurva."
+                        },
+                        "flightCues": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                    "startFrame",
+                                    "endFrame",
+                                    "direction"
+                                ],
+                                "properties": {
+                                    "startFrame": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                    },
+                                    "endFrame": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    },
+                                    "direction": {
+                                        "type": "string",
+                                        "enum": [
+                                            "left_to_right",
+                                            "right_to_left",
+                                            "bottom_to_top_right"
+                                        ]
+                                    }
+                                }
+                            }
+                        },
+                        "words": {
+                            "type": "array",
+                            "minItems": 1,
+                            "items": {
+                                "$ref": "#/$defs/TimedWord"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "SceneMusicPlayerOutro": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/SceneBaseProperties"
+                }
+            ],
+            "properties": {
+                "module": {
+                    "const": "MUSIC_PLAYER_OUTRO"
+                },
+                "props": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "coverPhotoSlot",
+                        "songTitleSlot",
+                        "subtitleSlot"
+                    ],
+                    "properties": {
+                        "deviceAssetSlot": {
+                            "type": "string"
+                        },
+                        "coverPhotoSlot": {
+                            "type": "string"
+                        },
+                        "songTitleSlot": {
+                            "type": "string"
+                        },
+                        "subtitleSlot": {
+                            "type": "string"
+                        },
+                        "playerTintColor": {
+                            "$ref": "#/$defs/HexColor"
+                        },
+                        "tiltDeg": {
+                            "type": "number",
+                            "minimum": -20,
+                            "maximum": 20,
+                            "default": -4
+                        },
+                        "displayElapsed": {
+                            "type": "string",
+                            "default": "0:24"
+                        },
+                        "displayRemaining": {
+                            "type": "string",
+                            "default": "-0:01"
+                        }
+                    }
+                }
+            }
+        },
+        "ScenePhotoVelocityCut": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/SceneBaseProperties"
+                }
+            ],
+            "properties": {
+                "module": {
+                    "const": "PHOTO_VELOCITY_CUT"
+                },
+                "props": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "photoSlots",
+                        "cutFrames"
+                    ],
+                    "properties": {
+                        "photoSlots": {
+                            "type": "array",
+                            "minItems": 1,
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "cutFrames": {
+                            "type": "array",
+                            "minItems": 1,
+                            "items": {
+                                "type": "integer",
+                                "minimum": 0
+                            }
+                        },
+                        "flashOnCut": {
+                            "type": "boolean",
+                            "default": true
+                        },
+                        "directionalBlur": {
+                            "type": "boolean",
+                            "default": true
+                        },
+                        "overlayCaptionSlot": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
+        "SceneKineticTypoSolo": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/SceneBaseProperties"
+                }
+            ],
+            "properties": {
+                "module": {
+                    "const": "KINETIC_TYPO_SOLO"
+                },
+                "props": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "words"
+                    ],
+                    "properties": {
+                        "layout": {
+                            "type": "string",
+                            "enum": [
+                                "center_stack",
+                                "staggered_diagonal",
+                                "big_hook"
+                            ],
+                            "default": "center_stack"
+                        },
+                        "logoAssetSlot": {
+                            "type": "string"
+                        },
+                        "words": {
+                            "type": "array",
+                            "minItems": 1,
+                            "items": {
+                                "$ref": "#/$defs/TimedWord"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "SceneCodeEditorWindow": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/SceneBaseProperties"
+                }
+            ],
+            "properties": {
+                "module": {
+                    "const": "CODE_EDITOR_WINDOW"
+                },
+                "props": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "fileName",
+                        "language",
+                        "codeSnippet"
+                    ],
+                    "properties": {
+                        "fileName": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                        },
+                        "language": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 40
+                        },
+                        "codeSnippet": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 4000
+                        },
+                        "theme": {
+                            "type": "string",
+                            "enum": [
+                                "dark",
+                                "monokai",
+                                "dracula"
+                            ],
+                            "default": "dark"
+                        },
+                        "typingSpeed": {
+                            "type": "number",
+                            "minimum": 1,
+                            "maximum": 120,
+                            "default": 24,
+                            "description": "Kecepatan animasi mengetik (karakter per detik)."
+                        },
+                        "highlightLines": {
+                            "type": "array",
+                            "items": {
+                                "type": "integer",
+                                "minimum": 1
+                            },
+                            "default": []
+                        },
+                        "showTerminalOutput": {
+                            "type": "boolean",
+                            "default": false
+                        },
+                        "terminalText": {
+                            "type": "string",
+                            "maxLength": 2000,
+                            "default": ""
+                        },
+                        "tiltDeg": {
+                            "type": "number",
+                            "minimum": -25,
+                            "maximum": 25,
+                            "default": 0
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

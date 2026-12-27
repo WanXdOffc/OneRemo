@@ -1,0 +1,461 @@
+{
+    "version": "1.0",
+    "meta": {
+        "title": "Negoro Angin — Motion Lyrics",
+        "width": 1080,
+        "height": 1920,
+        "fps": 60,
+        "durationInFrames": 1488,
+        "bpm": 96,
+        "beatFrames": [
+            0,
+            52,
+            108,
+            174,
+            234,
+            284,
+            318,
+            408,
+            460,
+            513,
+            594,
+            670,
+            774,
+            894,
+            990,
+            1074,
+            1134,
+            1242,
+            1308,
+            1386
+        ]
+    },
+    "theme": {
+        "lightBackground": "#FAF8FA",
+        "darkBackground": "#0A0A0D",
+        "lyricsBackground": "#421E34",
+        "primaryTextLight": "#FFFFFF",
+        "primaryTextDark": "#111111",
+        "accentColor": "#F2A7C3",
+        "secondaryAccent": "#A8245B",
+        "ribbonGradient": [
+            "#F06292",
+            "#AB47BC",
+            "#7E57C2",
+            "#64B5F6"
+        ],
+        "fontHeading": "Plus Jakarta Sans",
+        "fontBody": "Inter"
+    },
+    "editableSlots": {
+        "photos": [
+            {
+                "slotId": "photo_main",
+                "label": "Foto Utama (Layar HP)",
+                "aspectHint": "portrait",
+                "defaultUrl": "/defaults/negoro-angin/photo-main.jpg"
+            },
+            {
+                "slotId": "photo_player_cover",
+                "label": "Thumbnail Mini Lirik",
+                "aspectHint": "square",
+                "defaultUrl": "/defaults/negoro-angin/photo-cover.jpg"
+            },
+            {
+                "slotId": "photo_vinyl_sleeve",
+                "label": "Cover Album Vinyl",
+                "aspectHint": "square",
+                "defaultUrl": "/defaults/negoro-angin/photo-vinyl-sleeve.jpg"
+            },
+            {
+                "slotId": "photo_vinyl_center",
+                "label": "Foto Label Tengah Piringan",
+                "aspectHint": "square",
+                "defaultUrl": "/defaults/negoro-angin/photo-vinyl-center.jpg"
+            },
+            {
+                "slotId": "photo_outro_cover",
+                "label": "Foto Cover Pemutar Musik Penutup",
+                "aspectHint": "square",
+                "defaultUrl": "/defaults/negoro-angin/photo-cover.jpg"
+            }
+        ],
+        "texts": [
+            {
+                "slotId": "song_title",
+                "label": "Judul Lagu / Nama",
+                "defaultValue": "Negoro Angin"
+            },
+            {
+                "slotId": "outro_subtitle",
+                "label": "Subjudul Penutup",
+                "defaultValue": "Putar lagi kenanganmu."
+            }
+        ],
+        "assets": [
+            {
+                "slotId": "custom_device",
+                "label": "Gambar Frame / Kamera HP",
+                "role": "DEVICE_FRAME",
+                "defaultUrl": "/defaults/assets/iphone-pro-silver.png"
+            },
+            {
+                "slotId": "flying_object",
+                "label": "Objek Terbang (Pesawat Kertas / Stiker)",
+                "role": "STICKER",
+                "defaultUrl": "/defaults/assets/paper-plane-pink.svg"
+            }
+        ],
+        "audio": {
+            "slotId": "bgm_track",
+            "label": "Audio / Lagu Latar",
+            "defaultUrl": "/defaults/negoro-angin/sample-bgm.mp3",
+            "startFromSec": 0,
+            "volume": 1
+        }
+    },
+    "scenes": [
+        {
+            "id": "scene_1_camera_intro",
+            "module": "DEVICE_CAMERA_INTRO",
+            "startFrame": 0,
+            "durationInFrames": 174,
+            "backgroundTheme": "dark",
+            "camera": {
+                "zoomFrom": 1.0,
+                "zoomTo": 1.45,
+                "panX": 0,
+                "panY": -40,
+                "rotateDeg": -2,
+                "shakePreset": "subtle_handheld",
+                "easing": "expoOut"
+            },
+            "transitionOut": {
+                "type": "whip_zoom",
+                "durationFrames": 12
+            },
+            "props": {
+                "deviceAssetSlot": "custom_device",
+                "lensGlint": true,
+                "zoomIntoLensAtEnd": true,
+                "words": [
+                    {
+                        "text": "Isih",
+                        "atFrame": 0,
+                        "endFrame": 102,
+                        "highlight": false,
+                        "tiltDeg": 0,
+                        "animation": "spring_pop"
+                    },
+                    {
+                        "text": "tak",
+                        "atFrame": 52,
+                        "endFrame": 102,
+                        "highlight": true,
+                        "tiltDeg": -7,
+                        "animation": "spring_pop"
+                    },
+                    {
+                        "text": "kangeni.",
+                        "atFrame": 108,
+                        "endFrame": 170,
+                        "highlight": true,
+                        "tiltDeg": -4,
+                        "animation": "tilt_slam"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "scene_2_phone_stage",
+            "module": "PHONE_MOCKUP_STAGE",
+            "startFrame": 174,
+            "durationInFrames": 234,
+            "backgroundTheme": "light",
+            "camera": {
+                "zoomFrom": 1.08,
+                "zoomTo": 1.0,
+                "panX": 0,
+                "panY": 0,
+                "rotateDeg": 0,
+                "shakePreset": "subtle_handheld",
+                "easing": "springSmooth"
+            },
+            "transitionOut": {
+                "type": "whip_zoom",
+                "durationFrames": 14
+            },
+            "props": {
+                "deviceAssetSlot": "custom_device",
+                "photoSlot": "photo_main",
+                "showDynamicIsland": true,
+                "initialTiltDeg": 10,
+                "slideDownAtFrame": 48,
+                "words": [
+                    {
+                        "text": "Isih",
+                        "atFrame": 60,
+                        "endFrame": 144,
+                        "highlight": false,
+                        "tiltDeg": 0,
+                        "animation": "slide_mask_up",
+                        "showWaveform": true
+                    },
+                    {
+                        "text": "tak",
+                        "atFrame": 110,
+                        "endFrame": 144,
+                        "highlight": true,
+                        "tiltDeg": 0,
+                        "animation": "spring_pop"
+                    },
+                    {
+                        "text": "tunggoni.",
+                        "atFrame": 144,
+                        "endFrame": 230,
+                        "highlight": false,
+                        "tiltDeg": 0,
+                        "animation": "spring_pop"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "scene_3_synced_lyrics",
+            "module": "SYNCED_LYRICS_VIEW",
+            "startFrame": 408,
+            "durationInFrames": 186,
+            "backgroundTheme": "lyrics",
+            "camera": {
+                "zoomFrom": 1.15,
+                "zoomTo": 1.02,
+                "panX": 0,
+                "panY": 0,
+                "rotateDeg": 0,
+                "shakePreset": "none",
+                "easing": "easeOut"
+            },
+            "transitionOut": {
+                "type": "slide_up",
+                "durationFrames": 14
+            },
+            "props": {
+                "coverPhotoSlot": "photo_player_cover",
+                "songTitleSlot": "song_title",
+                "tiltDeg": -8,
+                "lines": [
+                    {
+                        "text": "Isih tak tunggoni",
+                        "startFrame": 0,
+                        "endFrame": 48,
+                        "isFocusLine": false
+                    },
+                    {
+                        "text": "Isih tak tangisi",
+                        "startFrame": 48,
+                        "endFrame": 162,
+                        "isFocusLine": true
+                    },
+                    {
+                        "text": "Kenangan sing wingi",
+                        "startFrame": 162,
+                        "endFrame": 186,
+                        "isFocusLine": false
+                    }
+                ]
+            }
+        },
+        {
+            "id": "scene_4_vinyl_turntable",
+            "module": "VINYL_TURNTABLE",
+            "startFrame": 594,
+            "durationInFrames": 300,
+            "backgroundTheme": "light",
+            "camera": {
+                "zoomFrom": 0.96,
+                "zoomTo": 1.22,
+                "panX": 20,
+                "panY": 10,
+                "rotateDeg": 0,
+                "shakePreset": "none",
+                "easing": "easeInOut"
+            },
+            "transitionOut": {
+                "type": "blur_dissolve",
+                "durationFrames": 16
+            },
+            "props": {
+                "sleevePhotoSlot": "photo_vinyl_sleeve",
+                "centerLabelPhotoSlot": "photo_vinyl_center",
+                "songTitleSlot": "song_title",
+                "showTonearm": true,
+                "spinRpm": 33,
+                "accentUnderline": true,
+                "words": [
+                    {
+                        "text": "Kenangan",
+                        "atFrame": 12,
+                        "endFrame": 150,
+                        "highlight": false,
+                        "tiltDeg": 6,
+                        "animation": "slide_mask_up"
+                    },
+                    {
+                        "text": "sing",
+                        "atFrame": 180,
+                        "endFrame": 270,
+                        "highlight": false,
+                        "tiltDeg": 0,
+                        "animation": "spring_pop"
+                    },
+                    {
+                        "text": "wingi.",
+                        "atFrame": 204,
+                        "endFrame": 276,
+                        "highlight": false,
+                        "tiltDeg": 0,
+                        "animation": "spring_pop"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "scene_5_ribbon_flight",
+            "module": "RIBBON_PATH_TYPOGRAPHY",
+            "startFrame": 894,
+            "durationInFrames": 492,
+            "backgroundTheme": "light",
+            "camera": {
+                "zoomFrom": 1.0,
+                "zoomTo": 1.05,
+                "panX": 0,
+                "panY": 0,
+                "rotateDeg": 0,
+                "shakePreset": "subtle_handheld",
+                "easing": "easeInOut"
+            },
+            "transitionOut": {
+                "type": "slide_up",
+                "durationFrames": 14
+            },
+            "props": {
+                "ribbonStyle": "dual_edge_waves",
+                "pathAssetSlot": "flying_object",
+                "flightCues": [
+                    {
+                        "startFrame": 70,
+                        "endFrame": 185,
+                        "direction": "left_to_right"
+                    },
+                    {
+                        "startFrame": 270,
+                        "endFrame": 355,
+                        "direction": "bottom_to_top_right"
+                    },
+                    {
+                        "startFrame": 400,
+                        "endFrame": 480,
+                        "direction": "left_to_right"
+                    }
+                ],
+                "words": [
+                    {
+                        "text": "Mabur",
+                        "atFrame": 8,
+                        "endFrame": 96,
+                        "highlight": false,
+                        "tiltDeg": -2,
+                        "animation": "spring_pop",
+                        "showWaveform": true
+                    },
+                    {
+                        "text": "dhuwur.",
+                        "atFrame": 96,
+                        "endFrame": 176,
+                        "highlight": true,
+                        "tiltDeg": 8,
+                        "animation": "blur_reveal"
+                    },
+                    {
+                        "text": "Melayang-",
+                        "atFrame": 180,
+                        "endFrame": 238,
+                        "highlight": false,
+                        "tiltDeg": 0,
+                        "animation": "slide_mask_up"
+                    },
+                    {
+                        "text": "layang.",
+                        "atFrame": 240,
+                        "endFrame": 340,
+                        "highlight": true,
+                        "tiltDeg": -6,
+                        "animation": "spring_pop"
+                    },
+                    {
+                        "text": "Terbang",
+                        "atFrame": 348,
+                        "endFrame": 412,
+                        "highlight": false,
+                        "tiltDeg": 7,
+                        "animation": "slide_mask_up"
+                    },
+                    {
+                        "text": "di",
+                        "atFrame": 414,
+                        "endFrame": 448,
+                        "highlight": true,
+                        "tiltDeg": 0,
+                        "animation": "blur_reveal"
+                    },
+                    {
+                        "text": "atas",
+                        "atFrame": 450,
+                        "endFrame": 490,
+                        "highlight": false,
+                        "tiltDeg": 0,
+                        "animation": "spring_pop"
+                    },
+                    {
+                        "text": "awan.",
+                        "atFrame": 470,
+                        "endFrame": 492,
+                        "highlight": true,
+                        "tiltDeg": 0,
+                        "animation": "spring_pop"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "scene_6_player_outro",
+            "module": "MUSIC_PLAYER_OUTRO",
+            "startFrame": 1386,
+            "durationInFrames": 102,
+            "backgroundTheme": "light",
+            "camera": {
+                "zoomFrom": 1.04,
+                "zoomTo": 1.0,
+                "panX": 0,
+                "panY": 0,
+                "rotateDeg": 0,
+                "shakePreset": "none",
+                "easing": "springSmooth"
+            },
+            "transitionOut": {
+                "type": "cut",
+                "durationFrames": 0
+            },
+            "props": {
+                "deviceAssetSlot": "custom_device",
+                "coverPhotoSlot": "photo_outro_cover",
+                "songTitleSlot": "song_title",
+                "subtitleSlot": "outro_subtitle",
+                "playerTintColor": "#3A1E1A",
+                "tiltDeg": -4,
+                "displayElapsed": "0:24",
+                "displayRemaining": "-0:01"
+            }
+        }
+    ]
+}

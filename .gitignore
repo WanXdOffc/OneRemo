@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Next.js & Build Outputs
+.next/
+out/
+dist/
+build/
+*.tsbuildinfo
+
+# Environment Variables
+.env
+.env.local
+.env.*.local
+
+# Local Storage runtime artifacts (keep directory placeholders)
+local_storage/uploads/*
+!local_storage/uploads/.gitkeep
+local_storage/renders/*
+!local_storage/renders/.gitkeep
+local_storage/temp_scrape/*
+!local_storage/temp_scrape/.gitkeep
+
+# OS & Editor
+.DS_Store
+Thumbs.db

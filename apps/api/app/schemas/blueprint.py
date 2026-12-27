@@ -1,0 +1,361 @@
+"""Pydantic v2 Blueprint JSON validators.
+
+Single Source of Truth Sync: shared/blueprint.schema.json (v1.0).
+Any change to shared/blueprint.schema.json MUST be mirrored here and in
+packages/remotion/src/schema.ts.
+"""
+
+from __future__ import annotations
+
+from typing import Annotated, Literal, Optional, Union
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+HEX_COLOR_PATTERN = r"^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$"
+IDENTIFIER_PATTERN = r"^[a-z0-9_]+$"
+
+HexColor = Annotated[str, StringConstraints(pattern=HEX_COLOR_PATTERN)]
+Identifier = Annotated[str, StringConstraints(pattern=IDENTIFIER_PATTERN)]
+
+CuratedFont = Literal[
+    "Plus Jakarta Sans",
+    "Inter",
+    "Syne",
+    "Space Grotesk",
+    "Playfair Display",
+    "Montserrat",
+    "Bricolage Grotesque",
+    "JetBrains Mono",
+    "Instrument Serif",
+    "Poppins",
+]
+
+ShakePreset = Literal[
+    "none",
+    "subtle_handheld",
+    "beat_punch",
+    "heavy_bass",
+    "glitch_jitter",
+]
+
+EasingPreset = Literal[
+    "linear",
+    "easeOut",
+    "easeInOut",
+    "expoOut",
+    "springSnappy",
+    "springSmooth",
+]
+
+TransitionType = Literal[
+    "cut",
+    "cross_fade",
+    "whip_pan_left",
+    "whip_pan_right",
+    "whip_zoom",
+    "slide_up",
+    "flash_white",
+    "blur_dissolve",
+]
+
+TextAnimationPreset = Literal[
+    "spring_pop",
+    "slide_mask_up",
+    "word_highlight",
+    "typewriter",
+    "blur_reveal",
+    "tilt_slam",
+]
+
+AspectHint = Literal["portrait", "square", "landscape"]
+AssetSlotRole = Literal["DEVICE_FRAME", "STICKER", "BACKGROUND", "LOGO"]
+BackgroundTheme = Literal["light", "dark", "lyrics", "custom"]
+RibbonStyle = Literal["dual_edge_waves", "diagonal_flow", "minimal_lines"]
+FlightCueDirection = Literal["left_to_right", "right_to_left", "bottom_to_top_right"]
+KineticTypoLayout = Literal["center_stack", "staggered_diagonal", "big_hook"]
+CodeEditorTheme = Literal["dark", "monokai", "dracula"]
+
+
+class StrictBlueprintModel(BaseModel):
+    """Base model forbidding unexpected fields to match JSON Schema strictness."""
+
+    model_config = ConfigDict(extra="forbid")
+
+
+# -----------------------------------------------------------------------------
+# Editable Slots
+# -----------------------------------------------------------------------------
+
+
+class MediaSlot(StrictBlueprintModel):
+    slotId: Identifier
+    label: str = Field(min_length=1, max_length=80)
+    aspectHint: AspectHint = "portrait"
+    defaultUrl: str = Field(min_length=1)
+
+
+class TextSlot(StrictBlueprintModel):
+    slotId: Identifier
+    label: str = Field(min_length=1, max_length=80)
+    defaultValue: str = Field(min_length=1, max_length=300)
+
+
+class AssetSlot(StrictBlueprintModel):
+    slotId: Identifier
+    label: str = Field(min_length=1, max_length=80)
+    role: AssetSlotRole
+    defaultUrl: str = Field(min_length=1)
+
+
+class AudioSlot(StrictBlueprintModel):
+    slotId: str = Field(min_length=1)
+    label: str = Field(min_length=1)
+    defaultUrl: str = Field(min_length=1)
+    startFromSec: float = Field(default=0, ge=0)
+    volume: float = Field(default=1, ge=0, le=1)
+
+
+class EditableSlots(StrictBlueprintModel):
+    photos: list[MediaSlot]
+    texts: list[TextSlot]
+    assets: list[AssetSlot]
+    audio: Optional[AudioSlot] = None
+
+
+# -----------------------------------------------------------------------------
+# Meta & Theme
+# -----------------------------------------------------------------------------
+
+
+class BlueprintMeta(StrictBlueprintModel):
+    title: str = Field(min_length=1, max_length=120)
+    width: Literal[1080, 1920]
+    height: Literal[1920, 1080, 1350]
+    fps: Literal[30, 60]
+    durationInFrames: int = Field(ge=60, le=7200)
+    bpm: Optional[float] = Field(default=None, ge=40, le=240)
+    beatFrames: Optional[list[Annotated[int, Field(ge=0)]]] = None
+
+
+class BlueprintTheme(StrictBlueprintModel):
+    lightBackground: HexColor
+    darkBackground: HexColor
+    lyricsBackground: Optional[HexColor] = None
+    primaryTextLight: HexColor
+    primaryTextDark: HexColor
+    accentColor: HexColor
+    secondaryAccent: HexColor
+    ribbonGradient: Optional[list[HexColor]] = Field(
+        default=None, min_length=2, max_length=4
+    )
+    fontHeading: CuratedFont
+    fontBody: CuratedFont
+
+
+# -----------------------------------------------------------------------------
+# Camera, Transition & Timed Typography Primitives
+# -----------------------------------------------------------------------------
+
+
+class CameraConfig(StrictBlueprintModel):
+    zoomFrom: float = Field(ge=0.5, le=3.0)
+    zoomTo: float = Field(ge=0.5, le=3.0)
+    panX: float = Field(default=0, ge=-500, le=500)
+    panY: float = Field(default=0, ge=-500, le=500)
+    rotateDeg: float = Field(default=0, ge=-45, le=45)
+    shakePreset: ShakePreset
+    easing: EasingPreset
+
+
+class TransitionConfig(StrictBlueprintModel):
+    type: TransitionType
+    durationFrames: int = Field(ge=0, le=60)
+
+
+class TimedWord(StrictBlueprintModel):
+    text: str = Field(min_length=1, max_length=80)
+    atFrame: int = Field(ge=0)
+    endFrame: Optional[int] = Field(default=None, ge=1)
+    highlight: bool = False
+    tiltDeg: float = Field(default=0, ge=-25, le=25)
+    animation: TextAnimationPreset = "spring_pop"
+    showWaveform: bool = False
+
+
+# -----------------------------------------------------------------------------
+# Scene Base & 9 Scene Modules
+# -----------------------------------------------------------------------------
+
+
+class SceneBase(StrictBlueprintModel):
+    id: Identifier
+    startFrame: int = Field(ge=0)
+    durationInFrames: int = Field(ge=15)
+    backgroundTheme: BackgroundTheme
+    customBackground: Optional[HexColor] = None
+    camera: CameraConfig
+    transitionOut: TransitionConfig
+
+
+class DeviceCameraIntroProps(StrictBlueprintModel):
+    deviceAssetSlot: str
+    lensGlint: bool = True
+    zoomIntoLensAtEnd: bool = True
+    words: list[TimedWord] = Field(min_length=1)
+
+
+class SceneDeviceCameraIntro(SceneBase):
+    module: Literal["DEVICE_CAMERA_INTRO"]
+    props: DeviceCameraIntroProps
+
+
+class PhoneMockupStageProps(StrictBlueprintModel):
+    deviceAssetSlot: Optional[str] = None
+    photoSlot: str
+    showDynamicIsland: bool = True
+    initialTiltDeg: float = Field(default=8, ge=-30, le=30)
+    slideDownAtFrame: Optional[int] = Field(default=None, ge=0)
+    words: list[TimedWord]
+
+
+class ScenePhoneMockupStage(SceneBase):
+    module: Literal["PHONE_MOCKUP_STAGE"]
+    props: PhoneMockupStageProps
+
+
+class SyncedLyricLine(StrictBlueprintModel):
+    text: str = Field(min_length=1)
+    startFrame: int = Field(ge=0)
+    endFrame: int = Field(ge=1)
+    isFocusLine: bool = False
+
+
+class SyncedLyricsViewProps(StrictBlueprintModel):
+    coverPhotoSlot: str
+    songTitleSlot: str
+    tiltDeg: float = Field(default=-6, ge=-20, le=20)
+    lines: list[SyncedLyricLine] = Field(min_length=1)
+
+
+class SceneSyncedLyricsView(SceneBase):
+    module: Literal["SYNCED_LYRICS_VIEW"]
+    props: SyncedLyricsViewProps
+
+
+class VinylTurntableProps(StrictBlueprintModel):
+    sleevePhotoSlot: str
+    centerLabelPhotoSlot: str
+    songTitleSlot: str
+    showTonearm: bool = True
+    spinRpm: float = Field(default=33, ge=10, le=78)
+    accentUnderline: bool = True
+    words: list[TimedWord]
+
+
+class SceneVinylTurntable(SceneBase):
+    module: Literal["VINYL_TURNTABLE"]
+    props: VinylTurntableProps
+
+
+class FlightCue(StrictBlueprintModel):
+    startFrame: int = Field(ge=0)
+    endFrame: int = Field(ge=1)
+    direction: FlightCueDirection
+
+
+class RibbonPathTypographyProps(StrictBlueprintModel):
+    ribbonStyle: RibbonStyle = "dual_edge_waves"
+    pathAssetSlot: Optional[str] = None
+    flightCues: Optional[list[FlightCue]] = None
+    words: list[TimedWord] = Field(min_length=1)
+
+
+class SceneRibbonPathTypography(SceneBase):
+    module: Literal["RIBBON_PATH_TYPOGRAPHY"]
+    props: RibbonPathTypographyProps
+
+
+class MusicPlayerOutroProps(StrictBlueprintModel):
+    deviceAssetSlot: Optional[str] = None
+    coverPhotoSlot: str
+    songTitleSlot: str
+    subtitleSlot: str
+    playerTintColor: Optional[HexColor] = None
+    tiltDeg: float = Field(default=-4, ge=-20, le=20)
+    displayElapsed: str = "0:24"
+    displayRemaining: str = "-0:01"
+
+
+class SceneMusicPlayerOutro(SceneBase):
+    module: Literal["MUSIC_PLAYER_OUTRO"]
+    props: MusicPlayerOutroProps
+
+
+class PhotoVelocityCutProps(StrictBlueprintModel):
+    photoSlots: list[str] = Field(min_length=1)
+    cutFrames: list[Annotated[int, Field(ge=0)]] = Field(min_length=1)
+    flashOnCut: bool = True
+    directionalBlur: bool = True
+    overlayCaptionSlot: Optional[str] = None
+
+
+class ScenePhotoVelocityCut(SceneBase):
+    module: Literal["PHOTO_VELOCITY_CUT"]
+    props: PhotoVelocityCutProps
+
+
+class KineticTypoSoloProps(StrictBlueprintModel):
+    layout: KineticTypoLayout = "center_stack"
+    logoAssetSlot: Optional[str] = None
+    words: list[TimedWord] = Field(min_length=1)
+
+
+class SceneKineticTypoSolo(SceneBase):
+    module: Literal["KINETIC_TYPO_SOLO"]
+    props: KineticTypoSoloProps
+
+
+class CodeEditorWindowProps(StrictBlueprintModel):
+    fileName: str = Field(min_length=1, max_length=120)
+    language: str = Field(min_length=1, max_length=40)
+    codeSnippet: str = Field(min_length=1, max_length=4000)
+    theme: CodeEditorTheme = "dark"
+    typingSpeed: float = Field(default=24, ge=1, le=120)
+    highlightLines: list[Annotated[int, Field(ge=1)]] = Field(default_factory=list)
+    showTerminalOutput: bool = False
+    terminalText: str = Field(default="", max_length=2000)
+    tiltDeg: float = Field(default=0, ge=-25, le=25)
+
+
+class SceneCodeEditorWindow(SceneBase):
+    module: Literal["CODE_EDITOR_WINDOW"]
+    props: CodeEditorWindowProps
+
+
+Scene = Annotated[
+    Union[
+        SceneDeviceCameraIntro,
+        ScenePhoneMockupStage,
+        SceneSyncedLyricsView,
+        SceneVinylTurntable,
+        SceneRibbonPathTypography,
+        SceneMusicPlayerOutro,
+        ScenePhotoVelocityCut,
+        SceneKineticTypoSolo,
+        SceneCodeEditorWindow,
+    ],
+    Field(discriminator="module"),
+]
+
+
+# -----------------------------------------------------------------------------
+# Root Blueprint Schema
+# -----------------------------------------------------------------------------
+
+
+class MotionTemplateBlueprint(StrictBlueprintModel):
+    version: Literal["1.0"]
+    meta: BlueprintMeta
+    theme: BlueprintTheme
+    editableSlots: EditableSlots
+    scenes: list[Scene] = Field(min_length=1, max_length=30)

@@ -1,0 +1,480 @@
+import { z } from "zod";
+
+// =============================================================================
+// Single Source of Truth Sync: shared/blueprint.schema.json (v1.0)
+// =============================================================================
+
+export const HEX_COLOR_REGEX = /^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$/;
+export const IDENTIFIER_REGEX = /^[a-z0-9_]+$/;
+
+export const HexColorSchema = z
+  .string()
+  .regex(HEX_COLOR_REGEX, "Must be a valid 6-digit or 8-digit hex color (#RRGGBB or #RRGGBBAA)");
+
+export const CuratedFontSchema = z.enum([
+  "Plus Jakarta Sans",
+  "Inter",
+  "Syne",
+  "Space Grotesk",
+  "Playfair Display",
+  "Montserrat",
+  "Bricolage Grotesque",
+  "JetBrains Mono",
+  "Instrument Serif",
+  "Poppins",
+]);
+
+export const ShakePresetSchema = z.enum([
+  "none",
+  "subtle_handheld",
+  "beat_punch",
+  "heavy_bass",
+  "glitch_jitter",
+]);
+
+export const EasingPresetSchema = z.enum([
+  "linear",
+  "easeOut",
+  "easeInOut",
+  "expoOut",
+  "springSnappy",
+  "springSmooth",
+]);
+
+export const TransitionTypeSchema = z.enum([
+  "cut",
+  "cross_fade",
+  "whip_pan_left",
+  "whip_pan_right",
+  "whip_zoom",
+  "slide_up",
+  "flash_white",
+  "blur_dissolve",
+]);
+
+export const TextAnimationPresetSchema = z.enum([
+  "spring_pop",
+  "slide_mask_up",
+  "word_highlight",
+  "typewriter",
+  "blur_reveal",
+  "tilt_slam",
+]);
+
+export const AspectHintSchema = z.enum(["portrait", "square", "landscape"]);
+
+export const AssetSlotRoleSchema = z.enum([
+  "DEVICE_FRAME",
+  "STICKER",
+  "BACKGROUND",
+  "LOGO",
+]);
+
+export const BackgroundThemeSchema = z.enum([
+  "light",
+  "dark",
+  "lyrics",
+  "custom",
+]);
+
+export const RibbonStyleSchema = z.enum([
+  "dual_edge_waves",
+  "diagonal_flow",
+  "minimal_lines",
+]);
+
+export const FlightCueDirectionSchema = z.enum([
+  "left_to_right",
+  "right_to_left",
+  "bottom_to_top_right",
+]);
+
+export const KineticTypoLayoutSchema = z.enum([
+  "center_stack",
+  "staggered_diagonal",
+  "big_hook",
+]);
+
+export const CodeEditorThemeSchema = z.enum(["dark", "monokai", "dracula"]);
+
+// -----------------------------------------------------------------------------
+// Editable Slots
+// -----------------------------------------------------------------------------
+
+export const MediaSlotSchema = z
+  .object({
+    slotId: z.string().regex(IDENTIFIER_REGEX),
+    label: z.string().min(1).max(80),
+    aspectHint: AspectHintSchema.default("portrait"),
+    defaultUrl: z.string().min(1),
+  })
+  .strict();
+
+export const TextSlotSchema = z
+  .object({
+    slotId: z.string().regex(IDENTIFIER_REGEX),
+    label: z.string().min(1).max(80),
+    defaultValue: z.string().min(1).max(300),
+  })
+  .strict();
+
+export const AssetSlotSchema = z
+  .object({
+    slotId: z.string().regex(IDENTIFIER_REGEX),
+    label: z.string().min(1).max(80),
+    role: AssetSlotRoleSchema,
+    defaultUrl: z.string().min(1),
+  })
+  .strict();
+
+export const AudioSlotSchema = z
+  .object({
+    slotId: z.string().min(1),
+    label: z.string().min(1),
+    defaultUrl: z.string().min(1),
+    startFromSec: z.number().min(0).default(0),
+    volume: z.number().min(0).max(1).default(1),
+  })
+  .strict();
+
+export const EditableSlotsSchema = z
+  .object({
+    photos: z.array(MediaSlotSchema),
+    texts: z.array(TextSlotSchema),
+    assets: z.array(AssetSlotSchema),
+    audio: AudioSlotSchema.nullable().optional(),
+  })
+  .strict();
+
+// -----------------------------------------------------------------------------
+// Meta & Theme
+// -----------------------------------------------------------------------------
+
+export const BlueprintMetaSchema = z
+  .object({
+    title: z.string().min(1).max(120),
+    width: z.union([z.literal(1080), z.literal(1920)]),
+    height: z.union([z.literal(1920), z.literal(1080), z.literal(1350)]),
+    fps: z.union([z.literal(30), z.literal(60)]),
+    durationInFrames: z.number().int().min(60).max(7200),
+    bpm: z.number().min(40).max(240).optional(),
+    beatFrames: z.array(z.number().int().min(0)).optional(),
+  })
+  .strict();
+
+export const BlueprintThemeSchema = z
+  .object({
+    lightBackground: HexColorSchema,
+    darkBackground: HexColorSchema,
+    lyricsBackground: HexColorSchema.optional(),
+    primaryTextLight: HexColorSchema,
+    primaryTextDark: HexColorSchema,
+    accentColor: HexColorSchema,
+    secondaryAccent: HexColorSchema,
+    ribbonGradient: z.array(HexColorSchema).min(2).max(4).optional(),
+    fontHeading: CuratedFontSchema,
+    fontBody: CuratedFontSchema,
+  })
+  .strict();
+
+// -----------------------------------------------------------------------------
+// Camera, Transition & Timed Typography Primitives
+// -----------------------------------------------------------------------------
+
+export const CameraConfigSchema = z
+  .object({
+    zoomFrom: z.number().min(0.5).max(3.0),
+    zoomTo: z.number().min(0.5).max(3.0),
+    panX: z.number().min(-500).max(500).default(0),
+    panY: z.number().min(-500).max(500).default(0),
+    rotateDeg: z.number().min(-45).max(45).default(0),
+    shakePreset: ShakePresetSchema,
+    easing: EasingPresetSchema,
+  })
+  .strict();
+
+export const TransitionConfigSchema = z
+  .object({
+    type: TransitionTypeSchema,
+    durationFrames: z.number().int().min(0).max(60),
+  })
+  .strict();
+
+export const TimedWordSchema = z
+  .object({
+    text: z.string().min(1).max(80),
+    atFrame: z.number().int().min(0),
+    endFrame: z.number().int().min(1).optional(),
+    highlight: z.boolean().default(false),
+    tiltDeg: z.number().min(-25).max(25).default(0),
+    animation: TextAnimationPresetSchema.default("spring_pop"),
+    showWaveform: z.boolean().default(false),
+  })
+  .strict();
+
+// -----------------------------------------------------------------------------
+// Scene Base & 9 Scene Modules
+// -----------------------------------------------------------------------------
+
+const sceneBaseShape = {
+  id: z.string().regex(IDENTIFIER_REGEX),
+  startFrame: z.number().int().min(0),
+  durationInFrames: z.number().int().min(15),
+  backgroundTheme: BackgroundThemeSchema,
+  customBackground: HexColorSchema.optional(),
+  camera: CameraConfigSchema,
+  transitionOut: TransitionConfigSchema,
+};
+
+export const DeviceCameraIntroPropsSchema = z
+  .object({
+    deviceAssetSlot: z.string(),
+    lensGlint: z.boolean().default(true),
+    zoomIntoLensAtEnd: z.boolean().default(true),
+    words: z.array(TimedWordSchema).min(1),
+  })
+  .strict();
+
+export const SceneDeviceCameraIntroSchema = z
+  .object({
+    ...sceneBaseShape,
+    module: z.literal("DEVICE_CAMERA_INTRO"),
+    props: DeviceCameraIntroPropsSchema,
+  })
+  .strict();
+
+export const PhoneMockupStagePropsSchema = z
+  .object({
+    deviceAssetSlot: z.string().optional(),
+    photoSlot: z.string(),
+    showDynamicIsland: z.boolean().default(true),
+    initialTiltDeg: z.number().min(-30).max(30).default(8),
+    slideDownAtFrame: z.number().int().min(0).optional(),
+    words: z.array(TimedWordSchema),
+  })
+  .strict();
+
+export const ScenePhoneMockupStageSchema = z
+  .object({
+    ...sceneBaseShape,
+    module: z.literal("PHONE_MOCKUP_STAGE"),
+    props: PhoneMockupStagePropsSchema,
+  })
+  .strict();
+
+export const SyncedLyricLineSchema = z
+  .object({
+    text: z.string().min(1),
+    startFrame: z.number().int().min(0),
+    endFrame: z.number().int().min(1),
+    isFocusLine: z.boolean().default(false),
+  })
+  .strict();
+
+export const SyncedLyricsViewPropsSchema = z
+  .object({
+    coverPhotoSlot: z.string(),
+    songTitleSlot: z.string(),
+    tiltDeg: z.number().min(-20).max(20).default(-6),
+    lines: z.array(SyncedLyricLineSchema).min(1),
+  })
+  .strict();
+
+export const SceneSyncedLyricsViewSchema = z
+  .object({
+    ...sceneBaseShape,
+    module: z.literal("SYNCED_LYRICS_VIEW"),
+    props: SyncedLyricsViewPropsSchema,
+  })
+  .strict();
+
+export const VinylTurntablePropsSchema = z
+  .object({
+    sleevePhotoSlot: z.string(),
+    centerLabelPhotoSlot: z.string(),
+    songTitleSlot: z.string(),
+    showTonearm: z.boolean().default(true),
+    spinRpm: z.number().min(10).max(78).default(33),
+    accentUnderline: z.boolean().default(true),
+    words: z.array(TimedWordSchema),
+  })
+  .strict();
+
+export const SceneVinylTurntableSchema = z
+  .object({
+    ...sceneBaseShape,
+    module: z.literal("VINYL_TURNTABLE"),
+    props: VinylTurntablePropsSchema,
+  })
+  .strict();
+
+export const FlightCueSchema = z
+  .object({
+    startFrame: z.number().int().min(0),
+    endFrame: z.number().int().min(1),
+    direction: FlightCueDirectionSchema,
+  })
+  .strict();
+
+export const RibbonPathTypographyPropsSchema = z
+  .object({
+    ribbonStyle: RibbonStyleSchema.default("dual_edge_waves"),
+    pathAssetSlot: z.string().optional(),
+    flightCues: z.array(FlightCueSchema).optional(),
+    words: z.array(TimedWordSchema).min(1),
+  })
+  .strict();
+
+export const SceneRibbonPathTypographySchema = z
+  .object({
+    ...sceneBaseShape,
+    module: z.literal("RIBBON_PATH_TYPOGRAPHY"),
+    props: RibbonPathTypographyPropsSchema,
+  })
+  .strict();
+
+export const MusicPlayerOutroPropsSchema = z
+  .object({
+    deviceAssetSlot: z.string().optional(),
+    coverPhotoSlot: z.string(),
+    songTitleSlot: z.string(),
+    subtitleSlot: z.string(),
+    playerTintColor: HexColorSchema.optional(),
+    tiltDeg: z.number().min(-20).max(20).default(-4),
+    displayElapsed: z.string().default("0:24"),
+    displayRemaining: z.string().default("-0:01"),
+  })
+  .strict();
+
+export const SceneMusicPlayerOutroSchema = z
+  .object({
+    ...sceneBaseShape,
+    module: z.literal("MUSIC_PLAYER_OUTRO"),
+    props: MusicPlayerOutroPropsSchema,
+  })
+  .strict();
+
+export const PhotoVelocityCutPropsSchema = z
+  .object({
+    photoSlots: z.array(z.string()).min(1),
+    cutFrames: z.array(z.number().int().min(0)).min(1),
+    flashOnCut: z.boolean().default(true),
+    directionalBlur: z.boolean().default(true),
+    overlayCaptionSlot: z.string().optional(),
+  })
+  .strict();
+
+export const ScenePhotoVelocityCutSchema = z
+  .object({
+    ...sceneBaseShape,
+    module: z.literal("PHOTO_VELOCITY_CUT"),
+    props: PhotoVelocityCutPropsSchema,
+  })
+  .strict();
+
+export const KineticTypoSoloPropsSchema = z
+  .object({
+    layout: KineticTypoLayoutSchema.default("center_stack"),
+    logoAssetSlot: z.string().optional(),
+    words: z.array(TimedWordSchema).min(1),
+  })
+  .strict();
+
+export const SceneKineticTypoSoloSchema = z
+  .object({
+    ...sceneBaseShape,
+    module: z.literal("KINETIC_TYPO_SOLO"),
+    props: KineticTypoSoloPropsSchema,
+  })
+  .strict();
+
+export const CodeEditorWindowPropsSchema = z
+  .object({
+    fileName: z.string().min(1).max(120),
+    language: z.string().min(1).max(40),
+    codeSnippet: z.string().min(1).max(4000),
+    theme: CodeEditorThemeSchema.default("dark"),
+    typingSpeed: z.number().min(1).max(120).default(24),
+    highlightLines: z.array(z.number().int().min(1)).default([]),
+    showTerminalOutput: z.boolean().default(false),
+    terminalText: z.string().max(2000).default(""),
+    tiltDeg: z.number().min(-25).max(25).default(0),
+  })
+  .strict();
+
+export const SceneCodeEditorWindowSchema = z
+  .object({
+    ...sceneBaseShape,
+    module: z.literal("CODE_EDITOR_WINDOW"),
+    props: CodeEditorWindowPropsSchema,
+  })
+  .strict();
+
+export const SceneSchema = z.discriminatedUnion("module", [
+  SceneDeviceCameraIntroSchema,
+  ScenePhoneMockupStageSchema,
+  SceneSyncedLyricsViewSchema,
+  SceneVinylTurntableSchema,
+  SceneRibbonPathTypographySchema,
+  SceneMusicPlayerOutroSchema,
+  ScenePhotoVelocityCutSchema,
+  SceneKineticTypoSoloSchema,
+  SceneCodeEditorWindowSchema,
+]);
+
+// -----------------------------------------------------------------------------
+// Root Blueprint Schema
+// -----------------------------------------------------------------------------
+
+export const MotionTemplateBlueprintSchema = z
+  .object({
+    version: z.literal("1.0"),
+    meta: BlueprintMetaSchema,
+    theme: BlueprintThemeSchema,
+    editableSlots: EditableSlotsSchema,
+    scenes: z.array(SceneSchema).min(1).max(30),
+  })
+  .strict();
+
+// -----------------------------------------------------------------------------
+// Exported TypeScript Types
+// -----------------------------------------------------------------------------
+
+export type HexColor = z.infer<typeof HexColorSchema>;
+export type CuratedFont = z.infer<typeof CuratedFontSchema>;
+export type ShakePreset = z.infer<typeof ShakePresetSchema>;
+export type EasingPreset = z.infer<typeof EasingPresetSchema>;
+export type TransitionType = z.infer<typeof TransitionTypeSchema>;
+export type TextAnimationPreset = z.infer<typeof TextAnimationPresetSchema>;
+export type AspectHint = z.infer<typeof AspectHintSchema>;
+export type AssetSlotRole = z.infer<typeof AssetSlotRoleSchema>;
+export type BackgroundTheme = z.infer<typeof BackgroundThemeSchema>;
+export type RibbonStyle = z.infer<typeof RibbonStyleSchema>;
+export type FlightCueDirection = z.infer<typeof FlightCueDirectionSchema>;
+export type KineticTypoLayout = z.infer<typeof KineticTypoLayoutSchema>;
+export type CodeEditorTheme = z.infer<typeof CodeEditorThemeSchema>;
+
+export type MediaSlot = z.infer<typeof MediaSlotSchema>;
+export type TextSlot = z.infer<typeof TextSlotSchema>;
+export type AssetSlot = z.infer<typeof AssetSlotSchema>;
+export type AudioSlot = z.infer<typeof AudioSlotSchema>;
+export type EditableSlots = z.infer<typeof EditableSlotsSchema>;
+export type BlueprintMeta = z.infer<typeof BlueprintMetaSchema>;
+export type BlueprintTheme = z.infer<typeof BlueprintThemeSchema>;
+export type CameraConfig = z.infer<typeof CameraConfigSchema>;
+export type TransitionConfig = z.infer<typeof TransitionConfigSchema>;
+export type TimedWord = z.infer<typeof TimedWordSchema>;
+
+export type SceneDeviceCameraIntro = z.infer<typeof SceneDeviceCameraIntroSchema>;
+export type ScenePhoneMockupStage = z.infer<typeof ScenePhoneMockupStageSchema>;
+export type SceneSyncedLyricsView = z.infer<typeof SceneSyncedLyricsViewSchema>;
+export type SceneVinylTurntable = z.infer<typeof SceneVinylTurntableSchema>;
+export type SceneRibbonPathTypography = z.infer<typeof SceneRibbonPathTypographySchema>;
+export type SceneMusicPlayerOutro = z.infer<typeof SceneMusicPlayerOutroSchema>;
+export type ScenePhotoVelocityCut = z.infer<typeof ScenePhotoVelocityCutSchema>;
+export type SceneKineticTypoSolo = z.infer<typeof SceneKineticTypoSoloSchema>;
+export type SceneCodeEditorWindow = z.infer<typeof SceneCodeEditorWindowSchema>;
+
+export type Scene = z.infer<typeof SceneSchema>;
+export type MotionTemplateBlueprint = z.infer<typeof MotionTemplateBlueprintSchema>;
+export type MotionTemplateBlueprintInput = z.input<typeof MotionTemplateBlueprintSchema>;

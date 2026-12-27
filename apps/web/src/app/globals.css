@@ -1,0 +1,36 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #F8F7F4;
+  --foreground: #141413;
+  --surface: #FFFFFF;
+  --border: #E6E4DD;
+  --muted: #EFECE6;
+  --muted-foreground: #63625E;
+  --accent: #FF4D2D;
+  --accent-foreground: #FFFFFF;
+  --secondary: #1F6FEB;
+  --secondary-foreground: #FFFFFF;
+  --radius: 0.5rem;
+}
+
+.dark {
+  --background: #0D0E11;
+  --foreground: #F4F5F7;
+  --surface: #16181D;
+  --border: #262932;
+  --muted: #1E2129;
+  --muted-foreground: #9499A6;
+  --accent: #FF4D2D;
+  --accent-foreground: #FFFFFF;
+  --secondary: #1F6FEB;
+  --secondary-foreground: #FFFFFF;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans), "Plus Jakarta Sans", sans-serif;
+}

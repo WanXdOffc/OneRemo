@@ -1,0 +1,33 @@
+# Development Roadmap (Local-First)
+
+## Wave 0: Fondasi Monorepo & Infrastruktur Lokal
+- [x] Inisialisasi struktur folder monorepo (`apps/web`, `apps/api`, `apps/render-worker`, `packages/remotion`, `shared`) dengan `pnpm-workspace.yaml` dan `uv` (Python 3.12).
+- [x] Konfigurasi `.env.example` langsung ke cloud PostgreSQL (`DATABASE_URL` Neon/Supabase) dan Upstash Redis (`REDIS_URL`) *(melewati `docker-compose.yml` sesuai konfigurasi)*.
+- [x] Update `shared/blueprint.schema.json` & `docs/BLUEPRINT_SPEC.md` (termasuk modul baru `CODE_EDITOR_WINDOW`) dan sinkronkan 100% ke `packages/remotion/src/schema.ts` (Zod) & `apps/api/app/schemas/blueprint.py` (Pydantic v2).
+- [x] Setup `StorageProvider` lokal (`./local_storage`) yang bisa diakses via `http://localhost:8000/storage`.
+
+## Wave 1: Core Web, Auth Google, Motion Engine & Render Lokal
+- [ ] Bangun 9 *Scene Modules* di `packages/remotion` (prioritas awal: `DEVICE_CAMERA_INTRO`, `PHONE_MOCKUP_STAGE`, `SYNCED_LYRICS_VIEW`, `VINYL_TURNTABLE`, `RIBBON_PATH_TYPOGRAPHY`, `MUSIC_PLAYER_OUTRO`, plus `PHOTO_VELOCITY_CUT`, `KINETIC_TYPO_SOLO`, dan `CODE_EDITOR_WINDOW`).
+- [ ] Buat 2–3 template seed JSON berkualitas (termasuk gaya motion seperti `Negoro Angin`) untuk isi awal Store.
+- [ ] Setup database PostgreSQL + migrasi Alembic di `apps/api` sesuai `docs/DATABASE_SCHEMA.md`.
+- [ ] Implementasi Autentikasi (**Login Google** + verifikasi JWT di FastAPI).
+- [ ] Bangun halaman publik di `apps/web`: `/` (Homepage), `/store`, `/pricing`, `/login`.
+- [ ] Bangun halaman `/dashboard` dan `/studio/[projectId]` dengan `@remotion/player` + panel edit slot (foto, teks, aset, audio) secara real-time.
+- [ ] Bangun `apps/render-worker` (BullMQ + `@remotion/renderer`) hingga tombol **Export MP4 60fps** berhasil menghasilkan file MP4 lokal dan bisa di-download.
+
+## Wave 2: Sistem Store, Kuota & Monetisasi (Mock -> Sandbox)
+- [ ] Implementasi `PaymentProvider` dengan mode `mock` (simulasi tombol bayar sukses di lokal) untuk pembelian template satuan, top-up kuota render, dan upgrade paket `PREMIUM`.
+- [ ] Pasang proteksi kepemilikan template (`user_templates`), pemotongan kuota render, dan auto-refund kuota jika render gagal.
+- [ ] Bangun halaman `/billing` (status paket, sisa kuota, riwayat transaksi).
+- [ ] Uji coba integrasi Midtrans/Xendit Sandbox (opsional sebelum deploy).
+
+## Wave 3: AI Studio (Link TikTok + Prompt + Custom Asset Upload)
+- [ ] Bangun endpoint `POST /api/assets/upload` + UI Dropzone Upload Aset dengan tag role (`DEVICE_FRAME`, `HERO_PHOTO`, `STICKER`, `LOGO`, `AUDIO_TRACK`).
+- [ ] Bangun service Python `tiktok_scraper.py` (`yt-dlp`) dan `audio_analyzer.py` (`FFmpeg` + `PySceneDetect` + `librosa`).
+- [ ] Bangun `gemini_ai.py` (Gemini API Structured Output + Golden Examples + Pydantic auto-repair loop).
+- [ ] Bangun halaman `/create` (khusus `PREMIUM`, paywall untuk `FREE`) dengan mode TikTok Link, Prompt (beserta konfirmasi Storyboard), dan Hybrid.
+- [ ] Pasang *auto-cleanup* file scrape sementara & file MP4 kedaluwarsa.
+
+## Wave 4: Persiapan Produksi / Hosting
+- [ ] Ganti `.env` ke Cloudflare R2, PostgreSQL Cloud, Redis, dan Midtrans/Xendit Production.
+- [ ] Buat `Dockerfile` untuk `apps/api` dan `apps/render-worker`, lalu deploy `apps/web` ke Vercel.

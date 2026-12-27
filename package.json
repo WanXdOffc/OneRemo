@@ -1,0 +1,15 @@
+{
+  "name": "oneremo-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@10.8.0",
+  "scripts": {
+    "dev:web": "pnpm --filter @oneremo/web dev",
+    "dev:worker": "pnpm --filter @oneremo/render-worker dev",
+    "dev:remotion": "pnpm --filter @oneremo/remotion studio",
+    "build:web": "pnpm --filter @oneremo/web build",
+    "build:worker": "pnpm --filter @oneremo/render-worker build",
+    "typecheck": "pnpm -r typecheck",
+    "validate:schema": "pnpm --filter @oneremo/render-worker exec tsx ../../packages/remotion/scripts/verify-schema.ts"
+  }
+}
