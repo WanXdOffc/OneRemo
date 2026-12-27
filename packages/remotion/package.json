@@ -9,6 +9,7 @@
     "./schema": "./src/schema.ts"
   },
   "scripts": {
+    "dev": "remotion studio src/entry.ts",
     "studio": "remotion studio src/entry.ts",
     "typecheck": "tsc --noEmit"
   },

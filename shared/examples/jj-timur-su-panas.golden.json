@@ -1,0 +1,180 @@
+{
+    "version": "1.0",
+    "meta": {
+        "title": "JJ Timur Su Panas — Mirror Flip Bounce",
+        "width": 1080,
+        "height": 1920,
+        "fps": 60,
+        "durationInFrames": 866,
+        "bpm": 106,
+        "beatFrames": [
+            336,
+            372,
+            408,
+            444,
+            480,
+            512,
+            540,
+            576,
+            612,
+            648,
+            684,
+            720,
+            756
+        ]
+    },
+    "theme": {
+        "lightBackground": "#FFFFFF",
+        "darkBackground": "#14100E",
+        "lyricsBackground": "#1F1410",
+        "primaryTextLight": "#FFFFFF",
+        "primaryTextDark": "#111111",
+        "accentColor": "#FFE600",
+        "secondaryAccent": "#FF4D2D",
+        "ribbonGradient": [
+            "#FFE600",
+            "#FF6B2D",
+            "#FF2D55",
+            "#FFFFFF"
+        ],
+        "fontHeading": "Poppins",
+        "fontBody": "Plus Jakarta Sans"
+    },
+    "editableSlots": {
+        "photos": [
+            {
+                "slotId": "timur_photo_1",
+                "label": "Foto 1 (Build-Up & Drop 1)",
+                "aspectHint": "portrait",
+                "defaultUrl": "/defaults/jj-timur/photo-1.png"
+            },
+            {
+                "slotId": "timur_photo_2",
+                "label": "Foto 2 (Drop 2 Mirror Flip)",
+                "aspectHint": "portrait",
+                "defaultUrl": "/defaults/jj-timur/photo-2.png"
+            }
+        ],
+        "texts": [
+            {
+                "slotId": "hook_caption",
+                "label": "Teks Caption Utama",
+                "defaultValue": "dikasih HUJAN ngeluh"
+            }
+        ],
+        "assets": [],
+        "audio": {
+            "slotId": "timur_audio",
+            "label": "Audio Timur Su Panas",
+            "defaultUrl": "/defaults/jj-timur/audio.mp3",
+            "startFromSec": 0,
+            "volume": 1
+        }
+    },
+    "scenes": [
+        {
+            "id": "scene_1_timur_su_panas",
+            "module": "PHOTO_VELOCITY_CUT",
+            "startFrame": 0,
+            "durationInFrames": 866,
+            "backgroundTheme": "light",
+            "camera": {
+                "zoomFrom": 1.0,
+                "zoomTo": 1.0,
+                "panX": 0,
+                "panY": 0,
+                "rotateDeg": 0,
+                "shakePreset": "none",
+                "easing": "linear"
+            },
+            "transitionOut": {
+                "type": "cut",
+                "durationFrames": 0
+            },
+            "props": {
+                "photoSlots": [
+                    "timur_photo_1",
+                    "timur_photo_2"
+                ],
+                "cutFrames": [
+                    0,
+                    540
+                ],
+                "flashOnCut": true,
+                "directionalBlur": true,
+                "captionStyle": "tiktok_pills",
+                "jjStyle": "timur_flip",
+                "introFlash": true,
+                "flipBeatStep": 2,
+                "captionHideAtFrame": 330,
+                "dropStartFrame": 336,
+                "outroStartFrame": 792,
+                "outroBgColor": "#FFFFFF",
+                "stickerLines": [
+                    [
+                        {
+                            "text": "dikasih",
+                            "variant": "white"
+                        },
+                        {
+                            "text": "HUJAN",
+                            "variant": "yellow"
+                        },
+                        {
+                            "text": "NGELUH 😡",
+                            "variant": "black"
+                        }
+                    ],
+                    [
+                        {
+                            "text": "dikasih",
+                            "variant": "white"
+                        },
+                        {
+                            "text": "PANAS",
+                            "variant": "white"
+                        },
+                        {
+                            "text": "NGELUH 😡",
+                            "variant": "black"
+                        }
+                    ],
+                    [
+                        {
+                            "text": "KALO",
+                            "variant": "black"
+                        },
+                        {
+                            "text": "dikasih",
+                            "variant": "white"
+                        },
+                        {
+                            "text": "KAMU? 😍🥰",
+                            "variant": "black"
+                        }
+                    ],
+                    [
+                        {
+                            "text": "WO YA BOLEH",
+                            "variant": "black"
+                        },
+                        {
+                            "text": "WONG DITAWARI",
+                            "variant": "black"
+                        }
+                    ],
+                    [
+                        {
+                            "text": "xixixi",
+                            "variant": "black"
+                        },
+                        {
+                            "text": "MIAW 🩷",
+                            "variant": "black"
+                        }
+                    ]
+                ]
+            }
+        }
+    ]
+}

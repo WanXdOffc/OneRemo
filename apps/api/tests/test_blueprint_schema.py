@@ -98,6 +98,28 @@ def test_golden_example_validates_in_json_schema_and_pydantic(
     assert len(parsed.scenes) == 6
 
 
+@pytest.mark.parametrize(
+    "filename",
+    [
+        "negoro-angin.golden.json",
+        "jedag-jedug.golden.json",
+        "jj-timur-su-panas.golden.json",
+        "lirik-vscode.golden.json",
+        "lirik-video.golden.json",
+    ],
+)
+def test_all_golden_examples_validate(
+    blueprint_json_schema: dict, filename: str
+) -> None:
+    payload = json.loads(
+        (REPO_ROOT / "shared" / "examples" / filename).read_text(encoding="utf-8")
+    )
+    jsonschema.validate(instance=payload, schema=blueprint_json_schema)
+    parsed = MotionTemplateBlueprint.model_validate(payload)
+    assert parsed.version == "1.0"
+    assert len(parsed.scenes) >= 1
+
+
 def test_code_editor_window_full_and_defaults(blueprint_json_schema: dict) -> None:
     full_payload = _make_code_editor_blueprint()
     jsonschema.validate(instance=full_payload, schema=blueprint_json_schema)

@@ -1,33 +1,178 @@
-import React from "react";
-import { AbsoluteFill } from "remotion";
-import type { MotionTemplateBlueprint } from "./schema";
+import React, { useMemo } from "react";
+import { AbsoluteFill, Audio, Sequence, useVideoConfig } from "remotion";
+import { CameraRig } from "./effects/CameraRig";
+import { useCuratedFont } from "./effects/KineticText";
+import { clampTransitionOverlap } from "./effects/physics";
+import { TransitionWrapper } from "./effects/TransitionWrapper";
+import type {
+  BlueprintTheme,
+  MotionTemplateBlueprint,
+  Scene,
+} from "./schema";
+import {
+  CodeEditorWindow,
+  DeviceCameraIntro,
+  KineticTypoSolo,
+  MusicPlayerOutro,
+  PhoneMockupStage,
+  PhotoVelocityCut,
+  RibbonPathTypography,
+  SyncedLyricsView,
+  VinylTurntable,
+} from "./scenes";
+import {
+  resolveBlueprintSlots,
+  resolveSceneColors,
+  type CustomBlueprintProps,
+  type SceneRenderContext,
+} from "./utils/slots";
 
 export type MasterCompositionProps = {
   blueprint: MotionTemplateBlueprint;
+  customProps?: CustomBlueprintProps;
 };
+
+function renderSceneModule(scene: Scene, context: SceneRenderContext): React.ReactNode {
+  switch (scene.module) {
+    case "DEVICE_CAMERA_INTRO":
+      return <DeviceCameraIntro props={scene.props} context={context} />;
+    case "PHONE_MOCKUP_STAGE":
+      return <PhoneMockupStage props={scene.props} context={context} />;
+    case "SYNCED_LYRICS_VIEW":
+      return <SyncedLyricsView props={scene.props} context={context} />;
+    case "VINYL_TURNTABLE":
+      return <VinylTurntable props={scene.props} context={context} />;
+    case "RIBBON_PATH_TYPOGRAPHY":
+      return <RibbonPathTypography props={scene.props} context={context} />;
+    case "MUSIC_PLAYER_OUTRO":
+      return <MusicPlayerOutro props={scene.props} context={context} />;
+    case "PHOTO_VELOCITY_CUT":
+      return <PhotoVelocityCut props={scene.props} context={context} />;
+    case "KINETIC_TYPO_SOLO":
+      return <KineticTypoSolo props={scene.props} context={context} />;
+    case "CODE_EDITOR_WINDOW":
+      return <CodeEditorWindow props={scene.props} context={context} />;
+  }
+}
 
 export const MasterComposition: React.FC<MasterCompositionProps> = ({
   blueprint,
+  customProps,
 }) => {
+  const { fps } = useVideoConfig();
+
+  const mergedTheme: BlueprintTheme = useMemo(
+    () => ({
+      ...blueprint.theme,
+      ...(customProps?.theme ?? {}),
+    }),
+    [blueprint.theme, customProps?.theme]
+  );
+
+  // Preload curated heading & body fonts cleanly via @remotion/google-fonts
+  useCuratedFont(mergedTheme.fontHeading);
+  useCuratedFont(mergedTheme.fontBody);
+
+  const resolvedSlots = useMemo(
+    () => resolveBlueprintSlots(blueprint, customProps),
+    [blueprint, customProps]
+  );
+
+  const sortedScenes = useMemo(
+    () => [...blueprint.scenes].sort((a, b) => a.startFrame - b.startFrame),
+    [blueprint.scenes]
+  );
+
   return (
     <AbsoluteFill
       style={{
-        backgroundColor: blueprint.theme.darkBackground,
-        color: blueprint.theme.primaryTextLight,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        fontFamily: blueprint.theme.fontHeading,
+        backgroundColor: mergedTheme.darkBackground,
+        overflow: "hidden",
       }}
     >
-      <div style={{ textAlign: "center", padding: 48 }}>
-        <div style={{ fontSize: 56, fontWeight: 700 }}>
-          {blueprint.meta.title}
-        </div>
-        <div style={{ fontSize: 28, marginTop: 16, opacity: 0.75 }}>
-          {blueprint.scenes.length} scenes ready
-        </div>
-      </div>
+      {resolvedSlots.audio && (
+        <Audio
+          src={resolvedSlots.audio.url}
+          startFrom={Math.max(
+            0,
+            Math.round(resolvedSlots.audio.startFromSec * fps)
+          )}
+          volume={resolvedSlots.audio.volume}
+        />
+      )}
+
+      {sortedScenes.map((scene, idx) => {
+        const prevScene = idx > 0 ? sortedScenes[idx - 1] : undefined;
+        const hasNextScene = idx < sortedScenes.length - 1;
+
+        const transitionIn =
+          prevScene && prevScene.transitionOut.type !== "cut"
+            ? {
+                type: prevScene.transitionOut.type,
+                durationFrames: clampTransitionOverlap(
+                  prevScene.transitionOut.durationFrames
+                ),
+              }
+            : undefined;
+
+        // Rule 4: Extend outgoing scene by 10–18 overlap frames so outgoing & incoming
+        // scenes physically overlap simultaneously during the whip/dissolve transition.
+        const overlapOut =
+          hasNextScene && scene.transitionOut.type !== "cut"
+            ? clampTransitionOverlap(scene.transitionOut.durationFrames)
+            : 0;
+
+        const effectiveTransitionOut =
+          overlapOut > 0
+            ? {
+                type: scene.transitionOut.type,
+                durationFrames: overlapOut,
+              }
+            : { type: "cut" as const, durationFrames: 0 };
+
+        const mountedDuration = scene.durationInFrames + overlapOut;
+
+        const colors = resolveSceneColors(
+          mergedTheme,
+          scene.backgroundTheme,
+          scene.customBackground
+        );
+
+        const context: SceneRenderContext = {
+          theme: mergedTheme,
+          slots: resolvedSlots,
+          sceneDurationInFrames: scene.durationInFrames,
+          sceneStartFrame: scene.startFrame,
+          beatFrames: blueprint.meta.beatFrames,
+          backgroundColor: colors.backgroundColor,
+          foregroundColor: colors.foregroundColor,
+          isDarkSurface: colors.isDarkSurface,
+        };
+
+        return (
+          <Sequence
+            key={scene.id}
+            name={`${scene.id} (${scene.module})`}
+            from={scene.startFrame}
+            durationInFrames={mountedDuration}
+          >
+            <TransitionWrapper
+              durationInFrames={mountedDuration}
+              transitionIn={transitionIn}
+              transitionOut={effectiveTransitionOut}
+            >
+              <CameraRig
+                camera={scene.camera}
+                durationInFrames={scene.durationInFrames}
+                sceneStartFrame={scene.startFrame}
+                beatFrames={blueprint.meta.beatFrames}
+              >
+                {renderSceneModule(scene, context)}
+              </CameraRig>
+            </TransitionWrapper>
+          </Sequence>
+        );
+      })}
     </AbsoluteFill>
   );
 };

@@ -1,0 +1,132 @@
+{
+    "version": "1.0",
+    "meta": {
+        "title": "Jedag Jedug — Smooth CapCut JJ Ayun",
+        "width": 1080,
+        "height": 1920,
+        "fps": 60,
+        "durationInFrames": 1248,
+        "bpm": 124,
+        "beatFrames": [
+            660,
+            716,
+            774,
+            832,
+            900,
+            956,
+            1014,
+            1072
+        ]
+    },
+    "theme": {
+        "lightBackground": "#F5F4F0",
+        "darkBackground": "#050714",
+        "lyricsBackground": "#0E1226",
+        "primaryTextLight": "#FFFFFF",
+        "primaryTextDark": "#111116",
+        "accentColor": "#E2E8F0",
+        "secondaryAccent": "#1F6FEB",
+        "ribbonGradient": [
+            "#FFFFFF",
+            "#94A3B8",
+            "#3B82F6",
+            "#050714"
+        ],
+        "fontHeading": "Plus Jakarta Sans",
+        "fontBody": "Inter"
+    },
+    "editableSlots": {
+        "photos": [
+            {
+                "slotId": "jj_photo_1",
+                "label": "Foto 1 (Build-Up 00:00 – 00:11)",
+                "aspectHint": "portrait",
+                "defaultUrl": "/defaults/jedag-jedug/photo-1.png"
+            },
+            {
+                "slotId": "jj_photo_2",
+                "label": "Foto 2 (JJ Drop 00:11 – 00:15)",
+                "aspectHint": "portrait",
+                "defaultUrl": "/defaults/jedag-jedug/photo-2.png"
+            },
+            {
+                "slotId": "jj_photo_3",
+                "label": "Foto 3 (JJ Drop 00:15 – 00:19)",
+                "aspectHint": "portrait",
+                "defaultUrl": "/defaults/jedag-jedug/photo-3.png"
+            }
+        ],
+        "texts": [
+            {
+                "slotId": "caption_line_1",
+                "label": "Teks Strip 1 (Atas)",
+                "defaultValue": "\"cewe lu noh ngambek 5x sehari\""
+            },
+            {
+                "slotId": "caption_line_2",
+                "label": "Teks Strip 2 (Bawah)",
+                "defaultValue": "orang cantik mah bebas"
+            }
+        ],
+        "assets": [
+            {
+                "slotId": "jj_watermark",
+                "label": "Watermark / Logo Tengah (Chrome)",
+                "role": "LOGO",
+                "defaultUrl": "/defaults/assets/chrome-sigil.svg"
+            }
+        ],
+        "audio": {
+            "slotId": "jj_audio",
+            "label": "Audio Jedag-Jedug",
+            "defaultUrl": "/defaults/jedag-jedug/audio.mp3",
+            "startFromSec": 0,
+            "volume": 1
+        }
+    },
+    "scenes": [
+        {
+            "id": "scene_1_jedag_jedug_timeline",
+            "module": "PHOTO_VELOCITY_CUT",
+            "startFrame": 0,
+            "durationInFrames": 1248,
+            "backgroundTheme": "dark",
+            "camera": {
+                "zoomFrom": 1.0,
+                "zoomTo": 1.0,
+                "panX": 0,
+                "panY": 0,
+                "rotateDeg": 0,
+                "shakePreset": "none",
+                "easing": "linear"
+            },
+            "transitionOut": {
+                "type": "cut",
+                "durationFrames": 0
+            },
+            "props": {
+                "photoSlots": [
+                    "jj_photo_1",
+                    "jj_photo_2",
+                    "jj_photo_3"
+                ],
+                "cutFrames": [
+                    0,
+                    660,
+                    900
+                ],
+                "flashOnCut": true,
+                "directionalBlur": true,
+                "overlayCaptionSlot": "caption_line_1",
+                "secondaryCaptionSlot": "caption_line_2",
+                "watermarkSlot": "jj_watermark",
+                "captionStyle": "tiktok_bars",
+                "jjStyle": "capcut_sway",
+                "captionHideAtFrame": 668,
+                "dropStartFrame": 660,
+                "outroStartFrame": 1140,
+                "outroBgColor": "#050714"
+            }
+        }
+    ]
+}

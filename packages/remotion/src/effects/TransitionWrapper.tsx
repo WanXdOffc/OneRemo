@@ -1,0 +1,290 @@
+import React, { useId } from "react";
+import {
+  AbsoluteFill,
+  interpolate,
+  useCurrentFrame,
+  useVideoConfig,
+} from "remotion";
+import type { TransitionConfig } from "../schema";
+import { clampTransitionOverlap, EASING_EXPO_OUT } from "./physics";
+
+export interface TransitionWrapperProps {
+  /** Total mounted frames of this Sequence (including trailing overlapOutFrames) */
+  durationInFrames: number;
+  /** Incoming transition (overlaps the first `overlapInFrames` of this scene) */
+  transitionIn?: TransitionConfig;
+  /** Outgoing transition (overlaps the final `overlapOutFrames` of this scene) */
+  transitionOut?: TransitionConfig;
+  children: React.ReactNode;
+}
+
+interface TransitionVisuals {
+  opacity: number;
+  translateX: number;
+  translateY: number;
+  scale: number;
+  blurX: number;
+  blurY: number;
+  flashOpacity: number;
+  clipPath?: string;
+  irisRimRadiusPct?: number;
+}
+
+const IDENTITY_VISUALS: TransitionVisuals = {
+  opacity: 1,
+  translateX: 0,
+  translateY: 0,
+  scale: 1,
+  blurX: 0,
+  blurY: 0,
+  flashOpacity: 0,
+};
+
+function computeOverlapVisuals(
+  config: TransitionConfig,
+  u: number, // 0 at overlap start -> 1 at overlap end
+  direction: "in" | "out",
+  width: number,
+  height: number
+): TransitionVisuals {
+  const clampedU = Math.max(0, Math.min(1, u));
+  const eased = EASING_EXPO_OUT(clampedU);
+
+  // Instantaneous velocity envelope: peaks during whip, settles cleanly to 0
+  const velocity =
+    Math.pow(1 - clampedU, 1.6) *
+    Math.sin(Math.min(1, clampedU * 3.2) * (Math.PI / 2));
+
+  switch (config.type) {
+    case "cut":
+      return IDENTITY_VISUALS;
+
+    case "cross_fade":
+      return {
+        ...IDENTITY_VISUALS,
+        opacity: direction === "in" ? eased : 1 - eased,
+      };
+
+    case "whip_pan_left": {
+      const translateX =
+        direction === "out" ? -width * eased : width * (1 - eased);
+      return {
+        ...IDENTITY_VISUALS,
+        translateX,
+        blurX: velocity * 28,
+      };
+    }
+
+    case "whip_pan_right": {
+      const translateX =
+        direction === "out" ? width * eased : -width * (1 - eased);
+      return {
+        ...IDENTITY_VISUALS,
+        translateX,
+        blurX: velocity * 28,
+      };
+    }
+
+    case "whip_zoom": {
+      // Smooth continuous dive: outgoing zooms forward & dissolves while incoming cross-reveals seamlessly
+      const scale =
+        direction === "out"
+          ? 1 + eased * 0.72
+          : interpolate(eased, [0, 1], [1.08, 1.0]);
+      const opacity =
+        direction === "out"
+          ? interpolate(clampedU, [0, 0.78, 1], [1, 0.35, 0], {
+              extrapolateLeft: "clamp",
+              extrapolateRight: "clamp",
+            })
+          : interpolate(clampedU, [0, 0.65, 1], [0, 0.92, 1], {
+              extrapolateLeft: "clamp",
+              extrapolateRight: "clamp",
+            });
+      return {
+        ...IDENTITY_VISUALS,
+        opacity,
+        scale,
+        blurX: velocity * 10,
+        blurY: velocity * 10,
+      };
+    }
+
+    case "slide_up": {
+      const translateY =
+        direction === "out" ? -height * 0.32 * eased : height * (1 - eased);
+      const opacity =
+        direction === "out"
+          ? interpolate(clampedU, [0, 0.85, 1], [1, 0.45, 0], {
+              extrapolateLeft: "clamp",
+              extrapolateRight: "clamp",
+            })
+          : 1;
+      return {
+        ...IDENTITY_VISUALS,
+        opacity,
+        translateY,
+        blurY: velocity * 20,
+      };
+    }
+
+    case "flash_white": {
+      const flashPeak = Math.sin(clampedU * Math.PI);
+      return {
+        ...IDENTITY_VISUALS,
+        opacity: direction === "in" ? eased : 1 - eased,
+        flashOpacity: direction === "in" ? flashPeak * 0.9 : 0,
+      };
+    }
+
+    case "blur_dissolve": {
+      const blur = Math.sin(clampedU * Math.PI) * 18;
+      return {
+        ...IDENTITY_VISUALS,
+        opacity: direction === "in" ? eased : 1 - eased,
+        scale: direction === "out" ? 1 + eased * 0.06 : 1.04 - eased * 0.04,
+        blurX: blur,
+        blurY: blur,
+      };
+    }
+
+    case "circular_iris": {
+      // Outgoing scene stays visible underneath while incoming scene wipes open via expanding circle!
+      if (direction === "out") {
+        return {
+          ...IDENTITY_VISUALS,
+          scale: 1 + clampedU * 0.06,
+        };
+      }
+      // Smooth symmetric S-curve so the circular iris opening is clearly visible across the full 18f!
+      const irisCurve =
+        clampedU < 0.5
+          ? 2 * clampedU * clampedU
+          : 1 - Math.pow(-2 * clampedU + 2, 2) / 2;
+      const radiusPct = interpolate(irisCurve, [0, 1], [6, 130]);
+      return {
+        ...IDENTITY_VISUALS,
+        clipPath: `circle(${radiusPct.toFixed(2)}% at 50% 50%)`,
+        irisRimRadiusPct: clampedU < 0.94 ? radiusPct : undefined,
+      };
+    }
+  }
+}
+
+export const TransitionWrapper: React.FC<TransitionWrapperProps> = ({
+  durationInFrames,
+  transitionIn,
+  transitionOut,
+  children,
+}) => {
+  const frame = useCurrentFrame();
+  const { width, height } = useVideoConfig();
+  const rawId = useId();
+  const filterId = `tr-blur-${rawId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+
+  const inFrames =
+    transitionIn && transitionIn.type !== "cut"
+      ? Math.min(
+          clampTransitionOverlap(transitionIn.durationFrames),
+          Math.floor(durationInFrames / 2)
+        )
+      : 0;
+
+  const outFrames =
+    transitionOut && transitionOut.type !== "cut"
+      ? Math.min(
+          clampTransitionOverlap(transitionOut.durationFrames),
+          Math.floor(durationInFrames / 2)
+        )
+      : 0;
+
+  let visuals = IDENTITY_VISUALS;
+
+  if (inFrames > 0 && frame < inFrames && transitionIn) {
+    const u = frame / Math.max(1, inFrames);
+    visuals = computeOverlapVisuals(transitionIn, u, "in", width, height);
+  } else if (
+    outFrames > 0 &&
+    frame >= durationInFrames - outFrames &&
+    transitionOut
+  ) {
+    const u = (frame - (durationInFrames - outFrames)) / Math.max(1, outFrames);
+    visuals = computeOverlapVisuals(transitionOut, u, "out", width, height);
+  }
+
+  const hasDirectionalBlur = visuals.blurX > 0.35 || visuals.blurY > 0.35;
+
+  return (
+    <AbsoluteFill>
+      {hasDirectionalBlur && (
+        <svg
+          width={0}
+          height={0}
+          style={{ position: "absolute", pointerEvents: "none" }}
+        >
+          <defs>
+            <filter id={filterId} x="-15%" y="-15%" width="130%" height="130%">
+              <feGaussianBlur
+                in="SourceGraphic"
+                stdDeviation={`${visuals.blurX.toFixed(2)} ${visuals.blurY.toFixed(2)}`}
+              />
+            </filter>
+          </defs>
+        </svg>
+      )}
+
+      <AbsoluteFill
+        style={{
+          opacity: visuals.opacity,
+          clipPath: visuals.clipPath,
+          WebkitClipPath: visuals.clipPath,
+          transform: `translate3d(${visuals.translateX.toFixed(1)}px, ${visuals.translateY.toFixed(1)}px, 0) scale(${visuals.scale.toFixed(4)})`,
+          filter: hasDirectionalBlur ? `url(#${filterId})` : undefined,
+          transformOrigin: "center center",
+          willChange: hasDirectionalBlur
+            ? "transform, opacity, filter"
+            : "transform, opacity",
+        }}
+      >
+        {children}
+      </AbsoluteFill>
+
+      {/* Delicate gradient rim along expanding circular iris edge */}
+      {visuals.irisRimRadiusPct !== undefined && (
+        <svg
+          width={width}
+          height={height}
+          viewBox={`0 0 ${width} ${height}`}
+          style={{ position: "absolute", inset: 0, pointerEvents: "none" }}
+        >
+          <defs>
+            <linearGradient id={`${filterId}-rim`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#F06292" />
+              <stop offset="50%" stopColor="#AB47BC" />
+              <stop offset="100%" stopColor="#64B5F6" />
+            </linearGradient>
+          </defs>
+          <circle
+            cx={width / 2}
+            cy={height / 2}
+            r={(visuals.irisRimRadiusPct / 100) * Math.hypot(width / 2, height / 2)}
+            fill="none"
+            stroke={`url(#${filterId}-rim)`}
+            strokeWidth={6}
+            opacity={0.75}
+          />
+        </svg>
+      )}
+
+      {visuals.flashOpacity > 0.01 && (
+        <AbsoluteFill
+          style={{
+            backgroundColor: "#FFFFFF",
+            opacity: visuals.flashOpacity,
+            pointerEvents: "none",
+          }}
+        />
+      )}
+    </AbsoluteFill>
+  );
+};

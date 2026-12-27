@@ -50,6 +50,7 @@ export const TransitionTypeSchema = z.enum([
   "slide_up",
   "flash_white",
   "blur_dissolve",
+  "circular_iris",
 ]);
 
 export const TextAnimationPresetSchema = z.enum([
@@ -95,7 +96,39 @@ export const KineticTypoLayoutSchema = z.enum([
   "big_hook",
 ]);
 
+export const KineticVisualStyleSchema = z.enum([
+  "editorial",
+  "neon_3d_grid",
+  "red_tiles",
+  "rgb_glitch_grid",
+  "ticker_rings",
+  "glow_particles",
+  "strobe_bw",
+  "radar_outro",
+]);
+
+export const VelocityCaptionStyleSchema = z.enum([
+  "badge",
+  "tiktok_bars",
+  "tiktok_pills",
+]);
+
+export const VelocityJJStyleSchema = z.enum([
+  "capcut_sway",
+  "timur_flip",
+  "classic",
+]);
+
+export const StickerPillSegmentSchema = z
+  .object({
+    text: z.string().min(1).max(60),
+    variant: z.enum(["white", "black", "yellow"]).default("white"),
+  })
+  .strict();
+
 export const CodeEditorThemeSchema = z.enum(["dark", "monokai", "dracula"]);
+
+export const CodeEditorCameraModeSchema = z.enum(["window", "macro_follow"]);
 
 // -----------------------------------------------------------------------------
 // Editable Slots
@@ -361,6 +394,18 @@ export const PhotoVelocityCutPropsSchema = z
     flashOnCut: z.boolean().default(true),
     directionalBlur: z.boolean().default(true),
     overlayCaptionSlot: z.string().optional(),
+    secondaryCaptionSlot: z.string().optional(),
+    centerStickerAssetSlot: z.string().optional(),
+    watermarkSlot: z.string().optional(),
+    captionStyle: VelocityCaptionStyleSchema.default("badge"),
+    jjStyle: VelocityJJStyleSchema.default("capcut_sway"),
+    introFlash: z.boolean().default(false),
+    flipBeatStep: z.number().int().min(0).default(0),
+    captionHideAtFrame: z.number().int().min(0).optional(),
+    dropStartFrame: z.number().int().min(0).optional(),
+    outroStartFrame: z.number().int().min(0).optional(),
+    outroBgColor: HexColorSchema.default("#050714"),
+    stickerLines: z.array(z.array(StickerPillSegmentSchema).min(1)).optional(),
   })
   .strict();
 
@@ -376,6 +421,11 @@ export const KineticTypoSoloPropsSchema = z
   .object({
     layout: KineticTypoLayoutSchema.default("center_stack"),
     logoAssetSlot: z.string().optional(),
+    visualStyle: KineticVisualStyleSchema.default("editorial"),
+    tickerText: z.string().max(200).default(""),
+    hudLabel: z.string().max(40).default(""),
+    echoSubtitle: z.string().max(160).default(""),
+    showBottomWaveform: z.boolean().default(false),
     words: z.array(TimedWordSchema).min(1),
   })
   .strict();
@@ -399,6 +449,10 @@ export const CodeEditorWindowPropsSchema = z
     showTerminalOutput: z.boolean().default(false),
     terminalText: z.string().max(2000).default(""),
     tiltDeg: z.number().min(-25).max(25).default(0),
+    cameraMode: CodeEditorCameraModeSchema.default("window"),
+    breadcrumb: z.string().max(160).default(""),
+    errorTokens: z.array(z.string().min(1)).default([]),
+    lineStartFrames: z.array(z.number().int().min(0)).optional(),
   })
   .strict();
 
@@ -452,7 +506,12 @@ export type BackgroundTheme = z.infer<typeof BackgroundThemeSchema>;
 export type RibbonStyle = z.infer<typeof RibbonStyleSchema>;
 export type FlightCueDirection = z.infer<typeof FlightCueDirectionSchema>;
 export type KineticTypoLayout = z.infer<typeof KineticTypoLayoutSchema>;
+export type KineticVisualStyle = z.infer<typeof KineticVisualStyleSchema>;
+export type VelocityCaptionStyle = z.infer<typeof VelocityCaptionStyleSchema>;
+export type VelocityJJStyle = z.infer<typeof VelocityJJStyleSchema>;
+export type StickerPillSegment = z.infer<typeof StickerPillSegmentSchema>;
 export type CodeEditorTheme = z.infer<typeof CodeEditorThemeSchema>;
+export type CodeEditorCameraMode = z.infer<typeof CodeEditorCameraModeSchema>;
 
 export type MediaSlot = z.infer<typeof MediaSlotSchema>;
 export type TextSlot = z.infer<typeof TextSlotSchema>;

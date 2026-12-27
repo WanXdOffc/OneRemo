@@ -284,7 +284,8 @@
                 "whip_zoom",
                 "slide_up",
                 "flash_white",
-                "blur_dissolve"
+                "blur_dissolve",
+                "circular_iris"
             ]
         },
         "TextAnimationPreset": {
@@ -913,6 +914,88 @@
                         },
                         "overlayCaptionSlot": {
                             "type": "string"
+                        },
+                        "secondaryCaptionSlot": {
+                            "type": "string"
+                        },
+                        "centerStickerAssetSlot": {
+                            "type": "string"
+                        },
+                        "watermarkSlot": {
+                            "type": "string"
+                        },
+                        "captionStyle": {
+                            "type": "string",
+                            "enum": [
+                                "badge",
+                                "tiktok_bars",
+                                "tiktok_pills"
+                            ],
+                            "default": "badge"
+                        },
+                        "jjStyle": {
+                            "type": "string",
+                            "enum": [
+                                "capcut_sway",
+                                "timur_flip",
+                                "classic"
+                            ],
+                            "default": "capcut_sway"
+                        },
+                        "introFlash": {
+                            "type": "boolean",
+                            "default": false
+                        },
+                        "flipBeatStep": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "default": 0
+                        },
+                        "captionHideAtFrame": {
+                            "type": "integer",
+                            "minimum": 0
+                        },
+                        "dropStartFrame": {
+                            "type": "integer",
+                            "minimum": 0
+                        },
+                        "outroStartFrame": {
+                            "type": "integer",
+                            "minimum": 0
+                        },
+                        "outroBgColor": {
+                            "$ref": "#/$defs/HexColor",
+                            "default": "#050714"
+                        },
+                        "stickerLines": {
+                            "type": "array",
+                            "items": {
+                                "type": "array",
+                                "minItems": 1,
+                                "items": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "required": [
+                                        "text"
+                                    ],
+                                    "properties": {
+                                        "text": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 60
+                                        },
+                                        "variant": {
+                                            "type": "string",
+                                            "enum": [
+                                                "white",
+                                                "black",
+                                                "yellow"
+                                            ],
+                                            "default": "white"
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -946,6 +1029,39 @@
                         },
                         "logoAssetSlot": {
                             "type": "string"
+                        },
+                        "visualStyle": {
+                            "type": "string",
+                            "enum": [
+                                "editorial",
+                                "neon_3d_grid",
+                                "red_tiles",
+                                "rgb_glitch_grid",
+                                "ticker_rings",
+                                "glow_particles",
+                                "strobe_bw",
+                                "radar_outro"
+                            ],
+                            "default": "editorial"
+                        },
+                        "tickerText": {
+                            "type": "string",
+                            "maxLength": 200,
+                            "default": ""
+                        },
+                        "hudLabel": {
+                            "type": "string",
+                            "maxLength": 40,
+                            "default": ""
+                        },
+                        "echoSubtitle": {
+                            "type": "string",
+                            "maxLength": 160,
+                            "default": ""
+                        },
+                        "showBottomWaveform": {
+                            "type": "boolean",
+                            "default": false
                         },
                         "words": {
                             "type": "array",
@@ -1030,6 +1146,34 @@
                             "minimum": -25,
                             "maximum": 25,
                             "default": 0
+                        },
+                        "cameraMode": {
+                            "type": "string",
+                            "enum": [
+                                "window",
+                                "macro_follow"
+                            ],
+                            "default": "window"
+                        },
+                        "breadcrumb": {
+                            "type": "string",
+                            "maxLength": 160,
+                            "default": ""
+                        },
+                        "errorTokens": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "minLength": 1
+                            },
+                            "default": []
+                        },
+                        "lineStartFrames": {
+                            "type": "array",
+                            "items": {
+                                "type": "integer",
+                                "minimum": 0
+                            }
                         }
                     }
                 }

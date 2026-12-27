@@ -7,8 +7,8 @@
 - [x] Setup `StorageProvider` lokal (`./local_storage`) yang bisa diakses via `http://localhost:8000/storage`.
 
 ## Wave 1: Core Web, Auth Google, Motion Engine & Render Lokal
-- [ ] Bangun 9 *Scene Modules* di `packages/remotion` (prioritas awal: `DEVICE_CAMERA_INTRO`, `PHONE_MOCKUP_STAGE`, `SYNCED_LYRICS_VIEW`, `VINYL_TURNTABLE`, `RIBBON_PATH_TYPOGRAPHY`, `MUSIC_PLAYER_OUTRO`, plus `PHOTO_VELOCITY_CUT`, `KINETIC_TYPO_SOLO`, dan `CODE_EDITOR_WINDOW`).
-- [ ] Buat 2–3 template seed JSON berkualitas (termasuk gaya motion seperti `Negoro Angin`) untuk isi awal Store.
+- [x] Bangun 9 *Scene Modules* di `packages/remotion` (termasuk `DEVICE_CAMERA_INTRO`, `PHONE_MOCKUP_STAGE`, `SYNCED_LYRICS_VIEW`, `VINYL_TURNTABLE`, `RIBBON_PATH_TYPOGRAPHY`, `MUSIC_PLAYER_OUTRO`, `PHOTO_VELOCITY_CUT`, `KINETIC_TYPO_SOLO`, dan `CODE_EDITOR_WINDOW`) + effect primitives (`CameraRig`, `TransitionWrapper`, `KineticText`).
+- [x] Buat 5 template seed Golden JSON mengikuti video referensi di `contoh video/` (`negoro-angin.golden.json`, `jedag-jedug.golden.json`, `jj-timur-su-panas.golden.json`, `lirik-vscode.golden.json`, `lirik-video.golden.json`) beserta aset & audio lokal di `packages/remotion/public/defaults/`.
 - [ ] Setup database PostgreSQL + migrasi Alembic di `apps/api` sesuai `docs/DATABASE_SCHEMA.md`.
 - [ ] Implementasi Autentikasi (**Login Google** + verifikasi JWT di FastAPI).
 - [ ] Bangun halaman publik di `apps/web`: `/` (Homepage), `/store`, `/pricing`, `/login`.

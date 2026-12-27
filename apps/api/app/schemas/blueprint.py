@@ -56,6 +56,7 @@ TransitionType = Literal[
     "slide_up",
     "flash_white",
     "blur_dissolve",
+    "circular_iris",
 ]
 
 TextAnimationPreset = Literal[
@@ -73,7 +74,21 @@ BackgroundTheme = Literal["light", "dark", "lyrics", "custom"]
 RibbonStyle = Literal["dual_edge_waves", "diagonal_flow", "minimal_lines"]
 FlightCueDirection = Literal["left_to_right", "right_to_left", "bottom_to_top_right"]
 KineticTypoLayout = Literal["center_stack", "staggered_diagonal", "big_hook"]
+KineticVisualStyle = Literal[
+    "editorial",
+    "neon_3d_grid",
+    "red_tiles",
+    "rgb_glitch_grid",
+    "ticker_rings",
+    "glow_particles",
+    "strobe_bw",
+    "radar_outro",
+]
+VelocityCaptionStyle = Literal["badge", "tiktok_bars", "tiktok_pills"]
+VelocityJJStyle = Literal["capcut_sway", "timur_flip", "classic"]
+StickerPillVariant = Literal["white", "black", "yellow"]
 CodeEditorTheme = Literal["dark", "monokai", "dracula"]
+CodeEditorCameraMode = Literal["window", "macro_follow"]
 
 
 class StrictBlueprintModel(BaseModel):
@@ -291,12 +306,29 @@ class SceneMusicPlayerOutro(SceneBase):
     props: MusicPlayerOutroProps
 
 
+class StickerPillSegment(StrictBlueprintModel):
+    text: str = Field(min_length=1, max_length=60)
+    variant: StickerPillVariant = "white"
+
+
 class PhotoVelocityCutProps(StrictBlueprintModel):
     photoSlots: list[str] = Field(min_length=1)
     cutFrames: list[Annotated[int, Field(ge=0)]] = Field(min_length=1)
     flashOnCut: bool = True
     directionalBlur: bool = True
     overlayCaptionSlot: Optional[str] = None
+    secondaryCaptionSlot: Optional[str] = None
+    centerStickerAssetSlot: Optional[str] = None
+    watermarkSlot: Optional[str] = None
+    captionStyle: VelocityCaptionStyle = "badge"
+    jjStyle: VelocityJJStyle = "capcut_sway"
+    introFlash: bool = False
+    flipBeatStep: int = Field(default=0, ge=0)
+    captionHideAtFrame: Optional[int] = Field(default=None, ge=0)
+    dropStartFrame: Optional[int] = Field(default=None, ge=0)
+    outroStartFrame: Optional[int] = Field(default=None, ge=0)
+    outroBgColor: HexColor = "#050714"
+    stickerLines: Optional[list[list[StickerPillSegment]]] = None
 
 
 class ScenePhotoVelocityCut(SceneBase):
@@ -307,6 +339,11 @@ class ScenePhotoVelocityCut(SceneBase):
 class KineticTypoSoloProps(StrictBlueprintModel):
     layout: KineticTypoLayout = "center_stack"
     logoAssetSlot: Optional[str] = None
+    visualStyle: KineticVisualStyle = "editorial"
+    tickerText: str = Field(default="", max_length=200)
+    hudLabel: str = Field(default="", max_length=40)
+    echoSubtitle: str = Field(default="", max_length=160)
+    showBottomWaveform: bool = False
     words: list[TimedWord] = Field(min_length=1)
 
 
@@ -325,6 +362,10 @@ class CodeEditorWindowProps(StrictBlueprintModel):
     showTerminalOutput: bool = False
     terminalText: str = Field(default="", max_length=2000)
     tiltDeg: float = Field(default=0, ge=-25, le=25)
+    cameraMode: CodeEditorCameraMode = "window"
+    breadcrumb: str = Field(default="", max_length=160)
+    errorTokens: list[Annotated[str, Field(min_length=1)]] = Field(default_factory=list)
+    lineStartFrames: Optional[list[Annotated[int, Field(ge=0)]]] = None
 
 
 class SceneCodeEditorWindow(SceneBase):

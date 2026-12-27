@@ -1,79 +1,113 @@
 import React from "react";
-import { Composition } from "remotion";
-import { MasterComposition, type MasterCompositionProps } from "./MasterComposition";
-import type { MotionTemplateBlueprint } from "./schema";
+import { Composition, type CalculateMetadataFunction } from "remotion";
+import jedagJedugRaw from "../../../shared/examples/jedag-jedug.golden.json";
+import jjTimurRaw from "../../../shared/examples/jj-timur-su-panas.golden.json";
+import lirikVideoRaw from "../../../shared/examples/lirik-video.golden.json";
+import lirikVscodeRaw from "../../../shared/examples/lirik-vscode.golden.json";
+import negoroAnginRaw from "../../../shared/examples/negoro-angin.golden.json";
+import {
+  MasterComposition,
+  type MasterCompositionProps,
+} from "./MasterComposition";
+import { MotionTemplateBlueprintSchema } from "./schema";
 
-const defaultBlueprint: MotionTemplateBlueprint = {
-  version: "1.0",
-  meta: {
-    title: "OneRemo Starter",
-    width: 1080,
-    height: 1920,
-    fps: 60,
-    durationInFrames: 180,
-  },
-  theme: {
-    lightBackground: "#FAF8FA",
-    darkBackground: "#0A0A0D",
-    primaryTextLight: "#FFFFFF",
-    primaryTextDark: "#111111",
-    accentColor: "#FF4D2D",
-    secondaryAccent: "#1F6FEB",
-    fontHeading: "Space Grotesk",
-    fontBody: "Plus Jakarta Sans",
-  },
-  editableSlots: {
-    photos: [],
-    texts: [],
-    assets: [],
-  },
-  scenes: [
-    {
-      id: "scene_1_intro",
-      module: "KINETIC_TYPO_SOLO",
-      startFrame: 0,
-      durationInFrames: 180,
-      backgroundTheme: "dark",
-      camera: {
-        zoomFrom: 1.0,
-        zoomTo: 1.08,
-        panX: 0,
-        panY: 0,
-        rotateDeg: 0,
-        shakePreset: "none",
-        easing: "easeOut",
-      },
-      transitionOut: {
-        type: "cut",
-        durationFrames: 0,
-      },
-      props: {
-        layout: "center_stack",
-        words: [
-          {
-            text: "OneRemo",
-            atFrame: 0,
-            highlight: true,
-            tiltDeg: 0,
-            animation: "spring_pop",
-            showWaveform: false,
-          },
-        ],
-      },
-    },
-  ],
+const negoroAnginBlueprint = MotionTemplateBlueprintSchema.parse(negoroAnginRaw);
+const jedagJedugBlueprint = MotionTemplateBlueprintSchema.parse(jedagJedugRaw);
+const jjTimurBlueprint = MotionTemplateBlueprintSchema.parse(jjTimurRaw);
+const lirikVscodeBlueprint = MotionTemplateBlueprintSchema.parse(lirikVscodeRaw);
+const lirikVideoBlueprint = MotionTemplateBlueprintSchema.parse(lirikVideoRaw);
+
+const calculateBlueprintMetadata: CalculateMetadataFunction<
+  MasterCompositionProps
+> = ({ props }) => {
+  return {
+    durationInFrames: props.blueprint.meta.durationInFrames,
+    fps: props.blueprint.meta.fps,
+    width: props.blueprint.meta.width,
+    height: props.blueprint.meta.height,
+  };
 };
 
 export const RemotionRoot: React.FC = () => {
   return (
-    <Composition
-      id="MasterComposition"
-      component={MasterComposition}
-      durationInFrames={defaultBlueprint.meta.durationInFrames}
-      fps={defaultBlueprint.meta.fps}
-      width={defaultBlueprint.meta.width}
-      height={defaultBlueprint.meta.height}
-      defaultProps={{ blueprint: defaultBlueprint } satisfies MasterCompositionProps}
-    />
+    <>
+      <Composition
+        id="NegoroAngin"
+        component={MasterComposition}
+        durationInFrames={negoroAnginBlueprint.meta.durationInFrames}
+        fps={negoroAnginBlueprint.meta.fps}
+        width={negoroAnginBlueprint.meta.width}
+        height={negoroAnginBlueprint.meta.height}
+        calculateMetadata={calculateBlueprintMetadata}
+        defaultProps={{
+          blueprint: negoroAnginBlueprint,
+        } satisfies MasterCompositionProps}
+      />
+
+      <Composition
+        id="JedagJedug"
+        component={MasterComposition}
+        durationInFrames={jedagJedugBlueprint.meta.durationInFrames}
+        fps={jedagJedugBlueprint.meta.fps}
+        width={jedagJedugBlueprint.meta.width}
+        height={jedagJedugBlueprint.meta.height}
+        calculateMetadata={calculateBlueprintMetadata}
+        defaultProps={{
+          blueprint: jedagJedugBlueprint,
+        } satisfies MasterCompositionProps}
+      />
+
+      <Composition
+        id="JJTimurSuPanas"
+        component={MasterComposition}
+        durationInFrames={jjTimurBlueprint.meta.durationInFrames}
+        fps={jjTimurBlueprint.meta.fps}
+        width={jjTimurBlueprint.meta.width}
+        height={jjTimurBlueprint.meta.height}
+        calculateMetadata={calculateBlueprintMetadata}
+        defaultProps={{
+          blueprint: jjTimurBlueprint,
+        } satisfies MasterCompositionProps}
+      />
+
+      <Composition
+        id="LirikVSCode"
+        component={MasterComposition}
+        durationInFrames={lirikVscodeBlueprint.meta.durationInFrames}
+        fps={lirikVscodeBlueprint.meta.fps}
+        width={lirikVscodeBlueprint.meta.width}
+        height={lirikVscodeBlueprint.meta.height}
+        calculateMetadata={calculateBlueprintMetadata}
+        defaultProps={{
+          blueprint: lirikVscodeBlueprint,
+        } satisfies MasterCompositionProps}
+      />
+
+      <Composition
+        id="LirikVideo"
+        component={MasterComposition}
+        durationInFrames={lirikVideoBlueprint.meta.durationInFrames}
+        fps={lirikVideoBlueprint.meta.fps}
+        width={lirikVideoBlueprint.meta.width}
+        height={lirikVideoBlueprint.meta.height}
+        calculateMetadata={calculateBlueprintMetadata}
+        defaultProps={{
+          blueprint: lirikVideoBlueprint,
+        } satisfies MasterCompositionProps}
+      />
+
+      <Composition
+        id="MasterComposition"
+        component={MasterComposition}
+        durationInFrames={negoroAnginBlueprint.meta.durationInFrames}
+        fps={negoroAnginBlueprint.meta.fps}
+        width={negoroAnginBlueprint.meta.width}
+        height={negoroAnginBlueprint.meta.height}
+        calculateMetadata={calculateBlueprintMetadata}
+        defaultProps={{
+          blueprint: negoroAnginBlueprint,
+        } satisfies MasterCompositionProps}
+      />
+    </>
   );
 };

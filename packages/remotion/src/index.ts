@@ -1,4 +1,7 @@
 export * from "./schema";
+export * from "./effects";
+export * from "./scenes";
+export * from "./utils/slots";
 export {
   MasterComposition,
   type MasterCompositionProps,

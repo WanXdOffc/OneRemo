@@ -1,0 +1,548 @@
+{
+    "version": "1.0",
+    "meta": {
+        "title": "Lirik Video — Kinetic 3D Typography (1:1)",
+        "width": 1080,
+        "height": 1080,
+        "fps": 60,
+        "durationInFrames": 1204,
+        "bpm": 130,
+        "beatFrames": [
+            0,
+            28,
+            55,
+            83,
+            111,
+            138,
+            166,
+            194,
+            222,
+            249,
+            277,
+            305,
+            332,
+            360,
+            388,
+            415,
+            443,
+            471,
+            498,
+            526,
+            554,
+            582,
+            609,
+            637,
+            665,
+            692,
+            720,
+            748,
+            775,
+            803,
+            831,
+            858,
+            886,
+            914,
+            942,
+            969,
+            997,
+            1025,
+            1052,
+            1080,
+            1108,
+            1135,
+            1163
+        ]
+    },
+    "theme": {
+        "lightBackground": "#F2F3F5",
+        "darkBackground": "#05070D",
+        "lyricsBackground": "#0B1A33",
+        "primaryTextLight": "#FFFFFF",
+        "primaryTextDark": "#0C0D10",
+        "accentColor": "#5CE1FF",
+        "secondaryAccent": "#FF2438",
+        "ribbonGradient": [
+            "#5CE1FF",
+            "#1F6FEB",
+            "#FF2438",
+            "#FFFFFF"
+        ],
+        "fontHeading": "Montserrat",
+        "fontBody": "JetBrains Mono"
+    },
+    "editableSlots": {
+        "photos": [],
+        "texts": [],
+        "assets": [],
+        "audio": {
+            "slotId": "lyric_audio",
+            "label": "Audio Kinetic Lyrics",
+            "defaultUrl": "/defaults/lirik-video/audio.mp3",
+            "startFromSec": 0,
+            "volume": 1
+        }
+    },
+    "scenes": [
+        {
+            "id": "act_1_want_me_to_change",
+            "module": "KINETIC_TYPO_SOLO",
+            "startFrame": 0,
+            "durationInFrames": 124,
+            "backgroundTheme": "custom",
+            "customBackground": "#0B1A33",
+            "camera": {
+                "zoomFrom": 1.0,
+                "zoomTo": 1.08,
+                "panX": 0,
+                "panY": 0,
+                "rotateDeg": 0,
+                "shakePreset": "subtle_handheld",
+                "easing": "expoOut"
+            },
+            "transitionOut": {
+                "type": "whip_zoom",
+                "durationFrames": 12
+            },
+            "props": {
+                "layout": "center_stack",
+                "visualStyle": "neon_3d_grid",
+                "hudLabel": "01 / 08",
+                "echoSubtitle": "and you want me to change?",
+                "showBottomWaveform": true,
+                "words": [
+                    {
+                        "text": "And",
+                        "atFrame": 0,
+                        "endFrame": 124,
+                        "highlight": false,
+                        "tiltDeg": 0,
+                        "animation": "spring_pop"
+                    },
+                    {
+                        "text": "you",
+                        "atFrame": 14,
+                        "endFrame": 124,
+                        "highlight": false,
+                        "tiltDeg": 0,
+                        "animation": "spring_pop"
+                    },
+                    {
+                        "text": "want",
+                        "atFrame": 28,
+                        "endFrame": 124,
+                        "highlight": false,
+                        "tiltDeg": 0,
+                        "animation": "spring_pop"
+                    },
+                    {
+                        "text": "me",
+                        "atFrame": 40,
+                        "endFrame": 124,
+                        "highlight": false,
+                        "tiltDeg": 0,
+                        "animation": "spring_pop"
+                    },
+                    {
+                        "text": "to",
+                        "atFrame": 52,
+                        "endFrame": 124,
+                        "highlight": false,
+                        "tiltDeg": 0,
+                        "animation": "spring_pop"
+                    },
+                    {
+                        "text": "change?",
+                        "atFrame": 66,
+                        "endFrame": 124,
+                        "highlight": true,
+                        "tiltDeg": 0,
+                        "animation": "spring_pop"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "act_2_red_3x3_tiles",
+            "module": "KINETIC_TYPO_SOLO",
+            "startFrame": 124,
+            "durationInFrames": 146,
+            "backgroundTheme": "custom",
+            "customBackground": "#3D070C",
+            "camera": {
+                "zoomFrom": 1.06,
+                "zoomTo": 1.0,
+                "panX": 0,
+                "panY": 0,
+                "rotateDeg": 0,
+                "shakePreset": "beat_punch",
+                "easing": "expoOut"
+            },
+            "transitionOut": {
+                "type": "whip_zoom",
+                "durationFrames": 12
+            },
+            "props": {
+                "layout": "big_hook",
+                "visualStyle": "red_tiles",
+                "hudLabel": "02 / 08",
+                "showBottomWaveform": true,
+                "words": [
+                    {
+                        "text": "Fu*k",
+                        "atFrame": 0,
+                        "endFrame": 72,
+                        "highlight": true,
+                        "tiltDeg": -2,
+                        "animation": "tilt_slam"
+                    },
+                    {
+                        "text": "YOU!",
+                        "atFrame": 72,
+                        "endFrame": 146,
+                        "highlight": true,
+                        "tiltDeg": 2,
+                        "animation": "tilt_slam"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "act_3_and_you_rgb_glitch",
+            "module": "KINETIC_TYPO_SOLO",
+            "startFrame": 270,
+            "durationInFrames": 150,
+            "backgroundTheme": "custom",
+            "customBackground": "#070B14",
+            "camera": {
+                "zoomFrom": 0.96,
+                "zoomTo": 1.14,
+                "panX": 0,
+                "panY": 0,
+                "rotateDeg": -2,
+                "shakePreset": "beat_punch",
+                "easing": "expoOut"
+            },
+            "transitionOut": {
+                "type": "whip_pan_left",
+                "durationFrames": 12
+            },
+            "props": {
+                "layout": "staggered_diagonal",
+                "visualStyle": "rgb_glitch_grid",
+                "hudLabel": "03 / 08",
+                "showBottomWaveform": true,
+                "words": [
+                    {
+                        "text": "AND",
+                        "atFrame": 0,
+                        "endFrame": 150,
+                        "highlight": false,
+                        "tiltDeg": 0,
+                        "animation": "slide_mask_up"
+                    },
+                    {
+                        "text": "YOU",
+                        "atFrame": 22,
+                        "endFrame": 150,
+                        "highlight": true,
+                        "tiltDeg": 0,
+                        "animation": "spring_pop"
+                    },
+                    {
+                        "text": "AND",
+                        "atFrame": 54,
+                        "endFrame": 150,
+                        "highlight": false,
+                        "tiltDeg": 0,
+                        "animation": "slide_mask_up"
+                    },
+                    {
+                        "text": "YOU",
+                        "atFrame": 74,
+                        "endFrame": 150,
+                        "highlight": true,
+                        "tiltDeg": -2,
+                        "animation": "tilt_slam"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "act_4_hate_friends_marquee",
+            "module": "KINETIC_TYPO_SOLO",
+            "startFrame": 420,
+            "durationInFrames": 210,
+            "backgroundTheme": "custom",
+            "customBackground": "#0B1A33",
+            "camera": {
+                "zoomFrom": 1.0,
+                "zoomTo": 1.08,
+                "panX": 0,
+                "panY": 0,
+                "rotateDeg": 0,
+                "shakePreset": "beat_punch",
+                "easing": "expoOut"
+            },
+            "transitionOut": {
+                "type": "whip_pan_right",
+                "durationFrames": 12
+            },
+            "props": {
+                "layout": "center_stack",
+                "visualStyle": "ticker_rings",
+                "tickerText": "and they hate me too",
+                "hudLabel": "04 / 08",
+                "showBottomWaveform": true,
+                "words": [
+                    {
+                        "text": "your friends",
+                        "atFrame": 0,
+                        "endFrame": 84,
+                        "highlight": false,
+                        "tiltDeg": -3,
+                        "animation": "spring_pop"
+                    },
+                    {
+                        "text": "and they",
+                        "atFrame": 84,
+                        "endFrame": 156,
+                        "highlight": false,
+                        "tiltDeg": 0,
+                        "animation": "slide_mask_up"
+                    },
+                    {
+                        "text": "hate me",
+                        "atFrame": 116,
+                        "endFrame": 168,
+                        "highlight": false,
+                        "tiltDeg": 0,
+                        "animation": "spring_pop"
+                    },
+                    {
+                        "text": "too",
+                        "atFrame": 156,
+                        "endFrame": 210,
+                        "highlight": true,
+                        "tiltDeg": 2,
+                        "animation": "tilt_slam"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "act_5_im_through_particles",
+            "module": "KINETIC_TYPO_SOLO",
+            "startFrame": 630,
+            "durationInFrames": 150,
+            "backgroundTheme": "custom",
+            "customBackground": "#050912",
+            "camera": {
+                "zoomFrom": 0.98,
+                "zoomTo": 1.18,
+                "panX": 0,
+                "panY": 0,
+                "rotateDeg": 0,
+                "shakePreset": "subtle_handheld",
+                "easing": "expoOut"
+            },
+            "transitionOut": {
+                "type": "whip_pan_left",
+                "durationFrames": 14
+            },
+            "props": {
+                "layout": "center_stack",
+                "visualStyle": "glow_particles",
+                "showBottomWaveform": true,
+                "words": [
+                    {
+                        "text": "i'm through",
+                        "atFrame": 0,
+                        "endFrame": 88,
+                        "highlight": false,
+                        "tiltDeg": -2,
+                        "animation": "spring_pop"
+                    },
+                    {
+                        "text": "throughhh",
+                        "atFrame": 88,
+                        "endFrame": 150,
+                        "highlight": true,
+                        "tiltDeg": 0,
+                        "animation": "blur_reveal"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "act_6a_red_grid_04",
+            "module": "KINETIC_TYPO_SOLO",
+            "startFrame": 780,
+            "durationInFrames": 192,
+            "backgroundTheme": "custom",
+            "customBackground": "#3D070C",
+            "camera": {
+                "zoomFrom": 1.0,
+                "zoomTo": 1.12,
+                "panX": 0,
+                "panY": 0,
+                "rotateDeg": 0,
+                "shakePreset": "heavy_bass",
+                "easing": "expoOut"
+            },
+            "transitionOut": {
+                "type": "cut",
+                "durationFrames": 0
+            },
+            "props": {
+                "layout": "staggered_diagonal",
+                "visualStyle": "neon_3d_grid",
+                "hudLabel": "04",
+                "showBottomWaveform": true,
+                "words": [
+                    {
+                        "text": "THIS THAT",
+                        "atFrame": 0,
+                        "endFrame": 90,
+                        "highlight": false,
+                        "tiltDeg": 0,
+                        "animation": "spring_pop"
+                    },
+                    {
+                        "text": "HOT",
+                        "atFrame": 36,
+                        "endFrame": 124,
+                        "highlight": true,
+                        "tiltDeg": -2,
+                        "animation": "tilt_slam"
+                    },
+                    {
+                        "text": "GIRL",
+                        "atFrame": 76,
+                        "endFrame": 192,
+                        "highlight": true,
+                        "tiltDeg": 2,
+                        "animation": "spring_pop"
+                    },
+                    {
+                        "text": "BUMMER",
+                        "atFrame": 120,
+                        "endFrame": 192,
+                        "highlight": false,
+                        "tiltDeg": -2,
+                        "animation": "tilt_slam"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "act_6b_bw_strobe",
+            "module": "KINETIC_TYPO_SOLO",
+            "startFrame": 972,
+            "durationInFrames": 138,
+            "backgroundTheme": "dark",
+            "camera": {
+                "zoomFrom": 1.0,
+                "zoomTo": 1.08,
+                "panX": 0,
+                "panY": 0,
+                "rotateDeg": 0,
+                "shakePreset": "beat_punch",
+                "easing": "linear"
+            },
+            "transitionOut": {
+                "type": "cross_fade",
+                "durationFrames": 12
+            },
+            "props": {
+                "layout": "big_hook",
+                "visualStyle": "strobe_bw",
+                "showBottomWaveform": true,
+                "words": [
+                    {
+                        "text": "turn",
+                        "atFrame": 0,
+                        "endFrame": 22,
+                        "highlight": false,
+                        "tiltDeg": -2,
+                        "animation": "spring_pop"
+                    },
+                    {
+                        "text": "it up",
+                        "atFrame": 22,
+                        "endFrame": 44,
+                        "highlight": false,
+                        "tiltDeg": 2,
+                        "animation": "spring_pop"
+                    },
+                    {
+                        "text": "and",
+                        "atFrame": 44,
+                        "endFrame": 68,
+                        "highlight": false,
+                        "tiltDeg": 0,
+                        "animation": "spring_pop"
+                    },
+                    {
+                        "text": "throw a",
+                        "atFrame": 68,
+                        "endFrame": 92,
+                        "highlight": false,
+                        "tiltDeg": -2,
+                        "animation": "spring_pop"
+                    },
+                    {
+                        "text": "tantrum",
+                        "atFrame": 92,
+                        "endFrame": 116,
+                        "highlight": false,
+                        "tiltDeg": 2,
+                        "animation": "tilt_slam"
+                    },
+                    {
+                        "text": "fuck",
+                        "atFrame": 116,
+                        "endFrame": 138,
+                        "highlight": false,
+                        "tiltDeg": 0,
+                        "animation": "tilt_slam"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "act_6c_radar_outro",
+            "module": "KINETIC_TYPO_SOLO",
+            "startFrame": 1110,
+            "durationInFrames": 94,
+            "backgroundTheme": "dark",
+            "camera": {
+                "zoomFrom": 1.05,
+                "zoomTo": 0.96,
+                "panX": 0,
+                "panY": 0,
+                "rotateDeg": 0,
+                "shakePreset": "none",
+                "easing": "expoOut"
+            },
+            "transitionOut": {
+                "type": "cut",
+                "durationFrames": 0
+            },
+            "props": {
+                "layout": "center_stack",
+                "visualStyle": "radar_outro",
+                "showBottomWaveform": true,
+                "words": [
+                    {
+                        "text": " ",
+                        "atFrame": 0,
+                        "endFrame": 94,
+                        "highlight": false,
+                        "tiltDeg": 0,
+                        "animation": "blur_reveal"
+                    }
+                ]
+            }
+        }
+    ]
+}

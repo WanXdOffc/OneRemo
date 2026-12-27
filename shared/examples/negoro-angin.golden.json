@@ -11,23 +11,23 @@
             0,
             52,
             108,
-            174,
+            160,
             234,
             284,
             318,
-            408,
+            400,
             460,
             513,
-            594,
+            600,
             670,
             774,
-            894,
+            880,
             990,
             1074,
             1134,
             1242,
             1308,
-            1386
+            1400
         ]
     },
     "theme": {
@@ -119,20 +119,20 @@
             "id": "scene_1_camera_intro",
             "module": "DEVICE_CAMERA_INTRO",
             "startFrame": 0,
-            "durationInFrames": 174,
+            "durationInFrames": 160,
             "backgroundTheme": "dark",
             "camera": {
                 "zoomFrom": 1.0,
-                "zoomTo": 1.45,
+                "zoomTo": 1.0,
                 "panX": 0,
-                "panY": -40,
-                "rotateDeg": -2,
-                "shakePreset": "subtle_handheld",
-                "easing": "expoOut"
+                "panY": 0,
+                "rotateDeg": 0,
+                "shakePreset": "none",
+                "easing": "linear"
             },
             "transitionOut": {
                 "type": "whip_zoom",
-                "durationFrames": 12
+                "durationFrames": 14
             },
             "props": {
                 "deviceAssetSlot": "custom_device",
@@ -141,27 +141,27 @@
                 "words": [
                     {
                         "text": "Isih",
-                        "atFrame": 0,
-                        "endFrame": 102,
+                        "atFrame": 10,
+                        "endFrame": 88,
                         "highlight": false,
-                        "tiltDeg": 0,
+                        "tiltDeg": -4,
                         "animation": "spring_pop"
                     },
                     {
                         "text": "tak",
-                        "atFrame": 52,
-                        "endFrame": 102,
+                        "atFrame": 56,
+                        "endFrame": 88,
                         "highlight": true,
-                        "tiltDeg": -7,
+                        "tiltDeg": -4,
                         "animation": "spring_pop"
                     },
                     {
                         "text": "kangeni.",
-                        "atFrame": 108,
-                        "endFrame": 170,
+                        "atFrame": 94,
+                        "endFrame": 166,
                         "highlight": true,
                         "tiltDeg": -4,
-                        "animation": "tilt_slam"
+                        "animation": "spring_pop"
                     }
                 ]
             }
@@ -169,17 +169,17 @@
         {
             "id": "scene_2_phone_stage",
             "module": "PHONE_MOCKUP_STAGE",
-            "startFrame": 174,
-            "durationInFrames": 234,
+            "startFrame": 160,
+            "durationInFrames": 240,
             "backgroundTheme": "light",
             "camera": {
-                "zoomFrom": 1.08,
+                "zoomFrom": 1.0,
                 "zoomTo": 1.0,
                 "panX": 0,
                 "panY": 0,
                 "rotateDeg": 0,
-                "shakePreset": "subtle_handheld",
-                "easing": "springSmooth"
+                "shakePreset": "none",
+                "easing": "linear"
             },
             "transitionOut": {
                 "type": "whip_zoom",
@@ -189,32 +189,32 @@
                 "deviceAssetSlot": "custom_device",
                 "photoSlot": "photo_main",
                 "showDynamicIsland": true,
-                "initialTiltDeg": 10,
+                "initialTiltDeg": 7,
                 "slideDownAtFrame": 48,
                 "words": [
                     {
                         "text": "Isih",
-                        "atFrame": 60,
-                        "endFrame": 144,
+                        "atFrame": 64,
+                        "endFrame": 154,
                         "highlight": false,
-                        "tiltDeg": 0,
-                        "animation": "slide_mask_up",
+                        "tiltDeg": -3,
+                        "animation": "spring_pop",
                         "showWaveform": true
                     },
                     {
                         "text": "tak",
-                        "atFrame": 110,
-                        "endFrame": 144,
+                        "atFrame": 106,
+                        "endFrame": 154,
                         "highlight": true,
-                        "tiltDeg": 0,
+                        "tiltDeg": -3,
                         "animation": "spring_pop"
                     },
                     {
                         "text": "tunggoni.",
-                        "atFrame": 144,
-                        "endFrame": 230,
+                        "atFrame": 152,
+                        "endFrame": 240,
                         "highlight": false,
-                        "tiltDeg": 0,
+                        "tiltDeg": -2,
                         "animation": "spring_pop"
                     }
                 ]
@@ -223,43 +223,43 @@
         {
             "id": "scene_3_synced_lyrics",
             "module": "SYNCED_LYRICS_VIEW",
-            "startFrame": 408,
-            "durationInFrames": 186,
+            "startFrame": 400,
+            "durationInFrames": 200,
             "backgroundTheme": "lyrics",
             "camera": {
-                "zoomFrom": 1.15,
-                "zoomTo": 1.02,
+                "zoomFrom": 1.06,
+                "zoomTo": 1.0,
                 "panX": 0,
                 "panY": 0,
                 "rotateDeg": 0,
                 "shakePreset": "none",
-                "easing": "easeOut"
+                "easing": "expoOut"
             },
             "transitionOut": {
                 "type": "slide_up",
-                "durationFrames": 14
+                "durationFrames": 16
             },
             "props": {
                 "coverPhotoSlot": "photo_player_cover",
                 "songTitleSlot": "song_title",
-                "tiltDeg": -8,
+                "tiltDeg": -7,
                 "lines": [
                     {
                         "text": "Isih tak tunggoni",
                         "startFrame": 0,
-                        "endFrame": 48,
+                        "endFrame": 38,
                         "isFocusLine": false
                     },
                     {
                         "text": "Isih tak tangisi",
-                        "startFrame": 48,
-                        "endFrame": 162,
+                        "startFrame": 38,
+                        "endFrame": 176,
                         "isFocusLine": true
                     },
                     {
                         "text": "Kenangan sing wingi",
-                        "startFrame": 162,
-                        "endFrame": 186,
+                        "startFrame": 176,
+                        "endFrame": 200,
                         "isFocusLine": false
                     }
                 ]
@@ -268,21 +268,21 @@
         {
             "id": "scene_4_vinyl_turntable",
             "module": "VINYL_TURNTABLE",
-            "startFrame": 594,
-            "durationInFrames": 300,
+            "startFrame": 600,
+            "durationInFrames": 280,
             "backgroundTheme": "light",
             "camera": {
-                "zoomFrom": 0.96,
-                "zoomTo": 1.22,
-                "panX": 20,
-                "panY": 10,
+                "zoomFrom": 1.0,
+                "zoomTo": 1.0,
+                "panX": 0,
+                "panY": 0,
                 "rotateDeg": 0,
                 "shakePreset": "none",
-                "easing": "easeInOut"
+                "easing": "linear"
             },
             "transitionOut": {
-                "type": "blur_dissolve",
-                "durationFrames": 16
+                "type": "circular_iris",
+                "durationFrames": 18
             },
             "props": {
                 "sleevePhotoSlot": "photo_vinyl_sleeve",
@@ -294,24 +294,24 @@
                 "words": [
                     {
                         "text": "Kenangan",
-                        "atFrame": 12,
-                        "endFrame": 150,
+                        "atFrame": 8,
+                        "endFrame": 144,
                         "highlight": false,
-                        "tiltDeg": 6,
+                        "tiltDeg": -5,
                         "animation": "slide_mask_up"
                     },
                     {
                         "text": "sing",
-                        "atFrame": 180,
-                        "endFrame": 270,
+                        "atFrame": 154,
+                        "endFrame": 256,
                         "highlight": false,
                         "tiltDeg": 0,
                         "animation": "spring_pop"
                     },
                     {
                         "text": "wingi.",
-                        "atFrame": 204,
-                        "endFrame": 276,
+                        "atFrame": 188,
+                        "endFrame": 262,
                         "highlight": false,
                         "tiltDeg": 0,
                         "animation": "spring_pop"
@@ -322,106 +322,111 @@
         {
             "id": "scene_5_ribbon_flight",
             "module": "RIBBON_PATH_TYPOGRAPHY",
-            "startFrame": 894,
-            "durationInFrames": 492,
+            "startFrame": 880,
+            "durationInFrames": 520,
             "backgroundTheme": "light",
             "camera": {
                 "zoomFrom": 1.0,
-                "zoomTo": 1.05,
+                "zoomTo": 1.0,
                 "panX": 0,
                 "panY": 0,
                 "rotateDeg": 0,
-                "shakePreset": "subtle_handheld",
-                "easing": "easeInOut"
+                "shakePreset": "none",
+                "easing": "linear"
             },
             "transitionOut": {
                 "type": "slide_up",
-                "durationFrames": 14
+                "durationFrames": 16
             },
             "props": {
                 "ribbonStyle": "dual_edge_waves",
                 "pathAssetSlot": "flying_object",
                 "flightCues": [
                     {
-                        "startFrame": 70,
-                        "endFrame": 185,
+                        "startFrame": 56,
+                        "endFrame": 150,
                         "direction": "left_to_right"
                     },
                     {
-                        "startFrame": 270,
-                        "endFrame": 355,
+                        "startFrame": 186,
+                        "endFrame": 286,
+                        "direction": "left_to_right"
+                    },
+                    {
+                        "startFrame": 318,
+                        "endFrame": 405,
                         "direction": "bottom_to_top_right"
                     },
                     {
-                        "startFrame": 400,
-                        "endFrame": 480,
+                        "startFrame": 424,
+                        "endFrame": 506,
                         "direction": "left_to_right"
                     }
                 ],
                 "words": [
                     {
                         "text": "Mabur",
-                        "atFrame": 8,
-                        "endFrame": 96,
+                        "atFrame": 24,
+                        "endFrame": 112,
                         "highlight": false,
-                        "tiltDeg": -2,
+                        "tiltDeg": -4,
                         "animation": "spring_pop",
                         "showWaveform": true
                     },
                     {
                         "text": "dhuwur.",
-                        "atFrame": 96,
-                        "endFrame": 176,
+                        "atFrame": 114,
+                        "endFrame": 196,
                         "highlight": true,
-                        "tiltDeg": 8,
-                        "animation": "blur_reveal"
+                        "tiltDeg": -4,
+                        "animation": "spring_pop"
                     },
                     {
                         "text": "Melayang-",
-                        "atFrame": 180,
-                        "endFrame": 238,
+                        "atFrame": 198,
+                        "endFrame": 274,
                         "highlight": false,
-                        "tiltDeg": 0,
-                        "animation": "slide_mask_up"
+                        "tiltDeg": -4,
+                        "animation": "spring_pop"
                     },
                     {
                         "text": "layang.",
-                        "atFrame": 240,
-                        "endFrame": 340,
+                        "atFrame": 276,
+                        "endFrame": 374,
                         "highlight": true,
-                        "tiltDeg": -6,
+                        "tiltDeg": -5,
                         "animation": "spring_pop"
                     },
                     {
                         "text": "Terbang",
-                        "atFrame": 348,
-                        "endFrame": 412,
+                        "atFrame": 376,
+                        "endFrame": 430,
                         "highlight": false,
-                        "tiltDeg": 7,
-                        "animation": "slide_mask_up"
+                        "tiltDeg": -4,
+                        "animation": "spring_pop"
                     },
                     {
                         "text": "di",
-                        "atFrame": 414,
-                        "endFrame": 448,
+                        "atFrame": 432,
+                        "endFrame": 456,
                         "highlight": true,
-                        "tiltDeg": 0,
-                        "animation": "blur_reveal"
-                    },
-                    {
-                        "text": "atas",
-                        "atFrame": 450,
-                        "endFrame": 490,
-                        "highlight": false,
                         "tiltDeg": 0,
                         "animation": "spring_pop"
                     },
                     {
+                        "text": "atas",
+                        "atFrame": 458,
+                        "endFrame": 488,
+                        "highlight": false,
+                        "tiltDeg": -3,
+                        "animation": "spring_pop"
+                    },
+                    {
                         "text": "awan.",
-                        "atFrame": 470,
-                        "endFrame": 492,
+                        "atFrame": 490,
+                        "endFrame": 520,
                         "highlight": true,
-                        "tiltDeg": 0,
+                        "tiltDeg": -3,
                         "animation": "spring_pop"
                     }
                 ]
@@ -430,17 +435,17 @@
         {
             "id": "scene_6_player_outro",
             "module": "MUSIC_PLAYER_OUTRO",
-            "startFrame": 1386,
-            "durationInFrames": 102,
+            "startFrame": 1400,
+            "durationInFrames": 88,
             "backgroundTheme": "light",
             "camera": {
-                "zoomFrom": 1.04,
+                "zoomFrom": 1.0,
                 "zoomTo": 1.0,
                 "panX": 0,
                 "panY": 0,
                 "rotateDeg": 0,
                 "shakePreset": "none",
-                "easing": "springSmooth"
+                "easing": "linear"
             },
             "transitionOut": {
                 "type": "cut",

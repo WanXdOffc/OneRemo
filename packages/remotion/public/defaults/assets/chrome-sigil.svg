@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 120" width="420" height="120">
+  <defs>
+    <linearGradient id="chromeLetter" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="32%" stop-color="#D7DCE6" />
+      <stop offset="52%" stop-color="#5B6273" />
+      <stop offset="72%" stop-color="#EEF2F8" />
+      <stop offset="100%" stop-color="#8B93A6" />
+    </linearGradient>
+    <filter id="chromeShadow" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="5" stdDeviation="6" flood-color="#000000" flood-opacity="0.78" />
+    </filter>
+  </defs>
+  <g filter="url(#chromeShadow)">
+    <text
+      x="210"
+      y="62"
+      text-anchor="middle"
+      fill="url(#chromeLetter)"
+      stroke="#11131A"
+      stroke-width="2.2"
+      paint-order="stroke fill"
+      font-family="Playfair Display, Georgia, serif"
+      font-style="italic"
+      font-weight="800"
+      font-size="54"
+      letter-spacing="1.5"
+    >
+      UrPicture
+    </text>
+    <text
+      x="210"
+      y="94"
+      text-anchor="middle"
+      fill="#E2E8F0"
+      font-family="Plus Jakarta Sans, Inter, sans-serif"
+      font-weight="600"
+      font-size="18"
+      letter-spacing="3.5"
+      opacity="0.92"
+    >
+      @ONEREMO.JJ
+    </text>
+  </g>
+</svg>
