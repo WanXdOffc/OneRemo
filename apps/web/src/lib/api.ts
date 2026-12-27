@@ -28,7 +28,7 @@ export type TemplateSourceType =
   | "AI_TIKTOK"
   | "AI_PROMPT"
   | "AI_HYBRID";
-export type AcquiredVia = "PURCHASE" | "AI_GENERATED" | "ADMIN_GRANT";
+export type AcquiredVia = "PURCHASED" | "AI_GENERATED" | "ADMIN_GRANT";
 export type AssetRole =
   | "HERO_PHOTO"
   | "DEVICE_FRAME"
@@ -37,7 +37,15 @@ export type AssetRole =
   | "BACKGROUND"
   | "AUDIO_TRACK"
   | "OTHER";
-export type RenderJobStatus = "QUEUED" | "RENDERING" | "DONE" | "FAILED";
+export type RenderJobStatus =
+  | "QUEUED"
+  | "RENDERING"
+  | "UPLOADING"
+  | "DONE"
+  | "FAILED"
+  | "CANCELLED";
+export type TransactionItemType = "TEMPLATE" | "PREMIUM_SUB" | "RENDER_QUOTA";
+export type TransactionStatus = "PENDING" | "PAID" | "EXPIRED" | "FAILED";
 
 export interface UserResponse {
   id: string;
@@ -123,6 +131,58 @@ export interface RenderJobResponse {
   error_message: string | null;
   expires_at: string | null;
   created_at: string;
+}
+
+export interface QuotaPackResponse {
+  pack_id: string;
+  label: string;
+  renders: number;
+  amount_idr: number;
+  description: string;
+}
+
+export interface TransactionResponse {
+  id: string;
+  user_id: string;
+  item_type: TransactionItemType;
+  template_id: string | null;
+  template_title: string | null;
+  template_slug: string | null;
+  amount_idr: number;
+  status: TransactionStatus;
+  payment_provider: string;
+  payment_ref: string;
+  created_at: string;
+  paid_at: string | null;
+}
+
+export interface CheckoutResponse {
+  transaction: TransactionResponse;
+  item_label: string;
+  benefit_summary: string;
+  payment_provider: string;
+  payment_url: string | null;
+  mock_pay_endpoint: string | null;
+  qr_payload: string | null;
+  instructions: string;
+}
+
+export interface MockPayResponse {
+  transaction: TransactionResponse;
+  user: UserResponse;
+  already_paid: boolean;
+  benefit_applied: string;
+}
+
+export interface BillingSummaryResponse {
+  user: UserResponse;
+  payment_driver: string;
+  premium_monthly_price_idr: number;
+  premium_monthly_ai_quota: number;
+  premium_monthly_render_quota: number;
+  single_template_bonus_renders: number;
+  quota_packs: QuotaPackResponse[];
+  transactions: TransactionResponse[];
 }
 
 export class ApiError extends Error {
@@ -320,6 +380,38 @@ export const api = {
     },
     history() {
       return request<RenderJobResponse[]>("/api/renders/history");
+    },
+  },
+
+  billing: {
+    checkoutTemplate(templateId: string) {
+      return request<CheckoutResponse>("/api/checkout/template", {
+        method: "POST",
+        body: JSON.stringify({ template_id: templateId }),
+      });
+    },
+    checkoutPremium() {
+      return request<CheckoutResponse>("/api/checkout/premium", {
+        method: "POST",
+      });
+    },
+    checkoutQuota(packId = "render_10") {
+      return request<CheckoutResponse>("/api/checkout/quota", {
+        method: "POST",
+        body: JSON.stringify({ pack_id: packId }),
+      });
+    },
+    mockPay(transactionId: string) {
+      return request<MockPayResponse>(
+        `/api/dev/mock-pay/${encodeURIComponent(transactionId)}`,
+        { method: "POST" }
+      );
+    },
+    summary() {
+      return request<BillingSummaryResponse>("/api/billing/summary");
+    },
+    transactions() {
+      return request<TransactionResponse[]>("/api/billing/transactions");
     },
   },
 };

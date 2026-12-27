@@ -165,6 +165,9 @@ function DashboardContent() {
             </div>
 
             <Button asChild variant="outline">
+              <Link href="/billing">Billing &amp; Top-Up</Link>
+            </Button>
+            <Button asChild variant="outline">
               <Link href="/store">
                 <Plus className="h-4 w-4" />
                 Jelajahi Store
@@ -240,8 +243,8 @@ function DashboardContent() {
                   const sourceLabel =
                     item.acquired_via === "AI_GENERATED"
                       ? "AI STUDIO"
-                      : item.acquired_via === "PURCHASE"
-                        ? "STORE"
+                      : item.acquired_via === "PURCHASED"
+                        ? "DIBELI"
                         : "STORE LIBRARY";
 
                   return (

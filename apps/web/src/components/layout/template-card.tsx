@@ -2,7 +2,7 @@
 
 import React, { useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Play, Sparkles } from "lucide-react";
+import { ArrowUpRight, CheckCircle2, Play, ShoppingBag, Sparkles } from "lucide-react";
 import { api, type TemplateDetail, type TemplateSummary } from "@/lib/api";
 import { formatIdr, getDisplayCategoryLabel, isCodeTemplate } from "@/lib/format";
 import { DynamicRemotionPlayer } from "@/components/remotion/remotion-player-dynamic";
@@ -11,7 +11,15 @@ import { Button } from "@/components/ui/button";
 
 const blueprintCache = new Map<string, TemplateDetail>();
 
-export function TemplateCard({ template }: { template: TemplateSummary }) {
+export function TemplateCard({
+  template,
+  isOwned = false,
+  onBuyClick,
+}: {
+  template: TemplateSummary;
+  isOwned?: boolean;
+  onBuyClick?: (template: TemplateSummary) => void;
+}) {
   const [isHovered, setIsHovered] = useState(false);
   const [detail, setDetail] = useState<TemplateDetail | null>(
     () => blueprintCache.get(template.slug) ?? null
@@ -139,22 +147,41 @@ export function TemplateCard({ template }: { template: TemplateSummary }) {
           </p>
         </div>
 
-        <div className="mt-4 flex items-center justify-between border-t border-border/80 pt-3">
+        <div className="mt-4 flex items-center justify-between gap-2 border-t border-border/80 pt-3">
           <div>
             <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-              Beli Satuan
+              {isOwned ? "Status Koleksi" : "Beli Satuan"}
             </p>
-            <p className="font-mono-tabular text-sm font-bold text-foreground">
-              {formatIdr(template.price_idr)}
-            </p>
+            {isOwned ? (
+              <p className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                Sudah Dimiliki
+              </p>
+            ) : (
+              <p className="font-mono-tabular text-sm font-bold text-foreground">
+                {formatIdr(template.price_idr)}
+              </p>
+            )}
           </div>
 
-          <Button asChild size="sm" variant="outline">
-            <Link href={`/store/${template.slug}`}>
-              Preview
-              <ArrowUpRight className="h-3.5 w-3.5" />
-            </Link>
-          </Button>
+          <div className="flex items-center gap-1.5">
+            <Button asChild size="sm" variant="outline">
+              <Link href={`/store/${template.slug}`}>
+                Preview
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            </Button>
+            {!isOwned && onBuyClick && (
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => onBuyClick(template)}
+              >
+                <ShoppingBag className="h-3.5 w-3.5" />
+                Beli
+              </Button>
+            )}
+          </div>
         </div>
       </div>
     </article>

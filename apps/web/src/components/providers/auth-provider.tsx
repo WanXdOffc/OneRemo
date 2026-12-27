@@ -88,7 +88,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         email,
         name,
         plan,
-        grant_store_templates: true,
+        grant_store_templates: plan === "PREMIUM",
       });
       setStoredToken(res.access_token);
       setToken(res.access_token);

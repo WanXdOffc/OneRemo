@@ -16,9 +16,9 @@
 - [x] Bangun `apps/render-worker` (BullMQ + `@remotion/renderer` + cached `@remotion/bundler`) + endpoint render FastAPI (`POST /api/renders`, `GET /api/renders/{id}`, `GET /api/renders/history`, `PATCH /internal/renders/{id}/status` dengan proteksi & auto-refund kuota) + integrasi progress bar & tombol **Export / Download MP4 60fps** di `/studio/[projectId]` & `/dashboard`.
 
 ## Wave 2: Sistem Store, Kuota & Monetisasi (Mock -> Sandbox)
-- [ ] Implementasi `PaymentProvider` dengan mode `mock` (simulasi tombol bayar sukses di lokal) untuk pembelian template satuan, top-up kuota render, dan upgrade paket `PREMIUM`.
-- [ ] Pasang proteksi kepemilikan template (`user_templates`), pemotongan kuota render, dan auto-refund kuota jika render gagal.
-- [ ] Bangun halaman `/billing` (status paket, sisa kuota, riwayat transaksi).
+- [x] Implementasi `PaymentProvider` abstrak (`MockPaymentProvider` mode `PAYMENT_DRIVER=mock`) + endpoint `POST /api/checkout/template`, `POST /api/checkout/premium`, `POST /api/checkout/quota`, `POST /api/dev/mock-pay/{transaction_id}`, dan `POST /api/webhooks/payment`.
+- [x] Pasang proteksi kepemilikan template (`user_templates`) di `/api/projects` & `/studio/[projectId]`, pemotongan kuota render atomik, dan auto-refund kuota idempoten jika render gagal.
+- [x] Bangun modal checkout QRIS mock di `/store`, `/store/[slug]`, & `/pricing` serta halaman `/billing` (status paket, sisa kuota AI & Render, Top-Up kuota, dan tabel riwayat transaksi).
 - [ ] Uji coba integrasi Midtrans/Xendit Sandbox (opsional sebelum deploy).
 
 ## Wave 3: AI Studio (Link TikTok + Prompt + Custom Asset Upload)

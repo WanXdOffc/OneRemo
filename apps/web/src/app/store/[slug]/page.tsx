@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -11,6 +11,7 @@ import {
   Layers,
   Music,
   Play,
+  ShoppingBag,
   Sparkles,
   Type,
 } from "lucide-react";
@@ -20,6 +21,10 @@ import {
   formatIdr,
   getDisplayCategoryLabel,
 } from "@/lib/format";
+import {
+  CheckoutModal,
+  type CheckoutTarget,
+} from "@/components/billing/checkout-modal";
 import { PublicFooter } from "@/components/layout/public-footer";
 import { PublicNavbar } from "@/components/layout/public-navbar";
 import { useAuth } from "@/components/providers/auth-provider";
@@ -33,13 +38,37 @@ export default function StoreDetailPage() {
   const params = useParams<{ slug: string }>();
   const slug = params?.slug;
   const router = useRouter();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
 
   const [detail, setDetail] = useState<TemplateDetail | null>(null);
+  const [isOwned, setIsOwned] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [creatingProject, setCreatingProject] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [checkoutTarget, setCheckoutTarget] = useState<CheckoutTarget | null>(
+    null
+  );
+
+  const checkOwnership = useCallback(
+    async (templateId: string) => {
+      if (!isAuthenticated) {
+        setIsOwned(false);
+        return;
+      }
+      if (user?.role === "ADMIN") {
+        setIsOwned(true);
+        return;
+      }
+      try {
+        const library = await api.library.list();
+        setIsOwned(library.some((item) => item.template.id === templateId));
+      } catch {
+        setIsOwned(false);
+      }
+    },
+    [isAuthenticated, user?.role]
+  );
 
   useEffect(() => {
     if (!slug) return;
@@ -51,6 +80,7 @@ export default function StoreDetailPage() {
         if (mounted) {
           setDetail(res);
           setError(null);
+          void checkOwnership(res.id);
         }
       })
       .catch((err) => {
@@ -66,7 +96,7 @@ export default function StoreDetailPage() {
     return () => {
       mounted = false;
     };
-  }, [slug]);
+  }, [slug, checkOwnership]);
 
   const handleOpenInStudio = async () => {
     if (!detail) return;
@@ -90,6 +120,21 @@ export default function StoreDetailPage() {
       );
       setCreatingProject(false);
     }
+  };
+
+  const handleBuyNow = () => {
+    if (!detail) return;
+    if (!isAuthenticated) {
+      router.push(`/login?next=${encodeURIComponent(`/store/${detail.slug}`)}`);
+      return;
+    }
+    setCheckoutTarget({
+      kind: "template",
+      templateId: detail.id,
+      templateTitle: detail.title,
+      templateSlug: detail.slug,
+      priceIdr: detail.price_idr,
+    });
   };
 
   const blueprint = detail?.blueprint_json;
@@ -177,6 +222,12 @@ export default function StoreDetailPage() {
                   <Badge variant="default">
                     {getDisplayCategoryLabel(detail)}
                   </Badge>
+                  {isOwned && (
+                    <Badge variant="secondary" className="gap-1">
+                      <CheckCircle2 className="h-3 w-3" />
+                      SUDAH DIMILIKI
+                    </Badge>
+                  )}
                   <Badge variant="outline" className="font-mono-tabular">
                     {blueprint.meta.fps} FPS
                   </Badge>
@@ -205,7 +256,9 @@ export default function StoreDetailPage() {
                   <div className="flex flex-wrap items-end justify-between gap-4">
                     <div>
                       <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                        Beli Template Satuan (Akses Permanen)
+                        {isOwned
+                          ? "Template Tersedia di Koleksi Anda"
+                          : "Beli Template Satuan (Akses Permanen)"}
                       </p>
                       <p className="font-mono-tabular mt-1 text-3xl font-bold text-foreground">
                         {formatIdr(detail.price_idr)}
@@ -223,20 +276,33 @@ export default function StoreDetailPage() {
                   )}
 
                   <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
-                    <Button
-                      type="button"
-                      size="lg"
-                      className="flex-1"
-                      onClick={handleOpenInStudio}
-                      disabled={creatingProject}
-                    >
-                      <Sparkles className="h-4 w-4" />
-                      {creatingProject
-                        ? "Menyiapkan Web Studio..."
-                        : isAuthenticated
-                          ? "Buka & Edit di Studio"
-                          : "Login untuk Edit di Studio"}
-                    </Button>
+                    {isOwned ? (
+                      <Button
+                        type="button"
+                        size="lg"
+                        className="flex-1"
+                        onClick={handleOpenInStudio}
+                        disabled={creatingProject}
+                      >
+                        <Sparkles className="h-4 w-4" />
+                        {creatingProject
+                          ? "Menyiapkan Web Studio..."
+                          : "Buka & Edit di Studio"}
+                      </Button>
+                    ) : (
+                      <Button
+                        type="button"
+                        size="lg"
+                        className="flex-1"
+                        onClick={handleBuyNow}
+                      >
+                        <ShoppingBag className="h-4 w-4" />
+                        {isAuthenticated
+                          ? `Beli Template — ${formatIdr(detail.price_idr)}`
+                          : `Login & Beli — ${formatIdr(detail.price_idr)}`}
+                      </Button>
+                    )}
+
                     <Button asChild variant="outline" size="lg">
                       <Link href="/pricing">Lihat Paket Premium</Link>
                     </Button>
@@ -342,6 +408,15 @@ export default function StoreDetailPage() {
           </div>
         )}
       </main>
+
+      <CheckoutModal
+        open={checkoutTarget !== null}
+        target={checkoutTarget}
+        onClose={() => setCheckoutTarget(null)}
+        onPaid={() => {
+          if (detail) void checkOwnership(detail.id);
+        }}
+      />
 
       <PublicFooter />
     </div>

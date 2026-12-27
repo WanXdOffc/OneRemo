@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Search, SlidersHorizontal, Sparkles } from "lucide-react";
 import {
   api,
@@ -8,9 +9,14 @@ import {
   type TemplateSummary,
 } from "@/lib/api";
 import { matchesStoreFilter } from "@/lib/format";
+import {
+  CheckoutModal,
+  type CheckoutTarget,
+} from "@/components/billing/checkout-modal";
 import { PublicFooter } from "@/components/layout/public-footer";
 import { PublicNavbar } from "@/components/layout/public-navbar";
 import { TemplateCard } from "@/components/layout/template-card";
+import { useAuth } from "@/components/providers/auth-provider";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -25,11 +31,31 @@ const CATEGORIES: { value: StoreFilterCategory; label: string }[] = [
 ];
 
 export default function StorePage() {
+  const router = useRouter();
+  const { isAuthenticated, user } = useAuth();
+
   const [templates, setTemplates] = useState<TemplateSummary[]>([]);
+  const [ownedIds, setOwnedIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [category, setCategory] = useState<StoreFilterCategory>("ALL");
   const [query, setQuery] = useState("");
+  const [checkoutTarget, setCheckoutTarget] = useState<CheckoutTarget | null>(
+    null
+  );
+
+  const loadOwned = useCallback(async () => {
+    if (!isAuthenticated) {
+      setOwnedIds(new Set());
+      return;
+    }
+    try {
+      const lib = await api.library.list();
+      setOwnedIds(new Set(lib.map((item) => item.template.id)));
+    } catch {
+      // Ignore transient errors
+    }
+  }, [isAuthenticated]);
 
   useEffect(() => {
     let mounted = true;
@@ -60,6 +86,10 @@ export default function StorePage() {
     };
   }, []);
 
+  useEffect(() => {
+    void loadOwned();
+  }, [loadOwned]);
+
   const filteredTemplates = useMemo(() => {
     const q = query.trim().toLowerCase();
     return templates.filter((tpl) => {
@@ -73,6 +103,20 @@ export default function StorePage() {
       );
     });
   }, [templates, category, query]);
+
+  const handleBuyTemplate = (tpl: TemplateSummary) => {
+    if (!isAuthenticated) {
+      router.push(`/login?next=${encodeURIComponent("/store")}`);
+      return;
+    }
+    setCheckoutTarget({
+      kind: "template",
+      templateId: tpl.id,
+      templateTitle: tpl.title,
+      templateSlug: tpl.slug,
+      priceIdr: tpl.price_idr,
+    });
+  };
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -90,9 +134,9 @@ export default function StorePage() {
               Katalog Motion Graphics 60fps
             </h1>
             <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-              Semua template siap diedit real-time di Web Studio (ganti foto,
-              lirik, potongan kode VS Code, frame HP, warna tema, &amp; audio).
-              Arahkan kursor ke kartu untuk live preview.
+              Beli template satuan sekali bayar untuk akses permanen + bonus 5x
+              kuota render MP4 60fps. Arahkan kursor ke kartu 9:16 untuk live
+              preview.
             </p>
           </div>
 
@@ -184,11 +228,23 @@ export default function StorePage() {
         ) : (
           <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {filteredTemplates.map((tpl) => (
-              <TemplateCard key={tpl.id} template={tpl} />
+              <TemplateCard
+                key={tpl.id}
+                template={tpl}
+                isOwned={user?.role === "ADMIN" || ownedIds.has(tpl.id)}
+                onBuyClick={handleBuyTemplate}
+              />
             ))}
           </div>
         )}
       </main>
+
+      <CheckoutModal
+        open={checkoutTarget !== null}
+        target={checkoutTarget}
+        onClose={() => setCheckoutTarget(null)}
+        onPaid={() => void loadOwned()}
+      />
 
       <PublicFooter />
     </div>

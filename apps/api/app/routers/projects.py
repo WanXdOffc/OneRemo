@@ -10,7 +10,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core.database import get_db
 from app.core.deps import get_current_user
-from app.models import Project, Template, User
+from app.models import Project, Template, User, UserRole, UserTemplate
 from app.schemas.api import (
     ProjectCreateRequest,
     ProjectDetailResponse,
@@ -19,6 +19,31 @@ from app.schemas.api import (
 )
 
 router = APIRouter(prefix="/api/projects", tags=["Projects"])
+
+
+async def _ensure_template_ownership(
+    db: AsyncSession,
+    user: User,
+    template: Template,
+) -> None:
+    """Lock Studio project creation/editing strictly to verified template owners."""
+    if user.role == UserRole.ADMIN or template.creator_id == user.id:
+        return
+
+    res = await db.execute(
+        select(UserTemplate.id).where(
+            UserTemplate.user_id == user.id,
+            UserTemplate.template_id == template.id,
+        )
+    )
+    if res.scalar_one_or_none() is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=(
+                "Akses Studio terkunci: Anda belum memiliki template ini. "
+                "Silakan beli template di Store terlebih dahulu."
+            ),
+        )
 
 
 @router.post(
@@ -40,6 +65,8 @@ async def create_project(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Template tidak ditemukan.",
         )
+
+    await _ensure_template_ownership(db, current_user, template)
 
     project = Project(
         user_id=current_user.id,
@@ -84,11 +111,13 @@ async def get_project(
         .where(Project.id == project_id, Project.user_id == current_user.id)
     )
     project = res.scalar_one_or_none()
-    if project is None:
+    if project is None or project.template is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Project tidak ditemukan.",
         )
+
+    await _ensure_template_ownership(db, current_user, project.template)
     return ProjectDetailResponse.model_validate(project)
 
 
@@ -105,11 +134,13 @@ async def update_project(
         .where(Project.id == project_id, Project.user_id == current_user.id)
     )
     project = res.scalar_one_or_none()
-    if project is None:
+    if project is None or project.template is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Project tidak ditemukan.",
         )
+
+    await _ensure_template_ownership(db, current_user, project.template)
 
     if body.title is not None:
         project.title = body.title[:160]

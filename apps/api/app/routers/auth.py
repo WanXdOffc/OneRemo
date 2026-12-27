@@ -78,7 +78,11 @@ async def dev_quick_login(
             render_quota_left=(
                 settings.premium_monthly_render_quota
                 if is_premium
-                else settings.single_template_bonus_renders
+                else (
+                    settings.single_template_bonus_renders
+                    if body.grant_store_templates
+                    else 0
+                )
             ),
         )
         db.add(user)

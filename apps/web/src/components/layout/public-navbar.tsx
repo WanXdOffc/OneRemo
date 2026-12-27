@@ -13,6 +13,7 @@ const NAV_LINKS = [
   { href: "/store", label: "Store" },
   { href: "/pricing", label: "Pricing" },
   { href: "/dashboard", label: "Dashboard" },
+  { href: "/billing", label: "Billing" },
 ];
 
 export function PublicNavbar() {

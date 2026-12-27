@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from app.core.config import settings
-from app.routers import assets, auth, projects, renders, store
+from app.routers import assets, auth, billing, projects, renders, store
 from app.services.storage import LocalStorageProvider
 
 app = FastAPI(
@@ -41,6 +41,7 @@ app.include_router(assets.router)
 app.include_router(projects.router)
 app.include_router(renders.router)
 app.include_router(renders.internal_router)
+app.include_router(billing.router)
 
 
 @app.get("/health", tags=["System"])

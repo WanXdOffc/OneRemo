@@ -1,5 +1,8 @@
-import React from "react";
+"use client";
+
+import React, { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   Check,
@@ -10,8 +13,13 @@ import {
   Sparkles,
   Zap,
 } from "lucide-react";
+import {
+  CheckoutModal,
+  type CheckoutTarget,
+} from "@/components/billing/checkout-modal";
 import { PublicFooter } from "@/components/layout/public-footer";
 import { PublicNavbar } from "@/components/layout/public-navbar";
+import { useAuth } from "@/components/providers/auth-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -64,6 +72,20 @@ const COMPARISON_ROWS: {
 ];
 
 export default function PricingPage() {
+  const router = useRouter();
+  const { isAuthenticated, user } = useAuth();
+  const [checkoutTarget, setCheckoutTarget] = useState<CheckoutTarget | null>(
+    null
+  );
+
+  const openOrRedirectLogin = (target: CheckoutTarget) => {
+    if (!isAuthenticated) {
+      router.push(`/login?next=${encodeURIComponent("/pricing")}`);
+      return;
+    }
+    setCheckoutTarget(target);
+  };
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       <PublicNavbar />
@@ -108,7 +130,7 @@ export default function PricingPage() {
                       – Rp 59.000 / template
                     </span>
                   </p>
-                  <p className="mt-1 text-xs text-secondary font-medium">
+                  <p className="mt-1 text-xs font-medium text-secondary">
                     Sekali bayar · Akses permanen + Bonus 5x Render MP4
                   </p>
                 </div>
@@ -190,11 +212,19 @@ export default function PricingPage() {
             </div>
 
             <div className="p-6 pt-4">
-              <Button asChild size="lg" className="w-full">
-                <Link href="/register">
-                  Mulai dengan Akun Google
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
+              <Button
+                type="button"
+                size="lg"
+                className="w-full"
+                onClick={() =>
+                  openOrRedirectLogin({ kind: "premium", priceIdr: 149_000 })
+                }
+              >
+                <Crown className="h-4 w-4" />
+                {user?.plan === "PREMIUM"
+                  ? "Perpanjang Premium (+30 Hari)"
+                  : "Upgrade ke Premium Sekarang"}
+                <ArrowRight className="h-4 w-4" />
               </Button>
             </div>
           </Card>
@@ -212,14 +242,28 @@ export default function PricingPage() {
               </h2>
               <p className="mt-0.5 text-sm text-muted-foreground">
                 Baik pengguna Satuan maupun Premium dapat melakukan Top-Up paket
-                kuota render kapan saja di halaman Billing. Kuota top-up tidak
-                hangus di akhir bulan.
+                kuota render kapan saja. Kuota top-up tidak hangus di akhir
+                bulan.
               </p>
             </div>
           </div>
-          <Badge variant="outline" className="font-mono-tabular shrink-0 px-3 py-1">
+          <Button
+            type="button"
+            variant="outline"
+            className="shrink-0"
+            onClick={() =>
+              openOrRedirectLogin({
+                kind: "quota",
+                packId: "render_10",
+                label: "Starter +10 Render",
+                renders: 10,
+                priceIdr: 15_000,
+              })
+            }
+          >
+            <Zap className="h-4 w-4 text-accent" />
             Top-Up +10 Render · Rp 15.000
-          </Badge>
+          </Button>
         </div>
 
         {/* Comparison Table */}
@@ -288,6 +332,12 @@ export default function PricingPage() {
           </span>
         </div>
       </main>
+
+      <CheckoutModal
+        open={checkoutTarget !== null}
+        target={checkoutTarget}
+        onClose={() => setCheckoutTarget(null)}
+      />
 
       <PublicFooter />
     </div>

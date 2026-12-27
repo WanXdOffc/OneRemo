@@ -7,11 +7,12 @@ import type { CustomBlueprintProps } from "@oneremo/remotion/slots";
 import {
   ArrowLeft,
   Check,
+  Lock,
   RotateCcw,
   Save,
   Sparkles,
 } from "lucide-react";
-import { api, type ProjectDetail } from "@/lib/api";
+import { api, ApiError, type ProjectDetail } from "@/lib/api";
 import { AuthGuard } from "@/components/layout/auth-guard";
 import { useAuth } from "@/components/providers/auth-provider";
 import { DynamicRemotionPlayer } from "@/components/remotion/remotion-player-dynamic";
@@ -31,6 +32,7 @@ function StudioWorkspaceContent() {
   const [customProps, setCustomProps] = useState<CustomBlueprintProps>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [accessDenied, setAccessDenied] = useState(false);
   const [saving, setSaving] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
@@ -51,6 +53,9 @@ function StudioWorkspaceContent() {
       })
       .catch((err) => {
         if (!active) return;
+        if (err instanceof ApiError && err.status === 403) {
+          setAccessDenied(true);
+        }
         setError(
           err instanceof Error
             ? err.message
@@ -114,15 +119,29 @@ function StudioWorkspaceContent() {
   if (error || !project) {
     return (
       <div className="studio-dark flex min-h-screen flex-col items-center justify-center bg-[#0D0E11] px-4 text-center text-[#F4F5F7]">
+        {accessDenied && (
+          <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-[#FF4D2D]/35 bg-[#FF4D2D]/15 text-[#FF4D2D]">
+            <Lock className="h-5 w-5" />
+          </div>
+        )}
         <h1 className="font-display text-2xl font-bold">
-          Proyek Tidak Dapat Dibuka
+          {accessDenied
+            ? "Akses Studio Terkunci"
+            : "Proyek Tidak Dapat Dibuka"}
         </h1>
         <p className="mt-2 max-w-md text-sm text-[#9499A6]">
           {error || "Proyek tidak ditemukan."}
         </p>
-        <Button asChild className="mt-6">
-          <Link href="/dashboard">Kembali ke Dashboard</Link>
-        </Button>
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          {accessDenied && (
+            <Button asChild>
+              <Link href="/store">Beli Template di Store</Link>
+            </Button>
+          )}
+          <Button asChild variant={accessDenied ? "studioOutline" : "default"}>
+            <Link href="/dashboard">Kembali ke Dashboard</Link>
+          </Button>
+        </div>
       </div>
     );
   }

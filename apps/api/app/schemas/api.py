@@ -14,6 +14,8 @@ from app.models import (
     RenderJobStatus,
     TemplateCategory,
     TemplateSourceType,
+    TransactionItemType,
+    TransactionStatus,
     UserRole,
 )
 
@@ -182,3 +184,71 @@ class RenderStatusUpdateRequest(BaseModel):
 class RenderStatusUpdateResponse(BaseModel):
     job: RenderJobResponse
     quota_refunded: bool = False
+
+
+# -----------------------------------------------------------------------------
+# Billing & Checkout Schemas
+# -----------------------------------------------------------------------------
+
+
+class QuotaPackResponse(BaseModel):
+    pack_id: str
+    label: str
+    renders: int
+    amount_idr: int
+    description: str
+
+
+class CheckoutTemplateRequest(BaseModel):
+    template_id: UUID
+
+
+class CheckoutQuotaRequest(BaseModel):
+    pack_id: str = Field(
+        default="render_10",
+        description="Pilihan paket top-up kuota render: render_10, render_25, render_60.",
+    )
+
+
+class TransactionResponse(ORMModel):
+    id: UUID
+    user_id: UUID
+    item_type: TransactionItemType
+    template_id: Optional[UUID] = None
+    template_title: Optional[str] = None
+    template_slug: Optional[str] = None
+    amount_idr: int
+    status: TransactionStatus
+    payment_provider: str
+    payment_ref: str
+    created_at: datetime
+    paid_at: Optional[datetime] = None
+
+
+class CheckoutResponse(BaseModel):
+    transaction: TransactionResponse
+    item_label: str
+    benefit_summary: str
+    payment_provider: str
+    payment_url: Optional[str] = None
+    mock_pay_endpoint: Optional[str] = None
+    qr_payload: Optional[str] = None
+    instructions: str
+
+
+class MockPayResponse(BaseModel):
+    transaction: TransactionResponse
+    user: UserResponse
+    already_paid: bool = False
+    benefit_applied: str
+
+
+class BillingSummaryResponse(BaseModel):
+    user: UserResponse
+    payment_driver: str
+    premium_monthly_price_idr: int
+    premium_monthly_ai_quota: int
+    premium_monthly_render_quota: int
+    single_template_bonus_renders: int
+    quota_packs: list[QuotaPackResponse]
+    transactions: list[TransactionResponse]
