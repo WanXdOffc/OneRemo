@@ -37,6 +37,7 @@ export type AssetRole =
   | "BACKGROUND"
   | "AUDIO_TRACK"
   | "OTHER";
+export type RenderJobStatus = "QUEUED" | "RENDERING" | "DONE" | "FAILED";
 
 export interface UserResponse {
   id: string;
@@ -108,6 +109,20 @@ export interface ProjectSummary {
 
 export interface ProjectDetail extends ProjectSummary {
   template: TemplateDetail;
+}
+
+export interface RenderJobResponse {
+  id: string;
+  user_id: string;
+  project_id: string;
+  project_title: string | null;
+  template_title: string | null;
+  status: RenderJobStatus;
+  progress_percent: number;
+  output_mp4_url: string | null;
+  error_message: string | null;
+  expires_at: string | null;
+  created_at: string;
 }
 
 export class ApiError extends Error {
@@ -288,6 +303,23 @@ export const api = {
           body: JSON.stringify(payload),
         }
       );
+    },
+  },
+
+  renders: {
+    create(payload: { project_id: string; max_duration_frames?: number }) {
+      return request<RenderJobResponse>("/api/renders", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+    },
+    get(renderId: string) {
+      return request<RenderJobResponse>(
+        `/api/renders/${encodeURIComponent(renderId)}`
+      );
+    },
+    history() {
+      return request<RenderJobResponse[]>("/api/renders/history");
     },
   },
 };

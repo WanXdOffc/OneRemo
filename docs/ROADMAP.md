@@ -13,7 +13,7 @@
 - [x] Implementasi Autentikasi (**Login Google via Supabase** + verifikasi JWT + `dev-login` development + guard `get_current_user` & `require_premium_user` di FastAPI).
 - [x] Bangun halaman publik di `apps/web`: `/` (Homepage dengan live `@remotion/player`), `/store` + `/store/[slug]`, `/pricing`, `/login` & `/register` (Supabase Google Auth + dev quick login).
 - [x] Bangun halaman `/dashboard` dan `/studio/[projectId]` (Dark Workspace 3 kolom) dengan `@remotion/player` live (`MasterComposition`) + panel edit slot dinamis (foto, teks/lirik/kode, aset/frame HP/warna, audio) secara real-time.
-- [ ] Bangun `apps/render-worker` (BullMQ + `@remotion/renderer`) hingga tombol **Export MP4 60fps** berhasil menghasilkan file MP4 lokal dan bisa di-download.
+- [x] Bangun `apps/render-worker` (BullMQ + `@remotion/renderer` + cached `@remotion/bundler`) + endpoint render FastAPI (`POST /api/renders`, `GET /api/renders/{id}`, `GET /api/renders/history`, `PATCH /internal/renders/{id}/status` dengan proteksi & auto-refund kuota) + integrasi progress bar & tombol **Export / Download MP4 60fps** di `/studio/[projectId]` & `/dashboard`.
 
 ## Wave 2: Sistem Store, Kuota & Monetisasi (Mock -> Sandbox)
 - [ ] Implementasi `PaymentProvider` dengan mode `mock` (simulasi tombol bayar sukses di lokal) untuk pembelian template satuan, top-up kuota render, dan upgrade paket `PREMIUM`.

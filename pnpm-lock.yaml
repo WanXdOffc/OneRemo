@@ -13,6 +13,9 @@ importers:
       '@oneremo/remotion':
         specifier: workspace:*
         version: link:../../packages/remotion
+      '@remotion/bundler':
+        specifier: 4.0.286
+        version: 4.0.286(postcss@8.5.35)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@remotion/renderer':
         specifier: 4.0.286
         version: 4.0.286(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -110,7 +113,7 @@ importers:
     dependencies:
       '@remotion/cli':
         specifier: 4.0.286
-        version: 4.0.286(postcss@8.5.35)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 4.0.286(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@remotion/google-fonts':
         specifier: 4.0.286
         version: 4.0.286(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -2347,14 +2350,14 @@ snapshots:
     dependencies:
       '@remotion/studio': 4.0.286(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@remotion/studio-shared': 4.0.286(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      css-loader: 5.2.7(webpack@5.96.1(postcss@8.5.35))
+      css-loader: 5.2.7(webpack@5.96.1(esbuild@0.25.0)(postcss@8.5.35))
       esbuild: 0.25.0
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
       react-refresh: 0.9.0
       remotion: 4.0.286(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       source-map: 0.7.3
-      style-loader: 4.0.0(webpack@5.96.1(postcss@8.5.35))
+      style-loader: 4.0.0(webpack@5.96.1(esbuild@0.25.0)(postcss@8.5.35))
       webpack: 5.96.1(esbuild@0.25.0)(postcss@8.5.35)
     transitivePeerDependencies:
       - '@minify-html/node'
@@ -2373,14 +2376,44 @@ snapshots:
       - utf-8-validate
       - webpack-cli
 
-  '@remotion/cli@4.0.286(postcss@8.5.35)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@remotion/bundler@4.0.286(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@remotion/bundler': 4.0.286(postcss@8.5.35)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@remotion/studio': 4.0.286(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@remotion/studio-shared': 4.0.286(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      css-loader: 5.2.7(webpack@5.96.1(esbuild@0.25.0))
+      esbuild: 0.25.0
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+      react-refresh: 0.9.0
+      remotion: 4.0.286(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      source-map: 0.7.3
+      style-loader: 4.0.0(webpack@5.96.1(esbuild@0.25.0))
+      webpack: 5.96.1(esbuild@0.25.0)
+    transitivePeerDependencies:
+      - '@minify-html/node'
+      - '@swc/core'
+      - '@swc/css'
+      - '@swc/html'
+      - bufferutil
+      - clean-css
+      - cssnano
+      - csso
+      - html-minifier-terser
+      - lightningcss
+      - postcss
+      - supports-color
+      - uglify-js
+      - utf-8-validate
+      - webpack-cli
+
+  '@remotion/cli@4.0.286(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+    dependencies:
+      '@remotion/bundler': 4.0.286(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@remotion/media-utils': 4.0.286(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@remotion/player': 4.0.286(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@remotion/renderer': 4.0.286(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@remotion/studio': 4.0.286(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@remotion/studio-server': 4.0.286(postcss@8.5.35)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@remotion/studio-server': 4.0.286(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@remotion/studio-shared': 4.0.286(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       dotenv: 9.0.2
       minimist: 1.2.6
@@ -2472,10 +2505,10 @@ snapshots:
 
   '@remotion/streaming@4.0.286': {}
 
-  '@remotion/studio-server@4.0.286(postcss@8.5.35)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@remotion/studio-server@4.0.286(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@babel/parser': 7.24.1
-      '@remotion/bundler': 4.0.286(postcss@8.5.35)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@remotion/bundler': 4.0.286(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@remotion/renderer': 4.0.286(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@remotion/studio-shared': 4.0.286(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       memfs: 3.4.3
@@ -2812,7 +2845,7 @@ snapshots:
       shebang-command: 2.0.0
       which: 2.0.2
 
-  css-loader@5.2.7(webpack@5.96.1(postcss@8.5.35)):
+  css-loader@5.2.7(webpack@5.96.1(esbuild@0.25.0)(postcss@8.5.35)):
     dependencies:
       icss-utils: 5.1.0(postcss@8.5.35)
       loader-utils: 2.0.4
@@ -2825,6 +2858,20 @@ snapshots:
       schema-utils: 3.3.0
       semver: 7.8.6
       webpack: 5.96.1(esbuild@0.25.0)(postcss@8.5.35)
+
+  css-loader@5.2.7(webpack@5.96.1(esbuild@0.25.0)):
+    dependencies:
+      icss-utils: 5.1.0(postcss@8.5.35)
+      loader-utils: 2.0.4
+      postcss: 8.5.35
+      postcss-modules-extract-imports: 3.1.0(postcss@8.5.35)
+      postcss-modules-local-by-default: 4.2.0(postcss@8.5.35)
+      postcss-modules-scope: 3.2.1(postcss@8.5.35)
+      postcss-modules-values: 4.0.0(postcss@8.5.35)
+      postcss-value-parser: 4.2.0
+      schema-utils: 3.3.0
+      semver: 7.8.6
+      webpack: 5.96.1(esbuild@0.25.0)
 
   csstype@3.2.4: {}
 
@@ -3372,6 +3419,15 @@ snapshots:
       ajv: 6.15.1
       ajv-keywords: 3.5.2(ajv@6.15.1)
 
+  schema-utils@4.8.7(webpack@5.96.1(esbuild@0.25.0)):
+    dependencies:
+      '@types/json-schema': 7.0.15
+      ajv: 8.21.0
+      ajv-formats: 3.0.1(ajv@8.21.0)
+      ajv-keywords: 5.2.0(ajv@8.21.0)
+    optionalDependencies:
+      webpack: 5.96.1(esbuild@0.25.0)
+
   schema-utils@4.8.7(webpack@5.96.1(postcss@8.5.35)):
     dependencies:
       '@types/json-schema': 7.0.15
@@ -3450,9 +3506,13 @@ snapshots:
 
   strip-final-newline@2.0.0: {}
 
-  style-loader@4.0.0(webpack@5.96.1(postcss@8.5.35)):
+  style-loader@4.0.0(webpack@5.96.1(esbuild@0.25.0)(postcss@8.5.35)):
     dependencies:
       webpack: 5.96.1(esbuild@0.25.0)(postcss@8.5.35)
+
+  style-loader@4.0.0(webpack@5.96.1(esbuild@0.25.0)):
+    dependencies:
+      webpack: 5.96.1(esbuild@0.25.0)
 
   styled-jsx@5.1.6(react@19.3.1):
     dependencies:
@@ -3522,6 +3582,16 @@ snapshots:
       esbuild: 0.25.0
       postcss: 8.5.35
 
+  terser-webpack-plugin@5.6.1(esbuild@0.25.0)(webpack@5.96.1(esbuild@0.25.0)):
+    dependencies:
+      '@jridgewell/trace-mapping': 0.3.31
+      jest-worker: 27.5.1
+      schema-utils: 4.8.7(webpack@5.96.1(esbuild@0.25.0))
+      terser: 5.51.4
+      webpack: 5.96.1(esbuild@0.25.0)
+    optionalDependencies:
+      esbuild: 0.25.0
+
   terser@5.51.4:
     dependencies:
       '@jridgewell/source-map': 0.3.11
@@ -3581,6 +3651,45 @@ snapshots:
       graceful-fs: 4.2.12
 
   webpack-sources@3.8.1: {}
+
+  webpack@5.96.1(esbuild@0.25.0):
+    dependencies:
+      '@types/eslint-scope': 3.7.7
+      '@types/estree': 1.0.11
+      '@webassemblyjs/ast': 1.14.1
+      '@webassemblyjs/wasm-edit': 1.14.1
+      '@webassemblyjs/wasm-parser': 1.14.1
+      acorn: 8.19.2
+      browserslist: 4.30.0
+      chrome-trace-event: 1.0.4
+      enhanced-resolve: 5.27.3
+      es-module-lexer: 1.7.0
+      eslint-scope: 5.1.1
+      events: 3.3.0
+      glob-to-regexp: 0.4.1
+      graceful-fs: 4.2.12
+      json-parse-even-better-errors: 2.3.1
+      loader-runner: 4.3.2
+      mime-types: 2.1.35
+      neo-async: 2.6.2
+      schema-utils: 3.3.0
+      tapable: 2.3.6
+      terser-webpack-plugin: 5.6.1(esbuild@0.25.0)(webpack@5.96.1(esbuild@0.25.0))
+      watchpack: 2.8.1
+      webpack-sources: 3.8.1
+    transitivePeerDependencies:
+      - '@minify-html/node'
+      - '@swc/core'
+      - '@swc/css'
+      - '@swc/html'
+      - clean-css
+      - cssnano
+      - csso
+      - esbuild
+      - html-minifier-terser
+      - lightningcss
+      - postcss
+      - uglify-js
 
   webpack@5.96.1(esbuild@0.25.0)(postcss@8.5.35):
     dependencies:

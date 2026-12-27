@@ -19,6 +19,7 @@ import {
   api,
   type LibraryTemplate,
   type ProjectSummary,
+  type RenderJobResponse,
 } from "@/lib/api";
 import {
   formatDurationSeconds,
@@ -41,6 +42,7 @@ function DashboardContent() {
   const [activeTab, setActiveTab] = useState("templates");
   const [library, setLibrary] = useState<LibraryTemplate[]>([]);
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
+  const [renders, setRenders] = useState<RenderJobResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [creatingTemplateId, setCreatingTemplateId] = useState<string | null>(
@@ -50,11 +52,17 @@ function DashboardContent() {
   useEffect(() => {
     let active = true;
     setLoading(true);
-    Promise.all([api.library.list(), api.projects.list(), refreshUser()])
-      .then(([libData, projData]) => {
+    Promise.all([
+      api.library.list(),
+      api.projects.list(),
+      api.renders.history().catch(() => [] as RenderJobResponse[]),
+      refreshUser(),
+    ])
+      .then(([libData, projData, renderData]) => {
         if (!active) return;
         setLibrary(libData);
         setProjects(projData);
+        setRenders(renderData);
         setError(null);
       })
       .catch((err) => {
@@ -196,7 +204,7 @@ function DashboardContent() {
               <Film className="h-4 w-4" />
               Riwayat Render MP4
               <span className="font-mono-tabular ml-1 rounded-full bg-muted px-1.5 py-0.5 text-[10px]">
-                0
+                {renders.length}
               </span>
             </TabsTrigger>
           </TabsList>
@@ -423,32 +431,106 @@ function DashboardContent() {
                 </div>
               </div>
 
-              <div className="p-12 text-center">
-                <Download className="mx-auto h-10 w-10 text-muted-foreground/50" />
-                <h3 className="font-display mt-4 text-lg font-bold">
-                  Belum Ada Riwayat Render MP4
-                </h3>
-                <p className="mx-auto mt-1.5 max-w-md text-sm text-muted-foreground">
-                  Buka salah satu proyek di Web Studio lalu klik{" "}
-                  <strong>Render MP4 60fps</strong> di panel kanan untuk
-                  menghasilkan video siap unggah.
-                </p>
-                <div className="mt-6 flex justify-center gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setActiveTab("projects")}
-                  >
-                    Lihat Proyek Editan
-                  </Button>
-                  <Button
-                    type="button"
-                    onClick={() => setActiveTab("templates")}
-                  >
-                    Mulai dari Template
-                  </Button>
+              {loading ? (
+                <div className="space-y-3 p-6">
+                  {Array.from({ length: 2 }).map((_, i) => (
+                    <Skeleton key={i} className="h-16 w-full rounded-lg" />
+                  ))}
                 </div>
-              </div>
+              ) : renders.length === 0 ? (
+                <div className="p-12 text-center">
+                  <Download className="mx-auto h-10 w-10 text-muted-foreground/50" />
+                  <h3 className="font-display mt-4 text-lg font-bold">
+                    Belum Ada Riwayat Render MP4
+                  </h3>
+                  <p className="mx-auto mt-1.5 max-w-md text-sm text-muted-foreground">
+                    Buka salah satu proyek di Web Studio lalu klik{" "}
+                    <strong>Render MP4 60fps</strong> di panel kanan untuk
+                    menghasilkan video siap unggah.
+                  </p>
+                  <div className="mt-6 flex justify-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setActiveTab("projects")}
+                    >
+                      Lihat Proyek Editan
+                    </Button>
+                    <Button
+                      type="button"
+                      onClick={() => setActiveTab("templates")}
+                    >
+                      Mulai dari Template
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="divide-y divide-border">
+                  {renders.map((job) => (
+                    <div
+                      key={job.id}
+                      className="flex flex-col justify-between gap-4 px-6 py-4 sm:flex-row sm:items-center"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge
+                            variant={
+                              job.status === "DONE"
+                                ? "secondary"
+                                : job.status === "FAILED"
+                                  ? "default"
+                                  : "outline"
+                            }
+                            className="font-mono text-[10px]"
+                          >
+                            {job.status}
+                          </Badge>
+                          <span className="font-display text-sm font-bold text-foreground">
+                            {job.project_title || `Project ${job.project_id.slice(0, 8)}`}
+                          </span>
+                          <span className="font-mono-tabular text-xs text-muted-foreground">
+                            {job.progress_percent}%
+                          </span>
+                        </div>
+
+                        <p className="text-xs text-muted-foreground">
+                          Dibuat {formatRelativeDate(job.created_at)}
+                          {job.expires_at
+                            ? ` · Berlaku sampai ${formatRelativeDate(job.expires_at)}`
+                            : ""}
+                        </p>
+
+                        {job.status === "FAILED" && (
+                          <p className="text-xs text-red-600">
+                            Gagal (1 kuota dikembalikan otomatis):{" "}
+                            {job.error_message || "Render error"}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-2">
+                        {job.status === "DONE" && job.output_mp4_url ? (
+                          <Button asChild size="sm" variant="secondary">
+                            <a
+                              href={job.output_mp4_url}
+                              download={`oneremo-${job.id.slice(0, 8)}.mp4`}
+                            >
+                              <Download className="h-3.5 w-3.5" />
+                              Download MP4
+                            </a>
+                          </Button>
+                        ) : (
+                          <Button asChild size="sm" variant="outline">
+                            <Link href={`/studio/${job.project_id}`}>
+                              Buka Studio
+                            </Link>
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </Card>
           </TabsContent>
         </Tabs>

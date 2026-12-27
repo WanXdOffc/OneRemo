@@ -24,7 +24,7 @@ import { cn } from "@/lib/utils";
 function StudioWorkspaceContent() {
   const params = useParams<{ projectId: string }>();
   const projectId = params?.projectId;
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
 
   const [project, setProject] = useState<ProjectDetail | null>(null);
   const [title, setTitle] = useState("");
@@ -258,10 +258,12 @@ function StudioWorkspaceContent() {
         {/* Column 3: Right Export MP4 & Quota Panel */}
         <div className="min-h-[380px] lg:min-h-0">
           <ExportPanel
+            projectId={project.id}
             blueprint={blueprint}
             user={user}
             hasUnsavedChanges={hasUnsavedChanges}
             onSaveBeforeRender={handleSave}
+            onQuotaChanged={refreshUser}
           />
         </div>
       </div>

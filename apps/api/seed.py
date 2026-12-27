@@ -143,7 +143,7 @@ async def seed() -> None:
 
             raw_data = json.loads(json_path.read_text(encoding="utf-8"))
             validated = MotionTemplateBlueprint.model_validate(raw_data)
-            blueprint_dict = validated.model_dump(mode="json")
+            blueprint_dict = validated.model_dump(mode="json", exclude_none=True)
 
             existing_res = await db.execute(
                 select(Template).where(Template.slug == spec.slug)

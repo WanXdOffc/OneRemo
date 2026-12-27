@@ -11,6 +11,7 @@ from app.models import (
     AssetFileType,
     AssetRole,
     PlanType,
+    RenderJobStatus,
     TemplateCategory,
     TemplateSourceType,
     UserRole,
@@ -139,3 +140,45 @@ class ProjectResponse(ORMModel):
 
 class ProjectDetailResponse(ProjectResponse):
     template: TemplateDetailResponse
+
+
+# -----------------------------------------------------------------------------
+# Render Job Schemas
+# -----------------------------------------------------------------------------
+
+
+class RenderCreateRequest(BaseModel):
+    project_id: UUID
+    max_duration_frames: Optional[int] = Field(
+        default=None,
+        ge=30,
+        le=36000,
+        description="Opsional: batasi jumlah frame yang dirender (misal 300 untuk preview cepat 5 detik di 60fps).",
+    )
+
+
+class RenderJobResponse(ORMModel):
+    id: UUID
+    user_id: UUID
+    project_id: UUID
+    project_title: Optional[str] = None
+    template_title: Optional[str] = None
+    status: RenderJobStatus
+    progress_percent: int
+    output_mp4_url: Optional[str] = None
+    error_message: Optional[str] = None
+    expires_at: Optional[datetime] = None
+    created_at: datetime
+
+
+class RenderStatusUpdateRequest(BaseModel):
+    status: RenderJobStatus
+    progress_percent: Optional[int] = Field(default=None, ge=0, le=100)
+    output_mp4_url: Optional[str] = None
+    error_message: Optional[str] = None
+    expires_at: Optional[datetime] = None
+
+
+class RenderStatusUpdateResponse(BaseModel):
+    job: RenderJobResponse
+    quota_refunded: bool = False
