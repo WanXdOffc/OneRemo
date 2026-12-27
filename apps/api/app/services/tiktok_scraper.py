@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import shutil
 import subprocess
+import time
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -12,6 +14,8 @@ from urllib.parse import urlparse
 import yt_dlp
 
 from app.core.config import REPO_ROOT, settings
+
+logger = logging.getLogger("oneremo.tiktok_scraper")
 
 
 @lru_cache(maxsize=2)
@@ -38,6 +42,7 @@ class ScrapedMedia:
     scrape_dir: Path
     video_path: Path
     audio_wav_path: Optional[Path]
+    public_audio_url: Optional[str]
     source_title: str
     duration_hint_sec: Optional[float] = None
 
@@ -48,7 +53,6 @@ def _resolve_local_video_source(video_source: str) -> Optional[Path]:
     if not raw:
         return None
 
-    # Handle http://localhost:8000/storage/... or /storage/...
     parsed = urlparse(raw)
     if parsed.scheme in ("http", "https"):
         if parsed.hostname in ("localhost", "127.0.0.1") and parsed.path.startswith("/storage/"):
@@ -79,34 +83,100 @@ def _resolve_local_video_source(video_source: str) -> Optional[Path]:
     return None
 
 
-def _extract_audio_wav_sync(video_path: Path, wav_path: Path) -> Optional[Path]:
+def _extract_audio_tracks_sync(
+    video_path: Path,
+    wav_path: Path,
+    persistent_mp3_path: Path,
+) -> tuple[Optional[Path], Optional[Path]]:
+    """Extract mono 22050Hz WAV for librosa AND browser-playable MP3 for Studio/Remotion."""
     ffmpeg_bin = resolve_media_binary("ffmpeg")
-    cmd = [
-        ffmpeg_bin,
-        "-y",
-        "-i",
-        str(video_path),
-        "-vn",
-        "-ac",
-        "1",
-        "-ar",
-        "22050",
-        "-f",
-        "wav",
-        str(wav_path),
-    ]
-    proc = subprocess.run(
-        cmd,
+
+    # 1. Extract WAV for librosa sub-bass & beat analysis
+    wav_proc = subprocess.run(
+        [
+            ffmpeg_bin,
+            "-y",
+            "-i",
+            str(video_path),
+            "-vn",
+            "-ac",
+            "1",
+            "-ar",
+            "22050",
+            "-f",
+            "wav",
+            str(wav_path),
+        ],
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         check=False,
     )
-    if proc.returncode == 0 and wav_path.is_file() and wav_path.stat().st_size > 1000:
-        return wav_path
-    return None
+    valid_wav = (
+        wav_path
+        if wav_proc.returncode == 0
+        and wav_path.is_file()
+        and wav_path.stat().st_size > 1000
+        else None
+    )
+
+    # 2. Extract persistent MP3 (fallback to AAC .m4a if libmp3lame unavailable)
+    persistent_mp3_path.parent.mkdir(parents=True, exist_ok=True)
+    mp3_proc = subprocess.run(
+        [
+            ffmpeg_bin,
+            "-y",
+            "-i",
+            str(video_path),
+            "-vn",
+            "-c:a",
+            "libmp3lame",
+            "-q:a",
+            "2",
+            str(persistent_mp3_path),
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=False,
+    )
+    if (
+        mp3_proc.returncode == 0
+        and persistent_mp3_path.is_file()
+        and persistent_mp3_path.stat().st_size > 1000
+    ):
+        return valid_wav, persistent_mp3_path
+
+    # Fallback codec: AAC inside .m4a if ffmpeg build omits libmp3lame
+    m4a_path = persistent_mp3_path.with_suffix(".m4a")
+    aac_proc = subprocess.run(
+        [
+            ffmpeg_bin,
+            "-y",
+            "-i",
+            str(video_path),
+            "-vn",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "192k",
+            str(m4a_path),
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=False,
+    )
+    valid_audio = (
+        m4a_path
+        if aac_proc.returncode == 0
+        and m4a_path.is_file()
+        and m4a_path.stat().st_size > 1000
+        else None
+    )
+    return valid_wav, valid_audio
 
 
-def _download_with_ytdlp_sync(url: str, scrape_dir: Path) -> tuple[Path, str, Optional[float]]:
+def _download_with_ytdlp_sync(
+    url: str, scrape_dir: Path
+) -> tuple[Path, str, Optional[float]]:
     ffmpeg_bin = resolve_media_binary("ffmpeg")
     ffmpeg_dir = str(Path(ffmpeg_bin).parent)
     out_template = str(scrape_dir / "video.%(ext)s")
@@ -132,6 +202,8 @@ def _download_with_ytdlp_sync(url: str, scrape_dir: Path) -> tuple[Path, str, Op
 
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         info = ydl.extract_info(url, download=True)
+        if not info:
+            raise RuntimeError(f"yt-dlp gagal mengambil metadata dari URL: {url}")
         title = str(info.get("title") or info.get("id") or "TikTok Reference")
         duration_hint = (
             float(info["duration"]) if info.get("duration") is not None else None
@@ -145,12 +217,23 @@ def _download_with_ytdlp_sync(url: str, scrape_dir: Path) -> tuple[Path, str, Op
             if p.is_file() and p.suffix.lower() in {".mp4", ".webm", ".mkv", ".mov"}
         ]
         if not candidates:
-            raise RuntimeError("yt-dlp tidak menghasilkan file video yang valid.")
+            raise RuntimeError(
+                f"yt-dlp tidak menghasilkan file video MP4 yang valid untuk URL: {url}"
+            )
         chosen = candidates[0]
         if chosen.suffix.lower() != ".mp4":
-            # Transcode to mp4 cleanly
             subprocess.run(
-                [ffmpeg_bin, "-y", "-i", str(chosen), "-c:v", "libx264", "-c:a", "aac", str(mp4_path)],
+                [
+                    ffmpeg_bin,
+                    "-y",
+                    "-i",
+                    str(chosen),
+                    "-c:v",
+                    "libx264",
+                    "-c:a",
+                    "aac",
+                    str(mp4_path),
+                ],
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 check=True,
@@ -158,11 +241,17 @@ def _download_with_ytdlp_sync(url: str, scrape_dir: Path) -> tuple[Path, str, Op
         else:
             chosen.rename(mp4_path)
 
+    if not mp4_path.is_file() or mp4_path.stat().st_size < 10_000:
+        raise RuntimeError(
+            f"File video hasil download rusak atau terlalu kecil ({url})."
+        )
+
     return mp4_path, title, duration_hint
 
 
 async def scrape_reference_video(job_id: str, video_source: str) -> ScrapedMedia:
-    """Download TikTok video via yt-dlp (or copy local video file) to temp_scrape and extract audio.wav."""
+    """Download clean TikTok video via yt-dlp (or copy local video), extract WAV + persistent audio."""
+    t0 = time.perf_counter()
     scrape_dir = settings.resolved_local_storage_path / "temp_scrape" / str(job_id)
     scrape_dir.mkdir(parents=True, exist_ok=True)
 
@@ -172,26 +261,129 @@ async def scrape_reference_video(job_id: str, video_source: str) -> ScrapedMedia
         await asyncio.to_thread(shutil.copy2, local_file, video_path)
         title = local_file.stem
         duration_hint = None
+        source_kind = "LOCAL_FILE"
     else:
         video_path, title, duration_hint = await asyncio.to_thread(
             _download_with_ytdlp_sync, video_source, scrape_dir
         )
+        source_kind = "YT_DLP"
 
     wav_target = scrape_dir / "audio.wav"
-    audio_wav_path = await asyncio.to_thread(
-        _extract_audio_wav_sync, video_path, wav_target
+    persistent_audio_target = (
+        settings.resolved_local_storage_path / "uploads" / "ai_audio" / f"{job_id}.mp3"
+    )
+    audio_wav_path, saved_audio_path = await asyncio.to_thread(
+        _extract_audio_tracks_sync, video_path, wav_target, persistent_audio_target
+    )
+
+    public_audio_url: Optional[str] = None
+    if saved_audio_path is not None and saved_audio_path.is_file():
+        rel_key = saved_audio_path.relative_to(
+            settings.resolved_local_storage_path
+        ).as_posix()
+        public_audio_url = f"{settings.public_storage_base_url.rstrip('/')}/{rel_key}"
+
+    elapsed = time.perf_counter() - t0
+    size_mb = video_path.stat().st_size / (1024 * 1024)
+    print(
+        f"[tiktok-scraper] job={job_id} kind={source_kind} done in {elapsed:.2f}s "
+        f"(video={size_mb:.2f}MB, wav={'yes' if audio_wav_path else 'no'}, "
+        f"audio_url={public_audio_url or 'none'})",
+        flush=True,
+    )
+    logger.info(
+        "[tiktok-scraper] job=%s done in %.2fs (%.2fMB)",
+        job_id,
+        elapsed,
+        size_mb,
     )
 
     return ScrapedMedia(
         scrape_dir=scrape_dir,
         video_path=video_path,
         audio_wav_path=audio_wav_path,
+        public_audio_url=public_audio_url,
         source_title=title,
         duration_hint_sec=duration_hint,
     )
 
 
+def compress_video_for_gemini(
+    source_video_path: Path,
+    output_path: Optional[Path] = None,
+) -> Path:
+    """Create a lightweight 480p max-height, 15fps, audio-less MP4 proxy for Gemini Files API upload.
+    Audio beat/drop analysis (60fps) is already performed locally by audio_analyzer.py.
+    Caller MUST delete the returned file in a finally block.
+    """
+    if not source_video_path.is_file():
+        raise FileNotFoundError(
+            f"Video referensi tidak ditemukan untuk kompresi Gemini: {source_video_path}"
+        )
+
+    ffmpeg_bin = resolve_media_binary("ffmpeg")
+    proxy_path = output_path or source_video_path.with_name(
+        f"{source_video_path.stem}_gemini_480p.mp4"
+    )
+    proxy_path.parent.mkdir(parents=True, exist_ok=True)
+
+    t0 = time.perf_counter()
+    proc = subprocess.run(
+        [
+            ffmpeg_bin,
+            "-y",
+            "-i",
+            str(source_video_path),
+            "-vf",
+            "scale=-2:'min(480,trunc(ih/2)*2)'",
+            "-r",
+            "15",
+            "-an",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "veryfast",
+            "-crf",
+            "32",
+            "-maxrate",
+            "450k",
+            "-bufsize",
+            "900k",
+            "-pix_fmt",
+            "yuv420p",
+            "-movflags",
+            "+faststart",
+            str(proxy_path),
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=False,
+    )
+
+    if (
+        proc.returncode != 0
+        or not proxy_path.is_file()
+        or proxy_path.stat().st_size < 1024
+    ):
+        stderr_tail = (proc.stderr or b"").decode("utf-8", errors="ignore")[-400:]
+        proxy_path.unlink(missing_ok=True)
+        raise RuntimeError(
+            f"FFmpeg gagal mengompresi video proxy 480p 15fps untuk Gemini: {stderr_tail}"
+        )
+
+    src_mb = source_video_path.stat().st_size / (1024 * 1024)
+    dst_mb = proxy_path.stat().st_size / (1024 * 1024)
+    elapsed = time.perf_counter() - t0
+    print(
+        f"[tiktok-scraper] Compressed Gemini proxy in {elapsed:.2f}s: "
+        f"{src_mb:.2f}MB -> {dst_mb:.2f}MB (max 480p, 15fps, no audio)",
+        flush=True,
+    )
+    return proxy_path
+
+
 def cleanup_scrape_dir(scrape_dir: Optional[Path]) -> None:
-    """Always delete temporary scraped video & wav files."""
+    """Always delete temporary scraped video & wav files (persistent audio stays in uploads/ai_audio)."""
     if scrape_dir is not None and scrape_dir.exists():
         shutil.rmtree(scrape_dir, ignore_errors=True)
+        print(f"[tiktok-scraper] Cleaned temp_scrape dir: {scrape_dir}", flush=True)

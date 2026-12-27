@@ -1,12 +1,15 @@
 import React, { useId } from "react";
 import {
   AbsoluteFill,
+  Easing,
   interpolate,
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
 import type { TransitionConfig } from "../schema";
 import { clampTransitionOverlap, EASING_EXPO_OUT } from "./physics";
+
+const EASING_STEEP_S = Easing.bezier(0.85, 0, 0.15, 1);
 
 export interface TransitionWrapperProps {
   /** Total mounted frames of this Sequence (including trailing overlapOutFrames) */
@@ -23,6 +26,7 @@ interface TransitionVisuals {
   translateX: number;
   translateY: number;
   scale: number;
+  rotateDeg: number;
   blurX: number;
   blurY: number;
   flashOpacity: number;
@@ -35,6 +39,7 @@ const IDENTITY_VISUALS: TransitionVisuals = {
   translateX: 0,
   translateY: 0,
   scale: 1,
+  rotateDeg: 0,
   blurX: 0,
   blurY: 0,
   flashOpacity: 0,
@@ -86,18 +91,24 @@ function computeOverlapVisuals(
     }
 
     case "whip_zoom": {
-      // Smooth continuous dive: outgoing zooms forward & dissolves while incoming cross-reveals seamlessly
+      // Alight Motion high-velocity S-curve Whip Zoom + Spin Transition (10–12f)
+      const sCurve = EASING_STEEP_S(clampedU);
+      const peakBlur = Math.sin(clampedU * Math.PI) * 18;
       const scale =
         direction === "out"
-          ? 1 + eased * 0.72
-          : interpolate(eased, [0, 1], [1.08, 1.0]);
+          ? 1 + sCurve * 0.92
+          : interpolate(sCurve, [0, 1], [0.76, 1.0]);
+      const rotateDeg =
+        direction === "out"
+          ? sCurve * -8.5
+          : (1 - sCurve) * 8.5;
       const opacity =
         direction === "out"
-          ? interpolate(clampedU, [0, 0.78, 1], [1, 0.35, 0], {
+          ? interpolate(clampedU, [0, 0.6, 1], [1, 0.45, 0], {
               extrapolateLeft: "clamp",
               extrapolateRight: "clamp",
             })
-          : interpolate(clampedU, [0, 0.65, 1], [0, 0.92, 1], {
+          : interpolate(clampedU, [0, 0.4, 1], [0, 0.85, 1], {
               extrapolateLeft: "clamp",
               extrapolateRight: "clamp",
             });
@@ -105,8 +116,10 @@ function computeOverlapVisuals(
         ...IDENTITY_VISUALS,
         opacity,
         scale,
-        blurX: velocity * 10,
-        blurY: velocity * 10,
+        rotateDeg,
+        blurX: peakBlur,
+        blurY: peakBlur,
+        flashOpacity: direction === "in" ? Math.sin(clampedU * Math.PI) * 0.25 : 0,
       };
     }
 
@@ -238,7 +251,7 @@ export const TransitionWrapper: React.FC<TransitionWrapperProps> = ({
           opacity: visuals.opacity,
           clipPath: visuals.clipPath,
           WebkitClipPath: visuals.clipPath,
-          transform: `translate3d(${visuals.translateX.toFixed(1)}px, ${visuals.translateY.toFixed(1)}px, 0) scale(${visuals.scale.toFixed(4)})`,
+          transform: `translate3d(${visuals.translateX.toFixed(1)}px, ${visuals.translateY.toFixed(1)}px, 0) scale(${visuals.scale.toFixed(4)}) rotate(${visuals.rotateDeg.toFixed(2)}deg)`,
           filter: hasDirectionalBlur ? `url(#${filterId})` : undefined,
           transformOrigin: "center center",
           willChange: hasDirectionalBlur

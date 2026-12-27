@@ -45,15 +45,37 @@ class Settings(BaseSettings):
     google_client_secret: str = ""
     internal_api_secret: str = "dev-internal-secret"
 
-    # AI Studio
+    # AI Studio (4-tier Gemini model chain: primary -> fallback 1 -> fallback 2 -> fallback 3)
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-4-hydrogen"
+    gemini_fallback_model: str = "gemini-4-carbon"
+    gemini_fallback_model_2: str = "gemini-2.5-flash"
+    gemini_fallback_model_3: str = "gemini-3.8-flash"
 
     # Quotas & Retention
     single_template_bonus_renders: int = 5
     premium_monthly_ai_quota: int = 30
     premium_monthly_render_quota: int = 50
     render_retention_hours: int = 48
+
+    @property
+    def gemini_model_chain(self) -> list[str]:
+        """Ordered deduplicated list of up to 4 Gemini models (primary -> fallback 1..3)."""
+        raw_items = [
+            self.gemini_model,
+            self.gemini_fallback_model,
+            self.gemini_fallback_model_2,
+            self.gemini_fallback_model_3,
+        ]
+        chain: list[str] = []
+        for entry in raw_items:
+            if not entry:
+                continue
+            for part in entry.split(","):
+                name = part.strip()
+                if name and name not in chain:
+                    chain.append(name)
+        return chain or ["gemini-4-hydrogen", "gemini-4-carbon", "gemini-2.5-flash", "gemini-3.8-flash"]
 
     @property
     def resolved_local_storage_path(self) -> Path:

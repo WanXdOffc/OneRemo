@@ -103,21 +103,27 @@ function computeShake(
 
     case "beat_punch": {
       const beat = computeBeatPhysics(globalFrame, fps, beatFrames);
-      const dir = beat.beatIndex % 2 === 0 ? 1 : -1;
-      const x = beat.swing * 18 * dir;
-      const y = -beat.swingOrtho * 14;
-      const rot = beat.swing * 1.8 * dir;
-      const scaleBoost = 0.065 * beat.impact + 0.025;
+      const step = beat.beatIndex % 4;
+      const dir = step === 1 ? -1 : step === 3 ? 1 : step === 0 ? 0.45 : -0.45;
+      const microX = Math.sin(t * 2.1) * 4.5;
+      const microY = Math.cos(t * 1.7) * 4.0;
+      const x = beat.swing * 22 * dir + microX;
+      const y = (step === 2 ? 20 : -14) * beat.impact + microY;
+      const rot = beat.swing * 2.1 * dir + Math.sin(t * 1.5) * 0.4;
+      const scaleBoost = (step === 0 ? 0.095 : 0.06) * beat.impact + 0.02;
       return { x, y, rot, scaleBoost };
     }
 
     case "heavy_bass": {
       const beat = computeBeatPhysics(globalFrame, fps, beatFrames);
-      const dir = beat.beatIndex % 2 === 0 ? 1 : -1;
-      const x = beat.swing * 28 * dir;
-      const y = -beat.swingOrtho * 24;
-      const rot = beat.swing * 2.8 * dir;
-      const scaleBoost = 0.115 * beat.impact + 0.04;
+      const step = beat.beatIndex % 4;
+      const dir = step === 1 ? -1 : step === 3 ? 1 : step === 0 ? 0.55 : -0.55;
+      const microX = Math.sin(t * 2.4) * 6.0;
+      const microY = Math.cos(t * 1.9) * 5.5;
+      const x = beat.swing * 34 * dir + microX;
+      const y = (step === 2 ? 28 : -22) * beat.impact + microY;
+      const rot = beat.swing * 3.2 * dir + Math.sin(t * 1.7) * 0.65;
+      const scaleBoost = (step === 0 ? 0.14 : 0.09) * beat.impact + 0.035;
       return { x, y, rot, scaleBoost };
     }
 

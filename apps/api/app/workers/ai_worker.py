@@ -135,6 +135,11 @@ async def _fail_job_and_refund_quota(job_uuid: uuid.UUID, error_message: str) ->
         user = user_res.scalar_one_or_none()
         if user is not None:
             user.ai_quota_left += 1
+            print(
+                f"[ai-worker] Refunded +1 ai_quota_left for user={user.id} "
+                f"(new quota={user.ai_quota_left}) after job={job_uuid} FAILED",
+                flush=True,
+            )
 
         job.status = AIJobStatus.FAILED
         job.error_message = error_message[:1500]
@@ -191,6 +196,7 @@ async def run_ai_generate_job(ctx: dict[str, Any], ai_job_id: str) -> dict[str, 
                     )
 
         video_path: Optional[Path] = None
+        reference_audio_url: Optional[str] = None
         analysis: Optional[MediaAnalysisResult] = None
 
         # Step 1 & 2: SCRAPING -> ANALYZING (when tiktok_url / reference video provided)
@@ -199,10 +205,12 @@ async def run_ai_generate_job(ctx: dict[str, Any], ai_job_id: str) -> dict[str, 
             scraped = await scrape_reference_video(ai_job_id, tiktok_url.strip())
             scrape_dir = scraped.scrape_dir
             video_path = scraped.video_path
+            reference_audio_url = scraped.public_audio_url
             logger.info(
-                "[ai-worker] Scraped reference video for %s (%s)",
+                "[ai-worker] Scraped reference video for %s (%s, audio=%s)",
                 ai_job_id,
                 scraped.source_title,
+                reference_audio_url,
             )
 
             await _set_job_status(job_uuid, AIJobStatus.ANALYZING)
@@ -211,24 +219,28 @@ async def run_ai_generate_job(ctx: dict[str, Any], ai_job_id: str) -> dict[str, 
                 audio_wav_path=scraped.audio_wav_path,
                 target_fps=60,
             )
-            logger.info(
-                "[ai-worker] Analyzed media for %s: %.1fs, BPM=%.1f, %d beats, %d scenes",
-                ai_job_id,
-                analysis.duration_sec,
-                analysis.bpm,
-                len(analysis.beat_frames),
-                len(analysis.scene_cuts),
+            print(
+                f"[ai-worker] job={ai_job_id} ANALYSIS SUMMARY: dropTimeSec={analysis.drop_time_sec:.2f}s "
+                f"(dropFrame={analysis.drop_frame}), bpm={analysis.bpm}, "
+                f"sceneCuts={len(analysis.scene_cut_frames)}, dropBeats={len(analysis.drop_beat_frames)}",
+                flush=True,
             )
 
-        # Step 3: GENERATING (Gemini Structured Output + Pydantic 2x auto-repair)
+        # Step 3: GENERATING (Gemini Files API + Structured Output + Pydantic 2x auto-repair)
         await _set_job_status(job_uuid, AIJobStatus.GENERATING)
-        blueprint, category_str, description = await generate_blueprint_from_ai(
+        blueprint, category_str, description, model_used = await generate_blueprint_from_ai(
             mode=mode.value,
             prompt_text=prompt_text,
             storyboard=storyboard_json,
             analysis=analysis,
             user_assets=user_assets_dicts,
             video_path=video_path,
+            reference_audio_url=reference_audio_url,
+        )
+        print(
+            f"[ai-worker] job={ai_job_id} GENERATED: model={model_used}, "
+            f"scenes={len(blueprint.scenes)}, duration={blueprint.meta.durationInFrames}f",
+            flush=True,
         )
 
         blueprint_dict = blueprint.model_dump(mode="json", exclude_none=True)
@@ -335,4 +347,4 @@ class WorkerSettings:
     queue_name = AI_QUEUE_NAME
     redis_settings = build_arq_redis_settings()
     max_jobs = 2
-    job_timeout = 300
+    job_timeout = 420
