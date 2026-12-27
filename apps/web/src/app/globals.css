@@ -2,32 +2,21 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --background: #F8F7F4;
-  --foreground: #141413;
-  --surface: #FFFFFF;
-  --border: #E6E4DD;
-  --muted: #EFECE6;
-  --muted-foreground: #63625E;
-  --accent: #FF4D2D;
-  --accent-foreground: #FFFFFF;
-  --secondary: #1F6FEB;
-  --secondary-foreground: #FFFFFF;
-  --radius: 0.5rem;
-}
-
+:root,
 .dark,
 .studio-dark {
-  --background: #0D0E11;
+  --background: #07080A;
   --foreground: #F4F5F7;
-  --surface: #16181D;
-  --border: #262932;
-  --muted: #1E2129;
-  --muted-foreground: #9499A6;
-  --accent: #FF4D2D;
-  --accent-foreground: #FFFFFF;
-  --secondary: #1F6FEB;
-  --secondary-foreground: #FFFFFF;
+  --surface: #0F1115;
+  --elevated: #161921;
+  --border: rgba(255, 255, 255, 0.08);
+  --muted: #14171E;
+  --muted-foreground: #8A909E;
+  --accent: #E6FF2A;
+  --accent-foreground: #07080A;
+  --secondary: #F4F5F7;
+  --secondary-foreground: #07080A;
+  --radius: 0.25rem;
 }
 
 * {
@@ -35,14 +24,20 @@
 }
 
 html {
-  scroll-behavior: smooth;
+  background-color: #07080A;
+  color-scheme: dark;
 }
 
 body {
-  background-color: var(--background);
-  color: var(--foreground);
+  background-color: #07080A;
+  color: #F4F5F7;
   font-family: var(--font-sans), "Plus Jakarta Sans", sans-serif;
-  font-feature-settings: "ss01" on, "cv01" on;
+  overflow-x: hidden;
+}
+
+::selection {
+  background-color: #E6FF2A;
+  color: #07080A;
 }
 
 h1,
@@ -54,26 +49,44 @@ h4,
   letter-spacing: -0.03em;
 }
 
+.font-brutal {
+  font-family: var(--font-syne), "Syne", sans-serif;
+  letter-spacing: -0.04em;
+}
+
 .font-mono-tabular {
   font-family: var(--font-mono), "JetBrains Mono", monospace;
   font-variant-numeric: tabular-nums;
 }
 
-/* Custom sleek scrollbars for Studio dark panels */
+.text-stroke-white {
+  -webkit-text-stroke: 1px rgba(244, 245, 247, 0.28);
+  color: transparent;
+}
+
+.text-stroke-lime {
+  -webkit-text-stroke: 1px rgba(230, 255, 42, 0.45);
+  color: transparent;
+}
+
+/* Precision Studio Scrollbars */
+::-webkit-scrollbar,
 .studio-scroll::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
+::-webkit-scrollbar-track,
 .studio-scroll::-webkit-scrollbar-track {
-  background: #0D0E11;
+  background: #07080A;
 }
 
+::-webkit-scrollbar-thumb,
 .studio-scroll::-webkit-scrollbar-thumb {
-  background: #262932;
-  border-radius: 9999px;
+  background: #232733;
 }
 
+::-webkit-scrollbar-thumb:hover,
 .studio-scroll::-webkit-scrollbar-thumb:hover {
-  background: #3B404E;
+  background: #3B4154;
 }

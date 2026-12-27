@@ -1,0 +1,804 @@
+"use client";
+
+import React, { useState } from "react";
+import type {
+  BlueprintTheme,
+  CuratedFont,
+  MotionTemplateBlueprint,
+} from "@oneremo/remotion/schema";
+import type { CustomBlueprintProps } from "@oneremo/remotion/slots";
+import {
+  Crosshair,
+  Image as ImageIcon,
+  Layers,
+  Loader2,
+  Music,
+  Palette,
+  PanelLeftClose,
+  PanelLeftOpen,
+  RotateCcw,
+  Type,
+  Upload,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
+import { api, type AssetRole } from "@/lib/api";
+import {
+  findJumpFrameForSlot,
+  getFriendlyFileName,
+  getFriendlySlotLabel,
+} from "./studio-helpers";
+import { cn } from "@/lib/utils";
+
+type BinTab = "media" | "texts" | "assets" | "audio" | "theme";
+
+const CURATED_FONTS: CuratedFont[] = [
+  "Plus Jakarta Sans",
+  "Space Grotesk",
+  "Syne",
+  "Bricolage Grotesque",
+  "Inter",
+  "Playfair Display",
+  "Montserrat",
+  "JetBrains Mono",
+  "Instrument Serif",
+  "Poppins",
+];
+
+function mapSlotRole(role: string): AssetRole {
+  const upper = role.toUpperCase();
+  if (upper.includes("DEVICE") || upper.includes("PHONE")) return "DEVICE_FRAME";
+  if (upper.includes("STICKER")) return "STICKER";
+  if (upper.includes("LOGO") || upper.includes("WATERMARK")) return "LOGO";
+  if (upper.includes("BG") || upper.includes("BACKGROUND")) return "BACKGROUND";
+  return "OTHER";
+}
+
+function isMultilineText(slot: { slotId: string; label: string; defaultValue: string }): boolean {
+  const key = `${slot.slotId} ${slot.label}`.toLowerCase();
+  return (
+    slot.defaultValue.includes("\n") ||
+    slot.defaultValue.length > 52 ||
+    key.includes("code") ||
+    key.includes("snippet") ||
+    key.includes("lyric") ||
+    key.includes("terminal")
+  );
+}
+
+export interface MediaAssetBinProps {
+  blueprint: MotionTemplateBlueprint;
+  customProps: CustomBlueprintProps;
+  onChange: (next: CustomBlueprintProps) => void;
+  onJumpToFrame: (frame: number) => void;
+  collapsed: boolean;
+  onToggleCollapse: () => void;
+}
+
+export function MediaAssetBin({
+  blueprint,
+  customProps,
+  onChange,
+  onJumpToFrame,
+  collapsed,
+  onToggleCollapse,
+}: MediaAssetBinProps) {
+  const { photos, texts, assets, audio } = blueprint.editableSlots;
+  const [tab, setTab] = useState<BinTab>(photos.length > 0 ? "media" : "texts");
+  const [uploadingKey, setUploadingKey] = useState<string | null>(null);
+  const [dragTargetKey, setDragTargetKey] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const mergedTheme: BlueprintTheme = {
+    ...blueprint.theme,
+    ...(customProps.theme ?? {}),
+  };
+
+  const uploadAndBind = async (
+    file: File,
+    role: AssetRole,
+    key: string,
+    applyUrl: (url: string) => void
+  ) => {
+    setUploadingKey(key);
+    setError(null);
+    try {
+      const uploaded = await api.assets.upload(file, role);
+      applyUrl(uploaded.public_url);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Gagal mengunggah media.");
+    } finally {
+      setUploadingKey(null);
+      setDragTargetKey(null);
+    }
+  };
+
+  const updatePhoto = (slotId: string, url?: string) => {
+    const next = { ...(customProps.photos ?? {}) };
+    if (url === undefined) delete next[slotId];
+    else next[slotId] = url;
+    onChange({ ...customProps, photos: next });
+  };
+
+  const updateText = (slotId: string, value?: string) => {
+    const next = { ...(customProps.texts ?? {}) };
+    if (value === undefined) delete next[slotId];
+    else next[slotId] = value;
+    onChange({ ...customProps, texts: next });
+  };
+
+  const updateAsset = (slotId: string, url?: string) => {
+    const next = { ...(customProps.assets ?? {}) };
+    if (url === undefined) delete next[slotId];
+    else next[slotId] = url;
+    onChange({ ...customProps, assets: next });
+  };
+
+  const updateThemeField = <K extends keyof BlueprintTheme>(
+    field: K,
+    val: BlueprintTheme[K]
+  ) => {
+    onChange({
+      ...customProps,
+      theme: {
+        ...(customProps.theme ?? {}),
+        [field]: val,
+      },
+    });
+  };
+
+  const railItems: {
+    id: BinTab;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }[] = [
+    { id: "media", label: "Media / Foto", icon: ImageIcon },
+    { id: "texts", label: "Teks & Lirik", icon: Type },
+    { id: "assets", label: "Aset / Device", icon: Layers },
+    { id: "audio", label: "Audio", icon: Music },
+    { id: "theme", label: "Tema & Warna", icon: Palette },
+  ];
+
+  const currentAudioDisabled = customProps.audio === null;
+  const currentAudioUrl = customProps.audio?.url ?? audio?.defaultUrl ?? "";
+  const currentAudioStart =
+    customProps.audio?.startFromSec ?? audio?.startFromSec ?? 0;
+  const currentAudioVolume =
+    customProps.audio?.volume ?? audio?.volume ?? 1;
+
+  return (
+    <aside
+      className={cn(
+        "flex h-full shrink-0 border-r border-[#232732] bg-[#12141A] text-[#ECEEF2] transition-[width] duration-200",
+        collapsed ? "w-12" : "w-[300px]"
+      )}
+    >
+      {/* Leftmost Thin CapCut/Premiere Icon Rail (w-12) */}
+      <div className="flex w-12 shrink-0 flex-col items-center justify-between border-r border-[#232732] bg-[#0F1117] py-2">
+        <div className="flex flex-col items-center gap-1">
+          {railItems.map((item) => {
+            const Icon = item.icon;
+            const active = !collapsed && tab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                title={item.label}
+                aria-label={item.label}
+                onClick={() => {
+                  setTab(item.id);
+                  if (collapsed) onToggleCollapse();
+                }}
+                className={cn(
+                  "relative flex h-9 w-9 items-center justify-center transition-colors",
+                  active
+                    ? "bg-[#1A1E28] text-[#E6FF2A]"
+                    : "text-[#7C8394] hover:bg-[#161920] hover:text-[#ECEEF2]"
+                )}
+              >
+                {active && (
+                  <span className="absolute inset-y-1.5 left-0 w-[2px] bg-[#E6FF2A]" />
+                )}
+                <Icon className="h-4 w-4" />
+              </button>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          onClick={onToggleCollapse}
+          title={collapsed ? "Buka Panel Media" : "Sembunyikan Panel Media"}
+          aria-label={collapsed ? "Buka Panel Media" : "Sembunyikan Panel Media"}
+          className="flex h-8 w-8 items-center justify-center text-[#7C8394] hover:bg-[#161920] hover:text-[#ECEEF2]"
+        >
+          {collapsed ? (
+            <PanelLeftOpen className="h-4 w-4" />
+          ) : (
+            <PanelLeftClose className="h-4 w-4" />
+          )}
+        </button>
+      </div>
+
+      {/* Expandable Bin Content (w-[252px]) */}
+      {!collapsed && (
+        <div className="flex min-w-0 flex-1 flex-col">
+          {/* Bin Header */}
+          <div className="flex h-9 shrink-0 items-center justify-between border-b border-[#232732] bg-[#161920] px-3">
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#ECEEF2]">
+              {railItems.find((i) => i.id === tab)?.label}
+            </span>
+            <span className="font-mono-tabular text-[10px] text-[#7C8394]">
+              {tab === "media"
+                ? `${photos.length}`
+                : tab === "texts"
+                  ? `${texts.length}`
+                  : tab === "assets"
+                    ? `${assets.length}`
+                    : tab === "audio"
+                      ? audio
+                        ? "1"
+                        : "0"
+                      : "THEME"}
+            </span>
+          </div>
+
+          {error && (
+            <div className="mx-2.5 mt-2 border border-red-500/35 bg-red-500/10 px-2.5 py-2 text-[11px] text-red-200">
+              {error}
+            </div>
+          )}
+
+          {/* Scrollable Bin Body */}
+          <div className="studio-scroll flex-1 overflow-y-auto p-2.5">
+            {/* TAB: MEDIA / FOTO (Clean Uniform Thumbnail Grid + Drag & Drop) */}
+            {tab === "media" && (
+              <>
+                {photos.length === 0 ? (
+                  <p className="border border-dashed border-[#232732] p-4 text-center text-[11px] text-[#7C8394]">
+                    Template ini tidak memakai slot foto.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-2 gap-2">
+                    {photos.map((slot) => {
+                      const src =
+                        customProps.photos?.[slot.slotId] ?? slot.defaultUrl;
+                      const isCustom =
+                        customProps.photos?.[slot.slotId] !== undefined;
+                      const key = `photo:${slot.slotId}`;
+                      const isUploading = uploadingKey === key;
+                      const isDragOver = dragTargetKey === key;
+                      const friendlyName = getFriendlySlotLabel(
+                        slot.label,
+                        slot.slotId
+                      );
+
+                      return (
+                        <div
+                          key={slot.slotId}
+                          onDragOver={(e) => {
+                            e.preventDefault();
+                            setDragTargetKey(key);
+                          }}
+                          onDragLeave={() => setDragTargetKey(null)}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            const file = e.dataTransfer.files?.[0];
+                            if (file && file.type.startsWith("image/")) {
+                              void uploadAndBind(
+                                file,
+                                "HERO_PHOTO",
+                                key,
+                                (url) => updatePhoto(slot.slotId, url)
+                              );
+                            } else {
+                              setDragTargetKey(null);
+                            }
+                          }}
+                          className={cn(
+                            "group flex flex-col overflow-hidden border bg-[#0B0C0F] transition-colors",
+                            isDragOver
+                              ? "border-[#E6FF2A]"
+                              : "border-[#232732] hover:border-white/25"
+                          )}
+                        >
+                          <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#08090C]">
+                            {src ? (
+                              <img
+                                src={src}
+                                alt={friendlyName}
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              <div className="flex h-full w-full items-center justify-center text-[#7C8394]">
+                                <ImageIcon className="h-5 w-5" />
+                              </div>
+                            )}
+
+                            {/* Hover Ganti / Drop Overlay */}
+                            <label className="absolute inset-0 flex cursor-pointer flex-col items-center justify-center bg-[#07080A]/75 opacity-0 transition-opacity group-hover:opacity-100">
+                              {isUploading ? (
+                                <Loader2 className="h-4 w-4 animate-spin text-[#E6FF2A]" />
+                              ) : (
+                                <>
+                                  <Upload className="h-4 w-4 text-[#E6FF2A]" />
+                                  <span className="mt-1 font-mono text-[10px] font-bold uppercase text-white">
+                                    Ganti
+                                  </span>
+                                  <span className="text-[9px] text-[#7C8394]">
+                                    atau Drop file
+                                  </span>
+                                </>
+                              )}
+                              <input
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                disabled={isUploading}
+                                onChange={(e) => {
+                                  const f = e.target.files?.[0];
+                                  if (f) {
+                                    void uploadAndBind(
+                                      f,
+                                      "HERO_PHOTO",
+                                      key,
+                                      (url) => updatePhoto(slot.slotId, url)
+                                    );
+                                  }
+                                  e.target.value = "";
+                                }}
+                              />
+                            </label>
+
+                            {isCustom && (
+                              <button
+                                type="button"
+                                onClick={() => updatePhoto(slot.slotId, undefined)}
+                                title="Kembalikan foto default"
+                                className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center bg-[#07080A]/85 text-[#ECEEF2] hover:text-[#E6FF2A]"
+                              >
+                                <RotateCcw className="h-3 w-3" />
+                              </button>
+                            )}
+                          </div>
+
+                          <div className="flex items-center justify-between gap-1 px-2 py-1.5">
+                            <span className="truncate text-[11px] font-medium text-[#ECEEF2]">
+                              {friendlyName}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onJumpToFrame(
+                                  findJumpFrameForSlot(blueprint, slot.slotId)
+                                )
+                              }
+                              title="Loncat playhead ke foto ini"
+                              className="shrink-0 text-[#7C8394] hover:text-[#E6FF2A]"
+                            >
+                              <Crosshair className="h-3 w-3" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </>
+            )}
+
+            {/* TAB: TEKS & LIRIK (Clean Input + Quick Jump Playhead Button) */}
+            {tab === "texts" && (
+              <div className="space-y-2.5">
+                {texts.length === 0 ? (
+                  <p className="border border-dashed border-[#232732] p-4 text-center text-[11px] text-[#7C8394]">
+                    Tidak ada slot teks editable.
+                  </p>
+                ) : (
+                  texts.map((slot) => {
+                    const value =
+                      customProps.texts?.[slot.slotId] ?? slot.defaultValue;
+                    const isCustom =
+                      customProps.texts?.[slot.slotId] !== undefined;
+                    const multiline = isMultilineText(slot);
+                    const friendlyName = getFriendlySlotLabel(
+                      slot.label,
+                      slot.slotId
+                    );
+
+                    return (
+                      <div
+                        key={slot.slotId}
+                        className="space-y-1.5 border border-[#232732] bg-[#0B0C0F] p-2.5"
+                      >
+                        <div className="flex items-center justify-between gap-1.5">
+                          <span className="truncate text-[11px] font-semibold text-[#ECEEF2]">
+                            {friendlyName}
+                          </span>
+                          <div className="flex shrink-0 items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onJumpToFrame(
+                                  findJumpFrameForSlot(blueprint, slot.slotId)
+                                )
+                              }
+                              title="Loncat playhead ke teks ini"
+                              className="inline-flex h-5 items-center gap-1 border border-[#232732] bg-[#12141A] px-1.5 font-mono text-[9px] uppercase text-[#7C8394] hover:border-[#E6FF2A] hover:text-[#E6FF2A]"
+                            >
+                              <Crosshair className="h-2.5 w-2.5" />
+                              Jump
+                            </button>
+                            {isCustom && (
+                              <button
+                                type="button"
+                                onClick={() => updateText(slot.slotId, undefined)}
+                                title="Reset teks"
+                                className="flex h-5 w-5 items-center justify-center text-[#7C8394] hover:text-white"
+                              >
+                                <RotateCcw className="h-3 w-3" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        {multiline ? (
+                          <textarea
+                            rows={4}
+                            value={value}
+                            onChange={(e) => updateText(slot.slotId, e.target.value)}
+                            className="studio-scroll w-full border border-[#232732] bg-[#12141A] px-2 py-1.5 font-mono text-[11px] leading-relaxed text-[#ECEEF2] focus:border-[#E6FF2A]/70 focus:outline-none"
+                          />
+                        ) : (
+                          <input
+                            type="text"
+                            value={value}
+                            onChange={(e) => updateText(slot.slotId, e.target.value)}
+                            className="w-full border border-[#232732] bg-[#12141A] px-2 py-1.5 text-xs text-[#ECEEF2] focus:border-[#E6FF2A]/70 focus:outline-none"
+                          />
+                        )}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            )}
+
+            {/* TAB: ASET / DEVICE (Thumbnail Cards, Zero Raw Path Input) */}
+            {tab === "assets" && (
+              <div className="space-y-2.5">
+                {assets.length === 0 ? (
+                  <p className="border border-dashed border-[#232732] p-4 text-center text-[11px] text-[#7C8394]">
+                    Tidak ada slot aset / device pada template ini.
+                  </p>
+                ) : (
+                  assets.map((slot) => {
+                    const src =
+                      customProps.assets?.[slot.slotId] ?? slot.defaultUrl;
+                    const isCustom =
+                      customProps.assets?.[slot.slotId] !== undefined;
+                    const role = mapSlotRole(slot.role);
+                    const key = `asset:${slot.slotId}`;
+                    const isUploading = uploadingKey === key;
+                    const friendlyName = getFriendlySlotLabel(
+                      slot.label,
+                      slot.slotId
+                    );
+
+                    return (
+                      <div
+                        key={slot.slotId}
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          setDragTargetKey(key);
+                        }}
+                        onDragLeave={() => setDragTargetKey(null)}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          const f = e.dataTransfer.files?.[0];
+                          if (f && f.type.startsWith("image/")) {
+                            void uploadAndBind(f, role, key, (url) =>
+                              updateAsset(slot.slotId, url)
+                            );
+                          } else {
+                            setDragTargetKey(null);
+                          }
+                        }}
+                        className={cn(
+                          "border bg-[#0B0C0F] p-2.5 transition-colors",
+                          dragTargetKey === key
+                            ? "border-[#E6FF2A]"
+                            : "border-[#232732]"
+                        )}
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden border border-[#232732] bg-[#12141A] p-1">
+                            {src ? (
+                              <img
+                                src={src}
+                                alt={friendlyName}
+                                className="h-full w-full object-contain"
+                              />
+                            ) : (
+                              <Layers className="h-4 w-4 text-[#7C8394]" />
+                            )}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-xs font-semibold text-[#ECEEF2]">
+                              {friendlyName}
+                            </p>
+                            <p className="font-mono text-[9px] uppercase tracking-wider text-[#7C8394]">
+                              {role}
+                            </p>
+                          </div>
+                          {isCustom && (
+                            <button
+                              type="button"
+                              onClick={() => updateAsset(slot.slotId, undefined)}
+                              className="text-[#7C8394] hover:text-white"
+                              title="Reset aset"
+                            >
+                              <RotateCcw className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </div>
+
+                        <label className="mt-2.5 flex h-7 w-full cursor-pointer items-center justify-center gap-1.5 border border-[#232732] bg-[#12141A] font-mono text-[10px] font-semibold uppercase text-[#ECEEF2] transition-colors hover:border-[#E6FF2A]/70 hover:text-[#E6FF2A]">
+                          {isUploading ? (
+                            <Loader2 className="h-3 w-3 animate-spin" />
+                          ) : (
+                            <Upload className="h-3 w-3" />
+                          )}
+                          <span>{isUploading ? "Mengunggah..." : "Ganti Aset"}</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            disabled={isUploading}
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              if (f) {
+                                void uploadAndBind(f, role, key, (url) =>
+                                  updateAsset(slot.slotId, url)
+                                );
+                              }
+                              e.target.value = "";
+                            }}
+                          />
+                        </label>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            )}
+
+            {/* TAB: AUDIO */}
+            {tab === "audio" && (
+              <div className="space-y-3 border border-[#232732] bg-[#0B0C0F] p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-[#7C8394]">
+                      TRACK A1
+                    </p>
+                    <p className="truncate text-xs font-semibold text-[#ECEEF2]">
+                      {currentAudioDisabled
+                        ? "Audio Dimatikan"
+                        : getFriendlyFileName(currentAudioUrl)}
+                    </p>
+                  </div>
+                  {customProps.audio !== undefined && (
+                    <button
+                      type="button"
+                      onClick={() => onChange({ ...customProps, audio: undefined })}
+                      title="Reset audio bawaan"
+                      className="text-[#7C8394] hover:text-white"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                <label className="flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 border border-[#232732] bg-[#12141A] font-mono text-[10px] font-semibold uppercase text-[#ECEEF2] transition-colors hover:border-[#E6FF2A]/70 hover:text-[#E6FF2A]">
+                  {uploadingKey === "audio:main" ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Upload className="h-3.5 w-3.5" />
+                  )}
+                  <span>
+                    {uploadingKey === "audio:main"
+                      ? "Mengunggah..."
+                      : "Ganti File Audio"}
+                  </span>
+                  <input
+                    type="file"
+                    accept="audio/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) {
+                        void uploadAndBind(f, "AUDIO_TRACK", "audio:main", (url) =>
+                          onChange({
+                            ...customProps,
+                            audio: {
+                              url,
+                              startFromSec: currentAudioStart,
+                              volume: currentAudioVolume,
+                            },
+                          })
+                        );
+                      }
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+
+                <div className="space-y-2 border-t border-[#232732] pt-2.5">
+                  <label className="flex items-center justify-between text-[11px] text-[#7C8394]">
+                    <span>Offset Mulai (detik)</span>
+                    <input
+                      type="number"
+                      min={0}
+                      step={0.5}
+                      disabled={currentAudioDisabled}
+                      value={currentAudioStart}
+                      onChange={(e) =>
+                        onChange({
+                          ...customProps,
+                          audio: {
+                            url: currentAudioUrl || undefined,
+                            startFromSec: Math.max(0, Number(e.target.value) || 0),
+                            volume: currentAudioVolume,
+                          },
+                        })
+                      }
+                      className="font-mono-tabular w-16 border border-[#232732] bg-[#12141A] px-2 py-1 text-right text-xs text-white"
+                    />
+                  </label>
+
+                  <label className="block space-y-1">
+                    <span className="flex items-center justify-between text-[11px] text-[#7C8394]">
+                      <span>Volume</span>
+                      <span className="font-mono-tabular text-[#ECEEF2]">
+                        {Math.round(currentAudioVolume * 100)}%
+                      </span>
+                    </span>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      disabled={currentAudioDisabled}
+                      value={currentAudioVolume}
+                      onChange={(e) =>
+                        onChange({
+                          ...customProps,
+                          audio: {
+                            url: currentAudioUrl || undefined,
+                            startFromSec: currentAudioStart,
+                            volume: Number(e.target.value),
+                          },
+                        })
+                      }
+                      className="w-full accent-[#E6FF2A]"
+                    />
+                  </label>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    onChange({
+                      ...customProps,
+                      audio: currentAudioDisabled
+                        ? {
+                            url: audio?.defaultUrl,
+                            startFromSec: audio?.startFromSec ?? 0,
+                            volume: audio?.volume ?? 1,
+                          }
+                        : null,
+                    })
+                  }
+                  className="flex h-8 w-full items-center justify-center gap-1.5 border border-[#232732] bg-[#12141A] font-mono text-[10px] uppercase text-[#7C8394] hover:text-white"
+                >
+                  {currentAudioDisabled ? (
+                    <>
+                      <Volume2 className="h-3.5 w-3.5 text-emerald-400" />
+                      Aktifkan Audio
+                    </>
+                  ) : (
+                    <>
+                      <VolumeX className="h-3.5 w-3.5" />
+                      Bisukan Track A1
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
+
+            {/* TAB: TEMA & WARNA */}
+            {tab === "theme" && (
+              <div className="space-y-3 border border-[#232732] bg-[#0B0C0F] p-3">
+                <div className="grid grid-cols-2 gap-2">
+                  {(
+                    [
+                      ["accentColor", "Accent"],
+                      ["secondaryAccent", "Secondary"],
+                      ["darkBackground", "Dark BG"],
+                      ["lightBackground", "Light BG"],
+                    ] as const
+                  ).map(([field, label]) => (
+                    <label key={field} className="space-y-1">
+                      <span className="font-mono text-[9px] uppercase text-[#7C8394]">
+                        {label}
+                      </span>
+                      <div className="flex items-center gap-1.5 border border-[#232732] bg-[#12141A] px-2 py-1">
+                        <input
+                          type="color"
+                          value={mergedTheme[field]}
+                          onChange={(e) =>
+                            updateThemeField(field, e.target.value)
+                          }
+                          className="h-4 w-4 cursor-pointer border-0 bg-transparent p-0"
+                        />
+                        <span className="font-mono text-[10px] text-[#ECEEF2]">
+                          {mergedTheme[field]}
+                        </span>
+                      </div>
+                    </label>
+                  ))}
+                </div>
+
+                <div className="space-y-2 border-t border-[#232732] pt-2.5">
+                  <label className="block space-y-1">
+                    <span className="font-mono text-[9px] uppercase text-[#7C8394]">
+                      Heading Font
+                    </span>
+                    <select
+                      value={mergedTheme.fontHeading}
+                      onChange={(e) =>
+                        updateThemeField(
+                          "fontHeading",
+                          e.target.value as CuratedFont
+                        )
+                      }
+                      className="w-full border border-[#232732] bg-[#12141A] px-2 py-1.5 text-xs text-[#ECEEF2] focus:border-[#E6FF2A]/70 focus:outline-none"
+                    >
+                      {CURATED_FONTS.map((f) => (
+                        <option key={f} value={f}>
+                          {f}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="block space-y-1">
+                    <span className="font-mono text-[9px] uppercase text-[#7C8394]">
+                      Body / Lyrics Font
+                    </span>
+                    <select
+                      value={mergedTheme.fontBody}
+                      onChange={(e) =>
+                        updateThemeField(
+                          "fontBody",
+                          e.target.value as CuratedFont
+                        )
+                      }
+                      className="w-full border border-[#232732] bg-[#12141A] px-2 py-1.5 text-xs text-[#ECEEF2] focus:border-[#E6FF2A]/70 focus:outline-none"
+                    >
+                      {CURATED_FONTS.map((f) => (
+                        <option key={f} value={f}>
+                          {f}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </aside>
+  );
+}

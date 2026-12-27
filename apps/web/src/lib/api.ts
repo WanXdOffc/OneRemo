@@ -83,6 +83,7 @@ export interface TemplateSummary {
   source_type: TemplateSourceType;
   is_public_store: boolean;
   price_idr: number;
+  purchase_count: number;
   preview_video_url: string | null;
   thumbnail_url: string | null;
   created_at: string;
@@ -242,6 +243,33 @@ export interface AIJobResponse {
   completed_at: string | null;
 }
 
+export interface LeaderboardTemplateEntry {
+  rank: number;
+  id: string;
+  slug: string;
+  title: string;
+  category: TemplateCategory;
+  price_idr: number;
+  purchase_count: number;
+  thumbnail_url: string | null;
+  fps: number;
+  aspect_ratio: string;
+}
+
+export interface LeaderboardCreatorEntry {
+  rank: number;
+  handle: string;
+  initials: string;
+  plan: PlanType;
+  renders_count: number;
+  templates_owned: number;
+}
+
+export interface LeaderboardResponse {
+  top_templates: LeaderboardTemplateEntry[];
+  top_creators: LeaderboardCreatorEntry[];
+}
+
 export class ApiError extends Error {
   status: number;
   detail: string;
@@ -347,10 +375,17 @@ export const api = {
   },
 
   store: {
-    list(params?: { category?: TemplateCategory; q?: string }) {
+    list(params?: {
+      category?: TemplateCategory;
+      q?: string;
+      sort?: "popular" | "newest" | "price_asc" | "price_desc";
+      limit?: number;
+    }) {
       const qs = new URLSearchParams();
       if (params?.category) qs.set("category", params.category);
       if (params?.q?.trim()) qs.set("q", params.q.trim());
+      if (params?.sort) qs.set("sort", params.sort);
+      if (params?.limit) qs.set("limit", String(params.limit));
       const query = qs.toString();
       return request<TemplateSummary[]>(
         `/api/store/templates${query ? `?${query}` : ""}`,
@@ -362,6 +397,12 @@ export const api = {
         `/api/store/templates/${encodeURIComponent(slug)}`,
         { token: null }
       );
+    },
+  },
+
+  leaderboard: {
+    get() {
+      return request<LeaderboardResponse>("/api/leaderboard", { token: null });
     },
   },
 

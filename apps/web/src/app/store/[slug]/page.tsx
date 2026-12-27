@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
   ArrowLeft,
+  ArrowUpRight,
   CheckCircle2,
   Film,
   Image as ImageIcon,
@@ -12,7 +13,6 @@ import {
   Music,
   Play,
   ShoppingBag,
-  Sparkles,
   Type,
 } from "lucide-react";
 import { api, type TemplateDetail } from "@/lib/api";
@@ -21,6 +21,7 @@ import {
   formatIdr,
   getDisplayCategoryLabel,
 } from "@/lib/format";
+import { useAuthModal } from "@/components/auth/auth-modal-context";
 import {
   CheckoutModal,
   type CheckoutTarget,
@@ -39,6 +40,7 @@ export default function StoreDetailPage() {
   const slug = params?.slug;
   const router = useRouter();
   const { isAuthenticated, user } = useAuth();
+  const { openAuthModal } = useAuthModal();
 
   const [detail, setDetail] = useState<TemplateDetail | null>(null);
   const [isOwned, setIsOwned] = useState(false);
@@ -101,7 +103,7 @@ export default function StoreDetailPage() {
   const handleOpenInStudio = async () => {
     if (!detail) return;
     if (!isAuthenticated) {
-      router.push(`/login?next=${encodeURIComponent(`/store/${detail.slug}`)}`);
+      openAuthModal({ tab: "login", nextPath: `/store/${detail.slug}` });
       return;
     }
 
@@ -125,7 +127,7 @@ export default function StoreDetailPage() {
   const handleBuyNow = () => {
     if (!detail) return;
     if (!isAuthenticated) {
-      router.push(`/login?next=${encodeURIComponent(`/store/${detail.slug}`)}`);
+      openAuthModal({ tab: "login", nextPath: `/store/${detail.slug}` });
       return;
     }
     setCheckoutTarget({
@@ -270,7 +272,7 @@ export default function StoreDetailPage() {
                   </div>
 
                   {actionError && (
-                    <p className="mt-3 rounded-md bg-red-50 px-3 py-2 text-xs text-red-700">
+                    <p className="mt-3 border border-red-500/35 bg-red-500/10 px-3 py-2 text-xs text-red-200">
                       {actionError}
                     </p>
                   )}
@@ -284,7 +286,7 @@ export default function StoreDetailPage() {
                         onClick={handleOpenInStudio}
                         disabled={creatingProject}
                       >
-                        <Sparkles className="h-4 w-4" />
+                        <ArrowUpRight className="h-4 w-4" />
                         {creatingProject
                           ? "Menyiapkan Web Studio..."
                           : "Buka & Edit di Studio"}

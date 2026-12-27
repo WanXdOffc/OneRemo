@@ -3,9 +3,17 @@ import {
   JetBrains_Mono,
   Plus_Jakarta_Sans,
   Space_Grotesk,
+  Syne,
 } from "next/font/google";
+import { AuthModalProvider } from "@/components/auth/auth-modal-context";
 import { AuthProvider } from "@/components/providers/auth-provider";
 import "./globals.css";
+
+const syne = Syne({
+  subsets: ["latin"],
+  weight: ["600", "700", "800"],
+  variable: "--font-syne",
+});
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
@@ -15,7 +23,7 @@ const spaceGrotesk = Space_Grotesk({
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
+  weight: ["400", "500", "600", "700"],
   variable: "--font-sans",
 });
 
@@ -26,9 +34,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "OneRemo — Marketplace & AI Studio Motion Graphics 60fps",
+  title: "ONEREMO — 60FPS Motion Graphics Engine & Template Studio",
   description:
-    "Platform web untuk membeli, mengedit real-time di browser, dan menghasilkan template motion graphics 9:16 60fps berbasis Remotion.",
+    "Dark Brutalist-Editorial Motion Studio berbasis Remotion 60fps. Beli template satuan, edit real-time di browser, atau generate blueprint via AI Studio.",
 };
 
 export default function RootLayout({
@@ -39,10 +47,12 @@ export default function RootLayout({
   return (
     <html
       lang="id"
-      className={`${spaceGrotesk.variable} ${plusJakartaSans.variable} ${jetbrainsMono.variable}`}
+      className={`dark ${syne.variable} ${spaceGrotesk.variable} ${plusJakartaSans.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="min-h-screen antialiased">
-        <AuthProvider>{children}</AuthProvider>
+      <body className="min-h-screen bg-[#07080A] text-[#F4F5F7] antialiased">
+        <AuthProvider>
+          <AuthModalProvider>{children}</AuthModalProvider>
+        </AuthProvider>
       </body>
     </html>
   );

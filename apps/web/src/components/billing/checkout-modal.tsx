@@ -6,12 +6,13 @@ import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   ArrowRight,
+  ArrowUpRight,
   CheckCircle2,
-  Crown,
+  Layers,
   Loader2,
   QrCode,
   ShieldCheck,
-  Sparkles,
+  Terminal,
   X,
   Zap,
 } from "lucide-react";
@@ -204,11 +205,11 @@ export function CheckoutModal({
         <div className="flex items-center justify-between border-b border-border bg-background px-5 py-4">
           <div className="flex items-center gap-2">
             {target.kind === "premium" ? (
-              <Crown className="h-4 w-4 text-accent" />
+              <Terminal className="h-4 w-4 text-[#E6FF2A]" />
             ) : target.kind === "quota" ? (
-              <Zap className="h-4 w-4 text-secondary" />
+              <Zap className="h-4 w-4 text-[#E6FF2A]" />
             ) : (
-              <Sparkles className="h-4 w-4 text-accent" />
+              <Layers className="h-4 w-4 text-[#E6FF2A]" />
             )}
             <h2
               id="checkout-modal-title"
@@ -239,8 +240,8 @@ export function CheckoutModal({
             </div>
           ) : error && !checkout ? (
             <div className="space-y-4 py-4">
-              <div className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-700">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <div className="flex items-start gap-2.5 border border-red-500/35 bg-red-500/10 p-3.5 text-xs text-red-200">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
                 <span>{error}</span>
               </div>
               <Button variant="outline" className="w-full" onClick={onClose}>
@@ -294,10 +295,10 @@ export function CheckoutModal({
                     onClick={handleOpenTemplateInStudio}
                     disabled={openingStudio}
                   >
-                    <Sparkles className="h-4 w-4" />
                     {openingStudio
                       ? "Membuka Studio..."
                       : "Edit Langsung di Studio"}
+                    <ArrowUpRight className="h-4 w-4" />
                   </Button>
                 )}
 
@@ -333,8 +334,8 @@ export function CheckoutModal({
             /* Pending Checkout Screen */
             <div className="space-y-4">
               {error && (
-                <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <div className="flex items-start gap-2 border border-red-500/35 bg-red-500/10 p-3 text-xs text-red-200">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
                   <span>{error}</span>
                 </div>
               )}

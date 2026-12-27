@@ -81,6 +81,7 @@ class TemplateSummaryResponse(ORMModel):
     source_type: TemplateSourceType
     is_public_store: bool
     price_idr: int
+    purchase_count: int = 0
     preview_video_url: Optional[str] = None
     thumbnail_url: Optional[str] = None
     created_at: datetime
@@ -291,3 +292,35 @@ class AIJobResponse(ORMModel):
     error_message: Optional[str] = None
     created_at: datetime
     completed_at: Optional[datetime] = None
+
+
+# -----------------------------------------------------------------------------
+# Leaderboard Schemas
+# -----------------------------------------------------------------------------
+
+
+class LeaderboardTemplateEntry(BaseModel):
+    rank: int
+    id: UUID
+    slug: str
+    title: str
+    category: TemplateCategory
+    price_idr: int
+    purchase_count: int
+    thumbnail_url: Optional[str] = None
+    fps: int = 60
+    aspect_ratio: str = "9:16"
+
+
+class LeaderboardCreatorEntry(BaseModel):
+    rank: int
+    handle: str
+    initials: str
+    plan: PlanType
+    renders_count: int
+    templates_owned: int
+
+
+class LeaderboardResponse(BaseModel):
+    top_templates: list[LeaderboardTemplateEntry]
+    top_creators: list[LeaderboardCreatorEntry]

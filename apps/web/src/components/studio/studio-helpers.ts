@@ -1,0 +1,175 @@
+import type {
+  AssetSlot,
+  MediaSlot,
+  MotionTemplateBlueprint,
+  Scene,
+  TextSlot,
+} from "@oneremo/remotion/schema";
+
+export interface ModuleDisplayMeta {
+  label: string;
+  shortLabel: string;
+  trackColor: string;
+  hasTextOverlay: boolean;
+}
+
+const MODULE_META: Record<Scene["module"], ModuleDisplayMeta> = {
+  DEVICE_CAMERA_INTRO: {
+    label: "Device Camera Intro",
+    shortLabel: "Camera Intro",
+    trackColor: "#3B82F6",
+    hasTextOverlay: false,
+  },
+  PHONE_MOCKUP_STAGE: {
+    label: "Phone Mockup Stage",
+    shortLabel: "Phone Stage",
+    trackColor: "#6366F1",
+    hasTextOverlay: true,
+  },
+  SYNCED_LYRICS_VIEW: {
+    label: "Synced Lyrics View",
+    shortLabel: "Synced Lyrics",
+    trackColor: "#A855F7",
+    hasTextOverlay: true,
+  },
+  VINYL_TURNTABLE: {
+    label: "Vinyl Turntable",
+    shortLabel: "Vinyl",
+    trackColor: "#EC4899",
+    hasTextOverlay: true,
+  },
+  RIBBON_PATH_TYPOGRAPHY: {
+    label: "Ribbon Typography",
+    shortLabel: "Ribbon Type",
+    trackColor: "#14B8A6",
+    hasTextOverlay: true,
+  },
+  MUSIC_PLAYER_OUTRO: {
+    label: "Music Player Outro",
+    shortLabel: "Player Outro",
+    trackColor: "#F59E0B",
+    hasTextOverlay: true,
+  },
+  PHOTO_VELOCITY_CUT: {
+    label: "Photo Velocity JJ",
+    shortLabel: "Velocity JJ",
+    trackColor: "#E6FF2A",
+    hasTextOverlay: true,
+  },
+  KINETIC_TYPO_SOLO: {
+    label: "Kinetic Typography 3D",
+    shortLabel: "Kinetic 3D",
+    trackColor: "#06B6D4",
+    hasTextOverlay: true,
+  },
+  CODE_EDITOR_WINDOW: {
+    label: "VS Code 3D Macro",
+    shortLabel: "VS Code 3D",
+    trackColor: "#22C55E",
+    hasTextOverlay: true,
+  },
+};
+
+export function getModuleDisplayMeta(module: Scene["module"]): ModuleDisplayMeta {
+  return MODULE_META[module];
+}
+
+export function getFriendlySlotLabel(label: string, slotId: string): string {
+  const trimmed = (label || "").trim();
+  if (trimmed && !trimmed.includes("/") && !trimmed.includes("_")) {
+    return trimmed;
+  }
+  return (trimmed || slotId)
+    .replace(/[_-]+/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+export function getFriendlyFileName(rawUrl?: string | null): string {
+  if (!rawUrl) return "Audio Bawaan";
+  const cleaned = rawUrl.split("?")[0].trim();
+  const segments = cleaned.split("/").filter(Boolean);
+  const last = segments[segments.length - 1];
+  if (!last) return "Audio Bawaan";
+  return decodeURIComponent(last);
+}
+
+export interface SceneSlotBinding {
+  photos: MediaSlot[];
+  texts: TextSlot[];
+  assets: AssetSlot[];
+}
+
+function collectPropSlotValues(
+  propsObj: Record<string, unknown>
+): { photoIds: Set<string>; textIds: Set<string>; assetIds: Set<string> } {
+  const photoIds = new Set<string>();
+  const textIds = new Set<string>();
+  const assetIds = new Set<string>();
+
+  for (const [key, val] of Object.entries(propsObj)) {
+    const lower = key.toLowerCase();
+    if (typeof val === "string" && val.trim()) {
+      if (lower.includes("asset")) {
+        assetIds.add(val);
+      } else if (lower.includes("photo") || lower.includes("cover")) {
+        photoIds.add(val);
+      } else if (lower.endsWith("slot")) {
+        textIds.add(val);
+      }
+    } else if (Array.isArray(val) && lower.includes("photoslot")) {
+      for (const item of val) {
+        if (typeof item === "string" && item.trim()) {
+          photoIds.add(item);
+        }
+      }
+    }
+  }
+
+  return { photoIds, textIds, assetIds };
+}
+
+export function getSlotsForScene(
+  blueprint: MotionTemplateBlueprint,
+  scene: Scene
+): SceneSlotBinding {
+  const { photoIds, textIds, assetIds } = collectPropSlotValues(
+    scene.props as unknown as Record<string, unknown>
+  );
+
+  return {
+    photos: blueprint.editableSlots.photos.filter((p) => photoIds.has(p.slotId)),
+    texts: blueprint.editableSlots.texts.filter((t) => textIds.has(t.slotId)),
+    assets: blueprint.editableSlots.assets.filter((a) => assetIds.has(a.slotId)),
+  };
+}
+
+export function findJumpFrameForSlot(
+  blueprint: MotionTemplateBlueprint,
+  slotId: string
+): number {
+  for (const scene of blueprint.scenes) {
+    const props = scene.props as unknown as Record<string, unknown>;
+    const { photoIds, textIds, assetIds } = collectPropSlotValues(props);
+    if (photoIds.has(slotId) || textIds.has(slotId) || assetIds.has(slotId)) {
+      return scene.startFrame + Math.min(12, Math.floor(scene.durationInFrames / 4));
+    }
+  }
+  return 0;
+}
+
+export function generateWaveformBars(seed: string, count: number): number[] {
+  let hash = 2166136261;
+  for (let i = 0; i < seed.length; i++) {
+    hash ^= seed.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const bars: number[] = [];
+  for (let i = 0; i < count; i++) {
+    const x = Math.sin(i * 0.42 + (hash % 17)) * 0.5 + 0.5;
+    const y = Math.cos(i * 1.13 + (hash % 31)) * 0.5 + 0.5;
+    const z = Math.sin(i * 0.11) * 0.35 + 0.65;
+    const h = Math.max(0.16, Math.min(0.96, (x * 0.55 + y * 0.45) * z));
+    bars.push(h);
+  }
+  return bars;
+}

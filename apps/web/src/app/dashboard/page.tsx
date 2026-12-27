@@ -5,15 +5,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
+  ArrowUpRight,
   Clock,
-  Crown,
   Download,
   Film,
   FolderKanban,
   Layers,
   Plus,
   ShieldCheck,
-  Sparkles,
+  Terminal,
 } from "lucide-react";
 import {
   api,
@@ -117,10 +117,7 @@ function DashboardContent() {
           <div>
             <div className="mb-2 flex items-center gap-2">
               {user?.plan === "PREMIUM" ? (
-                <Badge variant="default" className="gap-1">
-                  <Crown className="h-3 w-3" />
-                  PREMIUM MEMBER
-                </Badge>
+                <Badge variant="default">PREMIUM MEMBER</Badge>
               ) : (
                 <Badge variant="muted">FREE ACCOUNT</Badge>
               )}
@@ -166,7 +163,7 @@ function DashboardContent() {
 
             <Button asChild size="default">
               <Link href="/create">
-                <Sparkles className="h-4 w-4" />
+                <Terminal className="h-4 w-4" />
                 AI Studio
               </Link>
             </Button>
@@ -183,7 +180,7 @@ function DashboardContent() {
         </div>
 
         {error && (
-          <div className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-700">
+          <div className="mt-6 border border-red-500/35 bg-red-500/10 p-4 text-xs text-red-200">
             {error}
           </div>
         )}
@@ -268,7 +265,7 @@ function DashboardContent() {
                           />
                         ) : (
                           <div className="flex h-full w-full flex-col items-center justify-center p-4 text-center">
-                            <Sparkles className="h-5 w-5 text-accent" />
+                            <Film className="h-5 w-5 text-[#E6FF2A]" />
                             <p className="mt-2 font-display text-sm font-bold text-[#F4F5F7]">
                               {tpl.title.split("—")[0].trim()}
                             </p>
@@ -312,8 +309,8 @@ function DashboardContent() {
                           onClick={() => handleStartProject(tpl)}
                           disabled={creatingTemplateId !== null}
                         >
-                          <Sparkles className="h-3.5 w-3.5" />
                           {isCreating ? "Membuka..." : "Edit di Studio"}
+                          <ArrowUpRight className="h-3.5 w-3.5" />
                         </Button>
                         <Button asChild size="sm" variant="outline">
                           <Link href={`/store/${tpl.slug}`}>Detail</Link>

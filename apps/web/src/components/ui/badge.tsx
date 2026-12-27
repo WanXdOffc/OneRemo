@@ -3,19 +3,23 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const badgeVariants = cva(
-  "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tracking-wide transition-colors",
+  "inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] transition-colors",
   {
     variants: {
       variant: {
-        default: "border-transparent bg-accent text-accent-foreground",
-        secondary: "border-transparent bg-secondary/10 text-secondary",
-        outline: "border-border bg-surface text-foreground",
-        muted: "border-border bg-muted text-muted-foreground",
-        dark: "border-transparent bg-[#141413] text-[#F8F7F4]",
+        default: "border-[#E6FF2A] bg-[#E6FF2A] text-[#07080A]",
+        secondary:
+          "border-emerald-500/35 bg-emerald-500/10 text-emerald-300",
+        outline:
+          "border-white/[0.12] bg-[#0F1115] text-[#D7DAE2]",
+        muted:
+          "border-white/[0.08] bg-[#14171E] text-[#8A909E]",
+        dark:
+          "border-white/[0.1] bg-[#07080A] text-[#F4F5F7]",
         studio:
-          "border-[#262932] bg-[#1E2129] text-[#F4F5F7]",
+          "border-white/[0.1] bg-[#14171E] text-[#D7DAE2]",
         studioAccent:
-          "border-[#FF4D2D]/30 bg-[#FF4D2D]/15 text-[#FF7A63]",
+          "border-[#E6FF2A]/35 bg-[#E6FF2A]/10 text-[#E6FF2A]",
       },
     },
     defaultVariants: {

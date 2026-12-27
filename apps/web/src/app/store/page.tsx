@@ -1,14 +1,14 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
-import { Search, SlidersHorizontal, Sparkles } from "lucide-react";
+import { Search, SlidersHorizontal } from "lucide-react";
 import {
   api,
   type StoreFilterCategory,
   type TemplateSummary,
 } from "@/lib/api";
 import { matchesStoreFilter } from "@/lib/format";
+import { useAuthModal } from "@/components/auth/auth-modal-context";
 import {
   CheckoutModal,
   type CheckoutTarget,
@@ -17,7 +17,6 @@ import { PublicFooter } from "@/components/layout/public-footer";
 import { PublicNavbar } from "@/components/layout/public-navbar";
 import { TemplateCard } from "@/components/layout/template-card";
 import { useAuth } from "@/components/providers/auth-provider";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -31,8 +30,8 @@ const CATEGORIES: { value: StoreFilterCategory; label: string }[] = [
 ];
 
 export default function StorePage() {
-  const router = useRouter();
   const { isAuthenticated, user } = useAuth();
+  const { openAuthModal } = useAuthModal();
 
   const [templates, setTemplates] = useState<TemplateSummary[]>([]);
   const [ownedIds, setOwnedIds] = useState<Set<string>>(new Set());
@@ -106,7 +105,7 @@ export default function StorePage() {
 
   const handleBuyTemplate = (tpl: TemplateSummary) => {
     if (!isAuthenticated) {
-      router.push(`/login?next=${encodeURIComponent("/store")}`);
+      openAuthModal({ tab: "login", nextPath: "/store" });
       return;
     }
     setCheckoutTarget({
@@ -126,12 +125,11 @@ export default function StorePage() {
         {/* Header */}
         <div className="flex flex-col justify-between gap-6 border-b border-border pb-8 md:flex-row md:items-end">
           <div>
-            <Badge variant="default" className="mb-3 gap-1">
-              <Sparkles className="h-3 w-3" />
-              TEMPLATE STORE
-            </Badge>
-            <h1 className="font-display text-3xl font-bold text-foreground sm:text-4xl">
-              Katalog Motion Graphics 60fps
+            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#E6FF2A]">
+              KATALOG // 60FPS MOTION ENGINE
+            </p>
+            <h1 className="font-brutal mt-2 text-3xl font-extrabold uppercase tracking-[-0.04em] text-foreground sm:text-5xl">
+              Katalog Template.
             </h1>
             <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
               Beli template satuan sekali bayar untuk akses permanen + bonus 5x
@@ -170,10 +168,10 @@ export default function StorePage() {
                   type="button"
                   onClick={() => setCategory(cat.value)}
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all",
+                    "inline-flex items-center gap-1.5 border px-3.5 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.1em] transition-all",
                     active
-                      ? "border-[#141413] bg-[#141413] text-[#F8F7F4]"
-                      : "border-border bg-surface text-muted-foreground hover:border-[#CFCBC2] hover:text-foreground"
+                      ? "border-[#E6FF2A] bg-[#E6FF2A] text-[#07080A]"
+                      : "border-white/[0.1] bg-[#0F1115] text-[#8A909E] hover:border-white/25 hover:text-white"
                   )}
                 >
                   <span>{cat.label}</span>
@@ -200,7 +198,7 @@ export default function StorePage() {
 
         {/* Grid */}
         {error && (
-          <div className="mt-8 rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
+          <div className="mt-8 border border-red-500/35 bg-red-500/10 p-5 text-sm text-red-200">
             <p className="font-semibold">Tidak dapat terhubung ke Store API</p>
             <p className="mt-1 text-xs opacity-90">{error}</p>
           </div>

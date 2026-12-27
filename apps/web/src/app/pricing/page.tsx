@@ -2,17 +2,16 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   Check,
-  Crown,
   Layers,
   Minus,
   ShieldCheck,
-  Sparkles,
+  Terminal,
   Zap,
 } from "lucide-react";
+import { useAuthModal } from "@/components/auth/auth-modal-context";
 import {
   CheckoutModal,
   type CheckoutTarget,
@@ -72,15 +71,15 @@ const COMPARISON_ROWS: {
 ];
 
 export default function PricingPage() {
-  const router = useRouter();
   const { isAuthenticated, user } = useAuth();
+  const { openAuthModal } = useAuthModal();
   const [checkoutTarget, setCheckoutTarget] = useState<CheckoutTarget | null>(
     null
   );
 
   const openOrRedirectLogin = (target: CheckoutTarget) => {
     if (!isAuthenticated) {
-      router.push(`/login?next=${encodeURIComponent("/pricing")}`);
+      openAuthModal({ tab: "login", nextPath: "/pricing" });
       return;
     }
     setCheckoutTarget(target);
@@ -167,11 +166,8 @@ export default function PricingPage() {
             <div>
               <CardHeader>
                 <div className="flex items-center justify-between">
-                  <Badge variant="default" className="gap-1">
-                    <Crown className="h-3 w-3" />
-                    REKOMENDASI KREATOR &amp; TIM
-                  </Badge>
-                  <Sparkles className="h-5 w-5 text-accent" />
+                  <Badge variant="default">REKOMENDASI KREATOR &amp; TIM</Badge>
+                  <Terminal className="h-5 w-5 text-[#E6FF2A]" />
                 </div>
                 <CardTitle className="pt-4 text-2xl">
                   Paket Premium Bulanan
@@ -220,7 +216,6 @@ export default function PricingPage() {
                   openOrRedirectLogin({ kind: "premium", priceIdr: 149_000 })
                 }
               >
-                <Crown className="h-4 w-4" />
                 {user?.plan === "PREMIUM"
                   ? "Perpanjang Premium (+30 Hari)"
                   : "Upgrade ke Premium Sekarang"}

@@ -24,15 +24,9 @@ export function AuthGuard({
 
   if (isLoading || !isAuthenticated) {
     return (
-      <div
-        className={
-          dark
-            ? "flex min-h-screen flex-col items-center justify-center bg-[#0D0E11] text-[#9499A6]"
-            : "flex min-h-screen flex-col items-center justify-center bg-background text-muted-foreground"
-        }
-      >
-        <div className="h-7 w-7 animate-spin rounded-full border-2 border-current/25 border-t-[#FF4D2D]" />
-        <p className="mt-3 text-xs font-medium">
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#07080A] text-[#8A909E]">
+        <div className="h-7 w-7 animate-spin rounded-full border-2 border-white/15 border-t-[#E6FF2A]" />
+        <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.1em]">
           {isLoading ? "Memeriksa sesi login..." : "Mengarahkan ke halaman login..."}
         </p>
       </div>

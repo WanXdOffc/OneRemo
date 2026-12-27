@@ -3,15 +3,14 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
+  ArrowUpRight,
   CheckCircle2,
   Clock,
   CreditCard,
-  Crown,
   Film,
   QrCode,
   ShieldCheck,
-  Sparkles,
-  Wand2,
+  Terminal,
   Zap,
 } from "lucide-react";
 import {
@@ -104,7 +103,7 @@ function BillingContent() {
         </div>
 
         {error && (
-          <div className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-700">
+          <div className="mt-6 border border-red-500/35 bg-red-500/10 p-4 text-xs text-red-200">
             {error}
           </div>
         )}
@@ -133,10 +132,7 @@ function BillingContent() {
                       Status Paket
                     </span>
                     {isPremium ? (
-                      <Badge variant="default" className="gap-1">
-                        <Crown className="h-3 w-3" />
-                        PREMIUM
-                      </Badge>
+                      <Badge variant="default">PREMIUM</Badge>
                     ) : (
                       <Badge variant="muted">FREE</Badge>
                     )}
@@ -172,7 +168,6 @@ function BillingContent() {
                       })
                     }
                   >
-                    <Crown className="h-3.5 w-3.5" />
                     {isPremium
                       ? `Perpanjang +30 Hari (${formatIdr(summary.premium_monthly_price_idr)})`
                       : `Upgrade Premium — ${formatIdr(summary.premium_monthly_price_idr)}`}
@@ -227,7 +222,7 @@ function BillingContent() {
                     <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                       Sisa Kuota AI Studio
                     </span>
-                    <Wand2 className="h-4 w-4 text-secondary" />
+                    <Terminal className="h-4 w-4 text-[#E6FF2A]" />
                   </div>
                   <p className="font-mono-tabular pt-2 text-4xl font-bold text-foreground">
                     {user.ai_quota_left}
@@ -244,8 +239,8 @@ function BillingContent() {
                   </p>
                   <Button asChild size="sm" variant="outline" className="w-full">
                     <Link href="/dashboard">
-                      <Sparkles className="h-3.5 w-3.5" />
                       Buka Dashboard Saya
+                      <ArrowUpRight className="h-3.5 w-3.5" />
                     </Link>
                   </Button>
                 </CardContent>

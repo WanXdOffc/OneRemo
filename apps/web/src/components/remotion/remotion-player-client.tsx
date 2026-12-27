@@ -251,7 +251,7 @@ export function RemotionPlayerClient({
                       className={cn(
                         "h-full border-r border-[#0D0E11] last:border-r-0 transition-colors",
                         isCurrent
-                          ? "bg-[#FF4D2D]/45"
+                          ? "bg-[#E6FF2A]/40"
                           : i % 2 === 0
                             ? "bg-[#2C303C]"
                             : "bg-[#232630]"
@@ -262,7 +262,7 @@ export function RemotionPlayerClient({
               </div>
 
               <div
-                className="pointer-events-none absolute left-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-[#FF4D2D]"
+                className="pointer-events-none absolute left-0 top-1/2 h-1.5 -translate-y-1/2 bg-[#E6FF2A]"
                 style={{
                   width: `${(currentFrame / Math.max(1, durationInFrames - 1)) * 100}%`,
                 }}
@@ -303,7 +303,7 @@ export function RemotionPlayerClient({
                 type="button"
                 onClick={togglePlay}
                 title={isPlaying ? "Pause" : "Play"}
-                className="flex h-8 w-9 items-center justify-center rounded-md bg-[#FF4D2D] text-white transition hover:bg-[#E84324]"
+                className="flex h-8 w-9 items-center justify-center bg-[#E6FF2A] text-[#07080A] transition hover:bg-[#D4F018]"
               >
                 {isPlaying ? (
                   <Pause className="h-4 w-4 fill-current" />
@@ -359,7 +359,7 @@ export function RemotionPlayerClient({
                 className={cn(
                   "flex h-8 w-8 items-center justify-center rounded-md transition",
                   isLooping
-                    ? "bg-[#1E2129] text-[#FF4D2D]"
+                    ? "bg-[#1E2129] text-[#E6FF2A]"
                     : "text-[#9499A6] hover:bg-[#1E2129] hover:text-white"
                 )}
               >
@@ -381,7 +381,7 @@ export function RemotionPlayerClient({
                     className={cn(
                       "shrink-0 rounded-md border px-2 py-1 text-[10px] font-medium transition",
                       isCurrent
-                        ? "border-[#FF4D2D]/60 bg-[#FF4D2D]/15 text-[#FF8C77]"
+                        ? "border-[#E6FF2A]/60 bg-[#E6FF2A]/15 text-[#E6FF2A]"
                         : "border-[#262932] bg-[#0D0E11] text-[#9499A6] hover:border-[#3A3F4E] hover:text-[#F4F5F7]"
                     )}
                   >

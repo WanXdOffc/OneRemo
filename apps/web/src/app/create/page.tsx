@@ -6,9 +6,9 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
+  ArrowUpRight,
   Check,
   CheckCircle2,
-  Crown,
   FileAudio,
   Film,
   Image as ImageIcon,
@@ -17,10 +17,9 @@ import {
   Loader2,
   Plus,
   ShieldCheck,
-  Sparkles,
+  Terminal,
   Trash2,
   Upload,
-  Wand2,
 } from "lucide-react";
 import {
   api,
@@ -162,8 +161,7 @@ function FreePaywallView({ onUpgraded }: { onUpgraded: () => void }) {
       <main className="mx-auto max-w-4xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="overflow-hidden rounded-2xl border border-[#262932] bg-[#0D0E11] p-8 text-[#F4F5F7] shadow-2xl sm:p-12">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <Badge variant="default" className="gap-1.5 px-3 py-1">
-              <Crown className="h-3.5 w-3.5" />
+            <Badge variant="default" className="px-3 py-1">
               FITUR EKSKLUSIF PREMIUM
             </Badge>
             <span className="font-mono text-xs text-[#9499A6]">
@@ -177,7 +175,7 @@ function FreePaywallView({ onUpgraded }: { onUpgraded: () => void }) {
           </h1>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#9499A6] sm:text-base">
             Akun Anda saat ini berstatus <strong className="text-white">FREE</strong>.
-            Upgrade ke <strong className="text-[#FF4D2D]">Paket Premium Bulanan</strong>{" "}
+            Upgrade ke <strong className="text-[#E6FF2A]">Paket Premium Bulanan</strong>{" "}
             untuk membuka AI Studio lengkap dengan analisis beat otomatis,
             Storyboard Preview, dan Upload Aset Kustom.
           </p>
@@ -195,7 +193,7 @@ function FreePaywallView({ onUpgraded }: { onUpgraded: () => void }) {
                 desc: "Sematkan frame HP PNG, foto utama, stiker, logo, & lagu Anda langsung ke Blueprint AI.",
               },
               {
-                icon: Wand2,
+                icon: Terminal,
                 title: "30x AI + 50x Render",
                 desc: "Kuota bulanan besar dengan proteksi auto-refund penuh jika generate atau render gagal.",
               },
@@ -204,9 +202,9 @@ function FreePaywallView({ onUpgraded }: { onUpgraded: () => void }) {
               return (
                 <div
                   key={item.title}
-                  className="rounded-xl border border-[#262932] bg-[#16181D] p-4"
+                  className="border border-white/[0.08] bg-[#0F1115] p-4"
                 >
-                  <Icon className="h-5 w-5 text-[#FF4D2D]" />
+                  <Icon className="h-5 w-5 text-[#E6FF2A]" />
                   <h2 className="font-display mt-3 text-sm font-bold text-white">
                     {item.title}
                   </h2>
@@ -226,7 +224,6 @@ function FreePaywallView({ onUpgraded }: { onUpgraded: () => void }) {
                 setCheckoutTarget({ kind: "premium", priceIdr: 149_000 })
               }
             >
-              <Crown className="h-4 w-4" />
               Upgrade Premium — Rp 149.000/bln
               <ArrowRight className="h-4 w-4" />
             </Button>
@@ -493,12 +490,11 @@ function CreateStudioContent() {
           </Button>
           <div className="h-5 w-px bg-[#262932]" />
           <div className="flex items-center gap-2">
-            <Wand2 className="h-4 w-4 text-[#FF4D2D]" />
+            <Terminal className="h-4 w-4 text-[#E6FF2A]" />
             <span className="font-display text-sm font-bold sm:text-base">
               AI Template Studio
             </span>
-            <Badge variant="default" className="gap-1 px-2 py-0 text-[10px]">
-              <Crown className="h-2.5 w-2.5" />
+            <Badge variant="default" className="px-2 py-0 text-[10px]">
               PREMIUM
             </Badge>
           </div>
@@ -536,7 +532,7 @@ function CreateStudioContent() {
               {(
                 [
                   { id: "TIKTOK_URL", label: "Link TikTok", icon: Link2 },
-                  { id: "PROMPT", label: "Prompt Teks", icon: Sparkles },
+                  { id: "PROMPT", label: "Prompt Teks", icon: Terminal },
                   { id: "HYBRID", label: "Hybrid", icon: Layers },
                 ] as const
               ).map((m) => {
@@ -548,10 +544,10 @@ function CreateStudioContent() {
                     type="button"
                     onClick={() => setMode(m.id)}
                     className={cn(
-                      "flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-all",
+                      "flex items-center justify-center gap-1.5 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.06em] transition-all",
                       active
-                        ? "bg-[#FF4D2D] text-white shadow-sm"
-                        : "text-[#9499A6] hover:bg-[#1E2129] hover:text-white"
+                        ? "bg-[#E6FF2A] text-[#07080A]"
+                        : "text-[#8A909E] hover:bg-[#1E2129] hover:text-white"
                     )}
                   >
                     <Icon className="h-3.5 w-3.5" />
@@ -617,7 +613,7 @@ function CreateStudioContent() {
                       key={preset.label}
                       type="button"
                       onClick={() => setPromptText(preset.prompt)}
-                      className="rounded-md border border-[#262932] bg-[#0D0E11] px-2.5 py-1 text-[11px] text-[#9499A6] transition hover:border-[#FF4D2D]/60 hover:text-white"
+                      className="border border-white/[0.1] bg-[#07080A] px-2.5 py-1 font-mono text-[10px] text-[#8A909E] transition hover:border-[#E6FF2A]/70 hover:text-[#E6FF2A]"
                     >
                       + {preset.label}
                     </button>
@@ -652,12 +648,12 @@ function CreateStudioContent() {
                 void handleMultiFileUpload(e.dataTransfer.files);
               }}
               onClick={() => dropInputRef.current?.click()}
-              className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-[#343948] bg-[#0D0E11] px-4 py-6 text-center transition hover:border-[#FF4D2D]/70 hover:bg-[#12141A]"
+              className="flex cursor-pointer flex-col items-center justify-center border border-dashed border-white/20 bg-[#07080A] px-4 py-6 text-center transition hover:border-[#E6FF2A]/70 hover:bg-[#0B0D11]"
             >
               {uploadingFiles ? (
-                <Loader2 className="h-6 w-6 animate-spin text-[#FF4D2D]" />
+                <Loader2 className="h-6 w-6 animate-spin text-[#E6FF2A]" />
               ) : (
-                <Upload className="h-6 w-6 text-[#FF4D2D]" />
+                <Upload className="h-6 w-6 text-[#E6FF2A]" />
               )}
               <p className="mt-2 text-xs font-semibold text-white">
                 {uploadingFiles
@@ -776,7 +772,7 @@ function CreateStudioContent() {
                   </>
                 ) : (
                   <>
-                    <Layers className="h-4 w-4 text-[#FF4D2D]" />
+                    <Layers className="h-4 w-4 text-[#E6FF2A]" />
                     {storyboard ? "Regenerate Storyboard" : "Buat Draft Storyboard"}
                   </>
                 )}
@@ -797,8 +793,8 @@ function CreateStudioContent() {
                 </>
               ) : (
                 <>
-                  <Sparkles className="h-4 w-4" />
                   Generate Blueprint 60fps
+                  <ArrowUpRight className="h-4 w-4" />
                 </>
               )}
             </Button>
@@ -858,20 +854,20 @@ function CreateStudioContent() {
                     className={cn(
                       "flex items-center gap-3 rounded-xl border px-3.5 py-2.5 transition-all",
                       isCurrent
-                        ? "border-[#FF4D2D]/60 bg-[#FF4D2D]/10"
+                        ? "border-[#E6FF2A]/60 bg-[#E6FF2A]/10"
                         : isDone
                           ? "border-emerald-500/25 bg-emerald-500/5"
-                          : "border-[#262932] bg-[#0D0E11]"
+                          : "border-white/[0.08] bg-[#07080A]"
                     )}
                   >
                     <div
                       className={cn(
-                        "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold",
+                        "flex h-6 w-6 shrink-0 items-center justify-center text-[11px] font-bold",
                         isDone
                           ? "bg-emerald-500 text-black"
                           : isCurrent
-                            ? "bg-[#FF4D2D] text-white"
-                            : "bg-[#1E2129] text-[#9499A6]"
+                            ? "bg-[#E6FF2A] text-[#07080A]"
+                            : "bg-[#161921] text-[#8A909E]"
                       )}
                     >
                       {isDone ? (
@@ -915,7 +911,6 @@ function CreateStudioContent() {
                 </div>
                 <Button asChild size="lg" className="w-full font-semibold">
                   <Link href={`/studio/${activeJob.project_id}`}>
-                    <Sparkles className="h-4 w-4" />
                     Buka di Studio Editor
                     <ArrowRight className="h-4 w-4" />
                   </Link>
@@ -997,7 +992,7 @@ function CreateStudioContent() {
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
-                            <span className="font-mono-tabular flex h-5 w-5 items-center justify-center rounded bg-[#1E2129] text-[10px] font-bold text-[#FF4D2D]">
+                            <span className="font-mono-tabular flex h-5 w-5 items-center justify-center bg-[#161921] text-[10px] font-bold text-[#E6FF2A]">
                               {idx + 1}
                             </span>
                             <select

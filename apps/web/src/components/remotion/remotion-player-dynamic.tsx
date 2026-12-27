@@ -9,9 +9,11 @@ export const DynamicRemotionPlayer = dynamic<RemotionPlayerClientProps>(
   {
     ssr: false,
     loading: () => (
-      <div className="flex aspect-[9/16] w-full flex-col items-center justify-center rounded-xl border border-border/50 bg-[#111318] text-xs text-[#9499A6]">
-        <div className="h-6 w-6 animate-spin rounded-full border-2 border-[#262932] border-t-[#FF4D2D]" />
-        <span className="mt-2 font-mono text-[11px]">Memuat Remotion Engine 60fps...</span>
+      <div className="flex aspect-[9/16] w-full flex-col items-center justify-center border border-white/[0.08] bg-[#0B0D11] text-xs text-[#8A909E]">
+        <div className="h-6 w-6 animate-spin rounded-full border-2 border-white/15 border-t-[#E6FF2A]" />
+        <span className="mt-2 font-mono text-[10px] uppercase tracking-[0.1em]">
+          LOADING ENGINE 60FPS...
+        </span>
       </div>
     ),
   }

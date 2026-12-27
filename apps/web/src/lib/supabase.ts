@@ -33,7 +33,7 @@ export async function startSupabaseGoogleSignIn(nextPath = "/dashboard") {
   const client = getSupabaseBrowserClient();
   if (!client) {
     throw new Error(
-      "Supabase Google OAuth belum dikonfigurasi. Isi NEXT_PUBLIC_SUPABASE_URL dan NEXT_PUBLIC_SUPABASE_ANON_KEY di file .env."
+      "Supabase Auth belum dikonfigurasi. Isi NEXT_PUBLIC_SUPABASE_URL dan NEXT_PUBLIC_SUPABASE_ANON_KEY di file .env."
     );
   }
   const origin =
@@ -55,4 +55,36 @@ export async function startSupabaseGoogleSignIn(nextPath = "/dashboard") {
   if (error) {
     throw error;
   }
+}
+
+export async function signInWithSupabaseEmail(
+  email: string,
+  password: string,
+  mode: "login" | "register"
+): Promise<{ accessToken: string | null; needsEmailConfirmation: boolean }> {
+  const client = getSupabaseBrowserClient();
+  if (!client) {
+    throw new Error(
+      "Supabase Auth belum dikonfigurasi di .env. Gunakan Quick Dev Access atau isi kredensial Supabase terlebih dahulu."
+    );
+  }
+
+  if (mode === "register") {
+    const { data, error } = await client.auth.signUp({ email, password });
+    if (error) throw error;
+    return {
+      accessToken: data.session?.access_token ?? null,
+      needsEmailConfirmation: !data.session,
+    };
+  }
+
+  const { data, error } = await client.auth.signInWithPassword({
+    email,
+    password,
+  });
+  if (error) throw error;
+  return {
+    accessToken: data.session?.access_token ?? null,
+    needsEmailConfirmation: false,
+  };
 }

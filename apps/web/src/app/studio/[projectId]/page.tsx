@@ -1,41 +1,83 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import type { PlayerRef } from "@remotion/player";
+import type { Scene } from "@oneremo/remotion/schema";
 import type { CustomBlueprintProps } from "@oneremo/remotion/slots";
-import {
-  ArrowLeft,
-  Check,
-  Lock,
-  RotateCcw,
-  Save,
-  Sparkles,
-} from "lucide-react";
+import { Lock } from "lucide-react";
 import { api, ApiError, type ProjectDetail } from "@/lib/api";
 import { AuthGuard } from "@/components/layout/auth-guard";
 import { useAuth } from "@/components/providers/auth-provider";
-import { DynamicRemotionPlayer } from "@/components/remotion/remotion-player-dynamic";
-import { ExportPanel } from "@/components/studio/export-panel";
-import { SlotInspector } from "@/components/studio/slot-inspector";
-import { Badge } from "@/components/ui/badge";
+import { ContextInspector } from "@/components/studio/context-inspector";
+import { ExportModal } from "@/components/studio/export-modal";
+import { MediaAssetBin } from "@/components/studio/media-asset-bin";
+import { MultiTrackTimeline } from "@/components/studio/multi-track-timeline";
+import { TopAppBar } from "@/components/studio/top-app-bar";
+import { ViewportMonitor } from "@/components/studio/viewport-monitor";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 
-function StudioWorkspaceContent() {
+interface HistoryState {
+  past: CustomBlueprintProps[];
+  present: CustomBlueprintProps;
+  future: CustomBlueprintProps[];
+}
+
+const MAX_HISTORY = 40;
+
+function isEditableElement(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  const tag = target.tagName.toLowerCase();
+  return (
+    tag === "input" ||
+    tag === "textarea" ||
+    tag === "select" ||
+    target.isContentEditable
+  );
+}
+
+function NleStudioWorkspace() {
   const params = useParams<{ projectId: string }>();
   const projectId = params?.projectId;
   const { user, refreshUser } = useAuth();
 
+  const playerRef = useRef<PlayerRef | null>(null);
+
   const [project, setProject] = useState<ProjectDetail | null>(null);
   const [title, setTitle] = useState("");
-  const [customProps, setCustomProps] = useState<CustomBlueprintProps>({});
+  const [history, setHistory] = useState<HistoryState>({
+    past: [],
+    present: {},
+    future: [],
+  });
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [accessDenied, setAccessDenied] = useState(false);
+
   const [saving, setSaving] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
+
+  // NLE Transport & Selection State
+  const [currentFrame, setCurrentFrame] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [isLooping, setIsLooping] = useState(true);
+  const [isMuted, setIsMuted] = useState(false);
+  const [selectedSceneId, setSelectedSceneId] = useState<string | null>(null);
+  const [leftCollapsed, setLeftCollapsed] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [activeRenderPercent, setActiveRenderPercent] = useState<number | null>(
+    null
+  );
+
+  // Keep latest frame in a ref to avoid stale closures in keyboard handler
+  const currentFrameRef = useRef(0);
+  currentFrameRef.current = currentFrame;
+
+  const isPlayingRef = useRef(false);
+  isPlayingRef.current = isPlaying;
 
   useEffect(() => {
     if (!projectId) return;
@@ -47,9 +89,16 @@ function StudioWorkspaceContent() {
         if (!active) return;
         setProject(data);
         setTitle(data.title);
-        setCustomProps(data.custom_props_json ?? {});
+        setHistory({
+          past: [],
+          present: data.custom_props_json ?? {},
+          future: [],
+        });
+        const firstScene = data.template.blueprint_json.scenes[0];
+        setSelectedSceneId(firstScene?.id ?? null);
         setHasUnsavedChanges(false);
         setError(null);
+        setAccessDenied(false);
       })
       .catch((err) => {
         if (!active) return;
@@ -59,23 +108,59 @@ function StudioWorkspaceContent() {
         setError(
           err instanceof Error
             ? err.message
-            : "Proyek tidak ditemukan atau bukan milik akun Anda."
+            : "Proyek tidak ditemukan atau akses ditolak."
         );
       })
       .finally(() => {
         if (active) setLoading(false);
       });
-
     return () => {
       active = false;
     };
   }, [projectId]);
 
+  const blueprint = project?.template.blueprint_json ?? null;
+  const durationInFrames = blueprint?.meta.durationInFrames ?? 60;
+
   const handlePropsChange = useCallback((next: CustomBlueprintProps) => {
-    setCustomProps(next);
+    setHistory((prev) => ({
+      past: [...prev.past.slice(-(MAX_HISTORY - 1)), prev.present],
+      present: next,
+      future: [],
+    }));
     setHasUnsavedChanges(true);
     setJustSaved(false);
   }, []);
+
+  const handleUndo = useCallback(() => {
+    setHistory((prev) => {
+      if (prev.past.length === 0) return prev;
+      const previous = prev.past[prev.past.length - 1];
+      return {
+        past: prev.past.slice(0, -1),
+        present: previous,
+        future: [prev.present, ...prev.future.slice(0, MAX_HISTORY - 1)],
+      };
+    });
+    setHasUnsavedChanges(true);
+  }, []);
+
+  const handleRedo = useCallback(() => {
+    setHistory((prev) => {
+      if (prev.future.length === 0) return prev;
+      const next = prev.future[0];
+      return {
+        past: [...prev.past.slice(-(MAX_HISTORY - 1)), prev.present],
+        present: next,
+        future: prev.future.slice(1),
+      };
+    });
+    setHasUnsavedChanges(true);
+  }, []);
+
+  const handleResetAll = useCallback(() => {
+    handlePropsChange({});
+  }, [handlePropsChange]);
 
   const handleSave = useCallback(async (): Promise<boolean> => {
     if (!project) return false;
@@ -83,44 +168,146 @@ function StudioWorkspaceContent() {
     try {
       const updated = await api.projects.update(project.id, {
         title: title.trim() || project.title,
-        custom_props_json: customProps,
+        custom_props_json: history.present,
       });
       setProject(updated);
       setTitle(updated.title);
       setHasUnsavedChanges(false);
       setJustSaved(true);
-      setTimeout(() => setJustSaved(false), 2500);
+      setTimeout(() => setJustSaved(false), 2400);
       return true;
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Gagal menyimpan perubahan."
+        err instanceof Error ? err.message : "Gagal menyimpan proyek."
       );
       return false;
     } finally {
       setSaving(false);
     }
-  }, [customProps, project, title]);
+  }, [history.present, project, title]);
 
-  const handleResetAll = () => {
-    setCustomProps({});
-    setHasUnsavedChanges(true);
-    setJustSaved(false);
-  };
+  const seekToFrame = useCallback(
+    (frame: number) => {
+      const clamped = Math.max(
+        0,
+        Math.min(Math.max(0, durationInFrames - 1), Math.round(frame))
+      );
+      playerRef.current?.seekTo(clamped);
+      setCurrentFrame(clamped);
+    },
+    [durationInFrames]
+  );
+
+  const togglePlay = useCallback(() => {
+    const player = playerRef.current;
+    if (!player) return;
+    if (isPlayingRef.current) {
+      player.pause();
+    } else {
+      player.play();
+    }
+  }, []);
+
+  const stepFrame = useCallback(
+    (delta: number) => {
+      const player = playerRef.current;
+      if (player && isPlayingRef.current) {
+        player.pause();
+      }
+      seekToFrame(currentFrameRef.current + delta);
+    },
+    [seekToFrame]
+  );
+
+  const toggleMute = useCallback(() => {
+    const player = playerRef.current;
+    if (!player) return;
+    if (isMuted) {
+      player.unmute();
+      setIsMuted(false);
+    } else {
+      player.mute();
+      setIsMuted(true);
+    }
+  }, [isMuted]);
+
+  const handleSelectScene = useCallback((scene: Scene) => {
+    setSelectedSceneId(scene.id);
+  }, []);
+
+  // Global NLE Keyboard Shortcuts
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const mod = e.ctrlKey || e.metaKey;
+
+      // Ctrl/Cmd + S -> Save
+      if (mod && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        void handleSave();
+        return;
+      }
+
+      // Ctrl/Cmd + Z / Ctrl/Cmd + Shift + Z -> Undo / Redo (when not typing in a text input)
+      if (mod && e.key.toLowerCase() === "z" && !isEditableElement(e.target)) {
+        e.preventDefault();
+        if (e.shiftKey) {
+          handleRedo();
+        } else {
+          handleUndo();
+        }
+        return;
+      }
+      if (mod && e.key.toLowerCase() === "y" && !isEditableElement(e.target)) {
+        e.preventDefault();
+        handleRedo();
+        return;
+      }
+
+      // Ignore transport keys if user is focused on an input/textarea/select
+      if (isEditableElement(e.target)) return;
+
+      if (e.code === "Space") {
+        e.preventDefault();
+        togglePlay();
+      } else if (e.key === "ArrowLeft" || e.key === ",") {
+        e.preventDefault();
+        stepFrame(e.shiftKey ? -10 : -1);
+      } else if (e.key === "ArrowRight" || e.key === ".") {
+        e.preventDefault();
+        stepFrame(e.shiftKey ? 10 : 1);
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [handleRedo, handleSave, handleUndo, stepFrame, togglePlay]);
+
+  const selectedSceneInfo = useMemo(() => {
+    if (!blueprint) return { scene: null as Scene | null, index: 0 };
+    const sorted = [...blueprint.scenes].sort(
+      (a, b) => a.startFrame - b.startFrame
+    );
+    const idx = sorted.findIndex((s) => s.id === selectedSceneId);
+    if (idx >= 0) return { scene: sorted[idx], index: idx };
+    return { scene: sorted[0] ?? null, index: 0 };
+  }, [blueprint, selectedSceneId]);
 
   if (loading) {
     return (
-      <div className="studio-dark flex min-h-screen flex-col items-center justify-center bg-[#0D0E11] text-[#9499A6]">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#262932] border-t-[#FF4D2D]" />
-        <p className="mt-3 font-mono text-xs">Membuka OneRemo Web Studio...</p>
+      <div className="flex h-screen w-screen flex-col items-center justify-center bg-[#0B0C0F] text-[#7C8394]">
+        <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#232732] border-t-[#E6FF2A]" />
+        <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.12em]">
+          MEMUAT STUDIO NLE 60FPS...
+        </p>
       </div>
     );
   }
 
-  if (error || !project) {
+  if (error || !project || !blueprint) {
     return (
-      <div className="studio-dark flex min-h-screen flex-col items-center justify-center bg-[#0D0E11] px-4 text-center text-[#F4F5F7]">
+      <div className="flex h-screen w-screen flex-col items-center justify-center bg-[#0B0C0F] px-4 text-center text-[#ECEEF2]">
         {accessDenied && (
-          <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-[#FF4D2D]/35 bg-[#FF4D2D]/15 text-[#FF4D2D]">
+          <div className="mb-4 flex h-12 w-12 items-center justify-center border border-[#E6FF2A]/40 bg-[#E6FF2A]/10 text-[#E6FF2A]">
             <Lock className="h-5 w-5" />
           </div>
         )}
@@ -129,16 +316,16 @@ function StudioWorkspaceContent() {
             ? "Akses Studio Terkunci"
             : "Proyek Tidak Dapat Dibuka"}
         </h1>
-        <p className="mt-2 max-w-md text-sm text-[#9499A6]">
+        <p className="mt-2 max-w-md text-sm text-[#7C8394]">
           {error || "Proyek tidak ditemukan."}
         </p>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           {accessDenied && (
             <Button asChild>
-              <Link href="/store">Beli Template di Store</Link>
+              <Link href="/store">Beli Template di Katalog</Link>
             </Button>
           )}
-          <Button asChild variant={accessDenied ? "studioOutline" : "default"}>
+          <Button asChild variant={accessDenied ? "outline" : "default"}>
             <Link href="/dashboard">Kembali ke Dashboard</Link>
           </Button>
         </div>
@@ -146,146 +333,99 @@ function StudioWorkspaceContent() {
     );
   }
 
-  const blueprint = project.template.blueprint_json;
-  const isSquare = blueprint.meta.width === blueprint.meta.height;
+  const effectiveAudioUrl =
+    history.present.audio === null
+      ? null
+      : history.present.audio?.url ?? blueprint.editableSlots.audio?.defaultUrl;
 
   return (
-    <div className="studio-dark flex min-h-screen flex-col bg-[#0D0E11] text-[#F4F5F7] lg:h-screen lg:overflow-hidden">
-      {/* Top Studio Toolbar */}
-      <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-[#262932] bg-[#16181D] px-3 sm:px-4">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <Button
-            asChild
-            size="sm"
-            variant="studioGhost"
-            className="shrink-0 px-2"
-          >
-            <Link href="/dashboard" title="Kembali ke Dashboard">
-              <ArrowLeft className="h-4 w-4" />
-              <span className="hidden sm:inline">Dashboard</span>
-            </Link>
-          </Button>
+    <div className="studio-dark flex h-screen w-screen flex-col overflow-hidden bg-[#0B0C0F] text-[#ECEEF2]">
+      {/* ZONE 1: TOP APPLICATION BAR (h-12) */}
+      <TopAppBar
+        title={title}
+        onTitleChange={(next) => {
+          setTitle(next);
+          setHasUnsavedChanges(true);
+        }}
+        width={blueprint.meta.width}
+        height={blueprint.meta.height}
+        fps={blueprint.meta.fps}
+        quotaLeft={user?.render_quota_left ?? 0}
+        saving={saving}
+        hasUnsavedChanges={hasUnsavedChanges}
+        justSaved={justSaved}
+        canUndo={history.past.length > 0}
+        canRedo={history.future.length > 0}
+        onUndo={handleUndo}
+        onRedo={handleRedo}
+        onReset={handleResetAll}
+        onSave={() => void handleSave()}
+        onOpenExport={() => setExportOpen(true)}
+        activeRenderPercent={activeRenderPercent}
+      />
 
-          <div className="h-5 w-px bg-[#262932]" />
+      {/* MIDDLE WORKSPACE ROW: LEFT BIN | CENTER MONITOR | RIGHT INSPECTOR */}
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        {/* ZONE 2: LEFT MEDIA & ASSET BIN (w-[300px], collapsible) */}
+        <MediaAssetBin
+          blueprint={blueprint}
+          customProps={history.present}
+          onChange={handlePropsChange}
+          onJumpToFrame={seekToFrame}
+          collapsed={leftCollapsed}
+          onToggleCollapse={() => setLeftCollapsed((c) => !c)}
+        />
 
-          <div className="flex min-w-0 items-center gap-2">
-            <input
-              type="text"
-              value={title}
-              onChange={(e) => {
-                setTitle(e.target.value);
-                setHasUnsavedChanges(true);
-              }}
-              aria-label="Judul proyek"
-              className="font-display min-w-[120px] max-w-[260px] truncate rounded-md border border-transparent bg-transparent px-2 py-1 text-sm font-bold text-[#F4F5F7] hover:border-[#262932] focus:border-[#1F6FEB] focus:bg-[#0D0E11] focus:outline-none"
-            />
-            <Badge
-              variant="studio"
-              className="hidden shrink-0 font-mono text-[10px] md:inline-flex"
-            >
-              {project.template.slug}
-            </Badge>
-          </div>
-        </div>
+        {/* ZONE 3: CENTER PRO VIEWPORT MONITOR */}
+        <ViewportMonitor
+          playerRef={playerRef}
+          blueprint={blueprint}
+          customProps={history.present}
+          currentFrame={currentFrame}
+          isPlaying={isPlaying}
+          isLooping={isLooping}
+          isMuted={isMuted}
+          onFrameUpdate={setCurrentFrame}
+          onPlayStateChange={setIsPlaying}
+          onTogglePlay={togglePlay}
+          onStepFrame={stepFrame}
+          onToggleLoop={() => setIsLooping((l) => !l)}
+          onToggleMute={toggleMute}
+        />
 
-        <div className="flex shrink-0 items-center gap-2">
-          {hasUnsavedChanges ? (
-            <span className="hidden items-center gap-1.5 text-[11px] text-amber-400 sm:inline-flex">
-              <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
-              Belum disimpan
-            </span>
-          ) : justSaved ? (
-            <span className="hidden items-center gap-1 text-[11px] text-emerald-400 sm:inline-flex">
-              <Check className="h-3.5 w-3.5" />
-              Tersimpan
-            </span>
-          ) : null}
-
-          <Button
-            type="button"
-            size="sm"
-            variant="studioOutline"
-            onClick={handleResetAll}
-            title="Kembalikan semua slot ke default template"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Reset</span>
-          </Button>
-
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            onClick={() => void handleSave()}
-            disabled={saving}
-          >
-            <Save className="h-3.5 w-3.5" />
-            {saving ? "Menyimpan..." : "Simpan"}
-          </Button>
-        </div>
-      </header>
-
-      {/* 3-Column Dark Studio Workspace */}
-      <div className="grid flex-1 grid-cols-1 lg:min-h-0 lg:grid-cols-[360px_minmax(0,1fr)_310px]">
-        {/* Column 1: Left Dynamic Slot Form */}
-        <div className="min-h-[420px] lg:min-h-0">
-          <SlotInspector
-            blueprint={blueprint}
-            customProps={customProps}
-            onChange={handlePropsChange}
-          />
-        </div>
-
-        {/* Column 2: Center Live @remotion/player Stage */}
-        <main
-          className="flex flex-col items-center justify-center overflow-y-auto bg-[#0D0E11] px-4 py-5"
-          style={{
-            backgroundImage:
-              "radial-gradient(rgba(255,255,255,0.06) 1px, transparent 1px)",
-            backgroundSize: "20px 20px",
-          }}
-        >
-          <div className="mb-3 flex w-full max-w-[440px] items-center justify-between text-[11px] text-[#9499A6]">
-            <span className="inline-flex items-center gap-1.5 font-medium text-[#F4F5F7]">
-              <Sparkles className="h-3.5 w-3.5 text-[#FF4D2D]" />
-              Live 60fps Preview
-            </span>
-            <span className="font-mono-tabular">
-              {blueprint.meta.width}×{blueprint.meta.height} ·{" "}
-              {blueprint.scenes.length} scene
-            </span>
-          </div>
-
-          <div
-            className={cn(
-              "w-full",
-              isSquare ? "max-w-[440px]" : "max-w-[330px] xl:max-w-[360px]"
-            )}
-          >
-            <DynamicRemotionPlayer
-              blueprint={blueprint}
-              customProps={customProps}
-              autoPlay={false}
-              loop
-              initiallyMuted={false}
-              showStudioControls
-              stageClassName="rounded-xl border border-[#262932] shadow-2xl"
-            />
-          </div>
-        </main>
-
-        {/* Column 3: Right Export MP4 & Quota Panel */}
-        <div className="min-h-[380px] lg:min-h-0">
-          <ExportPanel
-            projectId={project.id}
-            blueprint={blueprint}
-            user={user}
-            hasUnsavedChanges={hasUnsavedChanges}
-            onSaveBeforeRender={handleSave}
-            onQuotaChanged={refreshUser}
-          />
-        </div>
+        {/* ZONE 4: RIGHT CONTEXT INSPECTOR (w-[300px]) */}
+        <ContextInspector
+          blueprint={blueprint}
+          selectedScene={selectedSceneInfo.scene}
+          selectedSceneIndex={selectedSceneInfo.index}
+          customProps={history.present}
+          onChange={handlePropsChange}
+          onJumpToFrame={seekToFrame}
+        />
       </div>
+
+      {/* ZONE 5: BOTTOM REAL MULTI-TRACK TIMELINE DOCK (h-[220px]) */}
+      <MultiTrackTimeline
+        blueprint={blueprint}
+        currentFrame={currentFrame}
+        selectedSceneId={selectedSceneInfo.scene?.id ?? null}
+        audioFileUrl={effectiveAudioUrl}
+        onSeekFrame={seekToFrame}
+        onSelectScene={handleSelectScene}
+      />
+
+      {/* DEDICATED EXPORT MODAL */}
+      <ExportModal
+        open={exportOpen}
+        onClose={() => setExportOpen(false)}
+        projectId={project.id}
+        projectTitle={title || project.title}
+        blueprint={blueprint}
+        user={user}
+        onSaveBeforeRender={handleSave}
+        onQuotaChanged={refreshUser}
+        onActivePercentChange={setActiveRenderPercent}
+      />
     </div>
   );
 }
@@ -293,7 +433,7 @@ function StudioWorkspaceContent() {
 export default function StudioProjectPage() {
   return (
     <AuthGuard dark>
-      <StudioWorkspaceContent />
+      <NleStudioWorkspace />
     </AuthGuard>
   );
 }
