@@ -164,6 +164,12 @@ function DashboardContent() {
               </div>
             </div>
 
+            <Button asChild size="default">
+              <Link href="/create">
+                <Sparkles className="h-4 w-4" />
+                AI Studio
+              </Link>
+            </Button>
             <Button asChild variant="outline">
               <Link href="/billing">Billing &amp; Top-Up</Link>
             </Button>

@@ -46,6 +46,14 @@ export type RenderJobStatus =
   | "CANCELLED";
 export type TransactionItemType = "TEMPLATE" | "PREMIUM_SUB" | "RENDER_QUOTA";
 export type TransactionStatus = "PENDING" | "PAID" | "EXPIRED" | "FAILED";
+export type AIJobMode = "TIKTOK_URL" | "PROMPT" | "HYBRID";
+export type AIJobStatus =
+  | "QUEUED"
+  | "SCRAPING"
+  | "ANALYZING"
+  | "GENERATING"
+  | "DONE"
+  | "FAILED";
 
 export interface UserResponse {
   id: string;
@@ -183,6 +191,55 @@ export interface BillingSummaryResponse {
   single_template_bonus_renders: number;
   quota_packs: QuotaPackResponse[];
   transactions: TransactionResponse[];
+}
+
+export interface StoryboardSceneDraft {
+  index: number;
+  module:
+    | "DEVICE_CAMERA_INTRO"
+    | "PHONE_MOCKUP_STAGE"
+    | "SYNCED_LYRICS_VIEW"
+    | "VINYL_TURNTABLE"
+    | "RIBBON_PATH_TYPOGRAPHY"
+    | "MUSIC_PLAYER_OUTRO"
+    | "PHOTO_VELOCITY_CUT"
+    | "KINETIC_TYPO_SOLO"
+    | "CODE_EDITOR_WINDOW";
+  duration_sec: number;
+  visual_description: string;
+  text_or_lyrics: string;
+  camera_note: string;
+}
+
+export interface StoryboardDraft {
+  title: string;
+  aspect_ratio: "9:16" | "1:1";
+  bpm_estimate: number;
+  style_summary: string;
+  recommended_category:
+    | "LYRICS"
+    | "SHOWCASE"
+    | "VELOCITY"
+    | "MINIMALIST"
+    | "PROMO";
+  scenes: StoryboardSceneDraft[];
+}
+
+export interface AIJobResponse {
+  id: string;
+  user_id: string;
+  mode: AIJobMode;
+  tiktok_url: string | null;
+  prompt_text: string | null;
+  attached_asset_ids: string[];
+  storyboard_json: StoryboardDraft | null;
+  status: AIJobStatus;
+  result_template_id: string | null;
+  result_template_title: string | null;
+  project_id: string | null;
+  error_message: string | null;
+  created_at: string;
+  completed_at: string | null;
 }
 
 export class ApiError extends Error {
@@ -412,6 +469,38 @@ export const api = {
     },
     transactions() {
       return request<TransactionResponse[]>("/api/billing/transactions");
+    },
+  },
+
+  ai: {
+    storyboard(payload: {
+      mode: AIJobMode;
+      prompt_text?: string;
+      tiktok_url?: string;
+      attached_asset_ids?: string[];
+    }) {
+      return request<StoryboardDraft>("/api/ai/storyboard", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+    },
+    generate(payload: {
+      mode: AIJobMode;
+      prompt_text?: string;
+      tiktok_url?: string;
+      attached_asset_ids?: string[];
+      storyboard_json?: StoryboardDraft | null;
+    }) {
+      return request<AIJobResponse>("/api/ai/generate", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+    },
+    getJob(jobId: string) {
+      return request<AIJobResponse>(`/api/ai/jobs/${encodeURIComponent(jobId)}`);
+    },
+    listJobs() {
+      return request<AIJobResponse[]>("/api/ai/jobs");
     },
   },
 };

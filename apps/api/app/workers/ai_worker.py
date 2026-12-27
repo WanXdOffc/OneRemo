@@ -1,0 +1,338 @@
+from __future__ import annotations
+
+import logging
+import re
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Optional
+from urllib.parse import urlparse
+
+from arq import create_pool, cron
+from arq.connections import RedisSettings
+from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+
+from app.core.config import settings
+from app.core.database import AsyncSessionLocal
+from app.models import (
+    AcquiredVia,
+    AIJob,
+    AIJobMode,
+    AIJobStatus,
+    Project,
+    RenderJob,
+    Template,
+    TemplateCategory,
+    TemplateSourceType,
+    User,
+    UserAsset,
+    UserTemplate,
+)
+from app.services.audio_analyzer import MediaAnalysisResult, analyze_reference_media
+from app.services.gemini_ai import generate_blueprint_from_ai
+from app.services.tiktok_scraper import cleanup_scrape_dir, scrape_reference_video
+
+logger = logging.getLogger("oneremo.ai_worker")
+
+AI_QUEUE_NAME = "arq:oneremo-ai"
+
+
+def build_arq_redis_settings() -> RedisSettings:
+    """Parse REDIS_URL (local Redis or Upstash TLS) into ARQ RedisSettings."""
+    raw_url = settings.redis_url.strip()
+    parsed = urlparse(raw_url)
+    host = parsed.hostname or "localhost"
+    port = parsed.port or 6379
+    username = parsed.username
+    password = parsed.password
+    database = int(parsed.path.lstrip("/") or 0) if parsed.path else 0
+
+    use_ssl = parsed.scheme == "rediss" or host.endswith(".upstash.io")
+    return RedisSettings(
+        host=host,
+        port=port,
+        database=database,
+        username=username,
+        password=password,
+        ssl=use_ssl,
+        ssl_cert_reqs="none" if use_ssl else None,
+        conn_timeout=15,
+        conn_retries=5,
+    )
+
+
+async def enqueue_ai_job(ai_job_id: str) -> str:
+    """Enqueue an AI generation job to the Python ARQ Redis worker."""
+    pool = await create_pool(build_arq_redis_settings())
+    try:
+        job = await pool.enqueue_job(
+            "run_ai_generate_job",
+            ai_job_id,
+            _job_id=f"ai-{ai_job_id}",
+            _queue_name=AI_QUEUE_NAME,
+        )
+        return str(job.job_id) if job is not None else f"ai-{ai_job_id}"
+    finally:
+        await pool.aclose()
+
+
+def _slugify(title: str) -> str:
+    base = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:60] or "ai-template"
+    return f"{base}-{uuid.uuid4().hex[:6]}"
+
+
+def _map_source_type(mode: AIJobMode) -> TemplateSourceType:
+    if mode == AIJobMode.TIKTOK_URL:
+        return TemplateSourceType.AI_TIKTOK
+    if mode == AIJobMode.HYBRID:
+        return TemplateSourceType.AI_HYBRID
+    return TemplateSourceType.AI_PROMPT
+
+
+def _map_category(cat_str: str) -> TemplateCategory:
+    try:
+        return TemplateCategory(cat_str.upper())
+    except ValueError:
+        return TemplateCategory.SHOWCASE
+
+
+async def _set_job_status(
+    job_uuid: uuid.UUID,
+    new_status: AIJobStatus,
+    *,
+    error_message: Optional[str] = None,
+) -> None:
+    async with AsyncSessionLocal() as db:
+        res = await db.execute(select(AIJob).where(AIJob.id == job_uuid))
+        job = res.scalar_one_or_none()
+        if job is None:
+            return
+        job.status = new_status
+        if error_message is not None:
+            job.error_message = error_message[:1500]
+        if new_status in (AIJobStatus.DONE, AIJobStatus.FAILED):
+            job.completed_at = datetime.now(timezone.utc)
+        await db.commit()
+
+
+async def _fail_job_and_refund_quota(job_uuid: uuid.UUID, error_message: str) -> None:
+    """Mark AI job FAILED and atomically refund 1 AI quota (idempotent)."""
+    async with AsyncSessionLocal() as db:
+        res = await db.execute(
+            select(AIJob).where(AIJob.id == job_uuid).with_for_update()
+        )
+        job = res.scalar_one_or_none()
+        if job is None:
+            return
+
+        if job.status in (AIJobStatus.DONE, AIJobStatus.FAILED):
+            return
+
+        user_res = await db.execute(
+            select(User).where(User.id == job.user_id).with_for_update()
+        )
+        user = user_res.scalar_one_or_none()
+        if user is not None:
+            user.ai_quota_left += 1
+
+        job.status = AIJobStatus.FAILED
+        job.error_message = error_message[:1500]
+        job.completed_at = datetime.now(timezone.utc)
+        await db.commit()
+
+
+async def run_ai_generate_job(ctx: dict[str, Any], ai_job_id: str) -> dict[str, Any]:
+    """Full asynchronous AI Template Studio pipeline executed by ARQ."""
+    job_uuid = uuid.UUID(ai_job_id)
+    scrape_dir: Optional[Path] = None
+
+    logger.info("[ai-worker] Picked up AI job %s", ai_job_id)
+
+    try:
+        # Load job + user-attached assets
+        async with AsyncSessionLocal() as db:
+            res = await db.execute(select(AIJob).where(AIJob.id == job_uuid))
+            job = res.scalar_one_or_none()
+            if job is None:
+                logger.warning("[ai-worker] AIJob %s not found.", ai_job_id)
+                return {"status": "missing"}
+
+            user_id = job.user_id
+            mode = job.mode
+            tiktok_url = job.tiktok_url
+            prompt_text = job.prompt_text
+            storyboard_json = job.storyboard_json
+            asset_ids = [
+                uuid.UUID(str(aid))
+                for aid in (job.attached_asset_ids or [])
+                if aid
+            ]
+
+            user_assets_dicts: list[dict[str, Any]] = []
+            if asset_ids:
+                a_res = await db.execute(
+                    select(UserAsset).where(
+                        UserAsset.user_id == user_id,
+                        UserAsset.id.in_(asset_ids),
+                    )
+                )
+                for a in a_res.scalars().all():
+                    user_assets_dicts.append(
+                        {
+                            "id": str(a.id),
+                            "role": a.role.value,
+                            "file_type": a.file_type.value,
+                            "original_name": a.original_name,
+                            "public_url": a.public_url,
+                            "width": a.width,
+                            "height": a.height,
+                        }
+                    )
+
+        video_path: Optional[Path] = None
+        analysis: Optional[MediaAnalysisResult] = None
+
+        # Step 1 & 2: SCRAPING -> ANALYZING (when tiktok_url / reference video provided)
+        if tiktok_url and tiktok_url.strip():
+            await _set_job_status(job_uuid, AIJobStatus.SCRAPING)
+            scraped = await scrape_reference_video(ai_job_id, tiktok_url.strip())
+            scrape_dir = scraped.scrape_dir
+            video_path = scraped.video_path
+            logger.info(
+                "[ai-worker] Scraped reference video for %s (%s)",
+                ai_job_id,
+                scraped.source_title,
+            )
+
+            await _set_job_status(job_uuid, AIJobStatus.ANALYZING)
+            analysis = await analyze_reference_media(
+                video_path=scraped.video_path,
+                audio_wav_path=scraped.audio_wav_path,
+                target_fps=60,
+            )
+            logger.info(
+                "[ai-worker] Analyzed media for %s: %.1fs, BPM=%.1f, %d beats, %d scenes",
+                ai_job_id,
+                analysis.duration_sec,
+                analysis.bpm,
+                len(analysis.beat_frames),
+                len(analysis.scene_cuts),
+            )
+
+        # Step 3: GENERATING (Gemini Structured Output + Pydantic 2x auto-repair)
+        await _set_job_status(job_uuid, AIJobStatus.GENERATING)
+        blueprint, category_str, description = await generate_blueprint_from_ai(
+            mode=mode.value,
+            prompt_text=prompt_text,
+            storyboard=storyboard_json,
+            analysis=analysis,
+            user_assets=user_assets_dicts,
+            video_path=video_path,
+        )
+
+        blueprint_dict = blueprint.model_dump(mode="json", exclude_none=True)
+        thumbnail_url = (
+            blueprint.editableSlots.photos[0].defaultUrl
+            if blueprint.editableSlots.photos
+            else "/defaults/assets/oneremo-logo.svg"
+        )
+
+        # Step 4: Save private Template + UserTemplate ownership + initial Studio Project
+        async with AsyncSessionLocal() as db:
+            tpl = Template(
+                slug=_slugify(blueprint.meta.title),
+                creator_id=user_id,
+                title=blueprint.meta.title[:160],
+                description=description,
+                category=_map_category(category_str),
+                source_type=_map_source_type(mode),
+                is_public_store=False,
+                price_idr=0,
+                thumbnail_url=thumbnail_url,
+                blueprint_json=blueprint_dict,
+            )
+            db.add(tpl)
+            await db.flush()
+
+            await db.execute(
+                pg_insert(UserTemplate)
+                .values(
+                    user_id=user_id,
+                    template_id=tpl.id,
+                    acquired_via=AcquiredVia.AI_GENERATED,
+                )
+                .on_conflict_do_nothing(constraint="uq_user_templates_user_template")
+            )
+
+            project = Project(
+                user_id=user_id,
+                template_id=tpl.id,
+                title=blueprint.meta.title[:160],
+                custom_props_json={},
+            )
+            db.add(project)
+            await db.flush()
+
+            job_res = await db.execute(select(AIJob).where(AIJob.id == job_uuid))
+            locked_job = job_res.scalar_one()
+            locked_job.result_template_id = tpl.id
+            locked_job.status = AIJobStatus.DONE
+            locked_job.completed_at = datetime.now(timezone.utc)
+            await db.commit()
+
+            logger.info(
+                "[ai-worker] DONE job=%s -> template=%s project=%s",
+                ai_job_id,
+                tpl.id,
+                project.id,
+            )
+            return {
+                "status": "DONE",
+                "template_id": str(tpl.id),
+                "project_id": str(project.id),
+            }
+
+    except Exception as exc:
+        logger.exception("[ai-worker] FAILED job=%s: %s", ai_job_id, exc)
+        await _fail_job_and_refund_quota(job_uuid, str(exc))
+        return {"status": "FAILED", "error": str(exc)}
+
+    finally:
+        # ALWAYS clean up temporary scraped video & wav files
+        cleanup_scrape_dir(scrape_dir)
+
+
+async def cleanup_expired_storage(ctx: dict[str, Any]) -> dict[str, int]:
+    """Periodic cleanup for stale temp_scrape folders and expired (>48h) MP4 renders."""
+    removed_renders = 0
+    now = datetime.now(timezone.utc)
+    renders_dir = settings.resolved_local_storage_path / "renders"
+
+    async with AsyncSessionLocal() as db:
+        res = await db.execute(
+            select(RenderJob).where(
+                RenderJob.expires_at.is_not(None),
+                RenderJob.expires_at < now,
+                RenderJob.output_mp4_url.is_not(None),
+            )
+        )
+        for job in res.scalars().all():
+            mp4_file = renders_dir / f"{job.id}.mp4"
+            if mp4_file.is_file():
+                try:
+                    mp4_file.unlink()
+                    removed_renders += 1
+                except OSError:
+                    pass
+
+    return {"removed_renders": removed_renders}
+
+
+class WorkerSettings:
+    functions = [run_ai_generate_job]
+    cron_jobs = [cron(cleanup_expired_storage, minute=0)]
+    queue_name = AI_QUEUE_NAME
+    redis_settings = build_arq_redis_settings()
+    max_jobs = 2
+    job_timeout = 300

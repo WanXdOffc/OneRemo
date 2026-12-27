@@ -47,7 +47,7 @@ class Settings(BaseSettings):
 
     # AI Studio
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-pro"
+    gemini_model: str = "gemini-2.5-flash"
 
     # Quotas & Retention
     single_template_bonus_renders: int = 5

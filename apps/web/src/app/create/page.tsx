@@ -1,0 +1,1132 @@
+"use client";
+
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  Crown,
+  FileAudio,
+  Film,
+  Image as ImageIcon,
+  Layers,
+  Link2,
+  Loader2,
+  Plus,
+  ShieldCheck,
+  Sparkles,
+  Trash2,
+  Upload,
+  Wand2,
+} from "lucide-react";
+import {
+  api,
+  type AIJobMode,
+  type AIJobResponse,
+  type AIJobStatus,
+  type AssetRole,
+  type StoryboardDraft,
+  type StoryboardSceneDraft,
+  type UserAsset,
+} from "@/lib/api";
+import { formatRelativeDate } from "@/lib/format";
+import {
+  CheckoutModal,
+  type CheckoutTarget,
+} from "@/components/billing/checkout-modal";
+import { AuthGuard } from "@/components/layout/auth-guard";
+import { PublicNavbar } from "@/components/layout/public-navbar";
+import { useAuth } from "@/components/providers/auth-provider";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+const ASSET_ROLE_OPTIONS: { value: AssetRole; label: string }[] = [
+  { value: "HERO_PHOTO", label: "Foto Utama" },
+  { value: "DEVICE_FRAME", label: "Gambar HP / Frame" },
+  { value: "STICKER", label: "Stiker / Objek" },
+  { value: "LOGO", label: "Logo / Watermark" },
+  { value: "BACKGROUND", label: "Latar Belakang" },
+  { value: "AUDIO_TRACK", label: "Audio / Lagu" },
+];
+
+const SCENE_MODULE_OPTIONS: StoryboardSceneDraft["module"][] = [
+  "CODE_EDITOR_WINDOW",
+  "SYNCED_LYRICS_VIEW",
+  "KINETIC_TYPO_SOLO",
+  "PHOTO_VELOCITY_CUT",
+  "DEVICE_CAMERA_INTRO",
+  "PHONE_MOCKUP_STAGE",
+  "VINYL_TURNTABLE",
+  "RIBBON_PATH_TYPOGRAPHY",
+  "MUSIC_PLAYER_OUTRO",
+];
+
+const PROMPT_PRESETS = [
+  {
+    label: "VS Code + Lirik",
+    prompt:
+      "Video coding VS Code 3D makro tema dracula dengan kode Rust/TypeScript emosional dan transisi ke lirik tersinkronisasi bergaya editorial 9:16 60fps",
+  },
+  {
+    label: "Jedag-Jedug 3 Foto",
+    prompt:
+      "Video Jedag-Jedug TikTok 9:16 60fps build-up caption gelap 2 baris, beat drop ayunan CapCut smooth dengan 3 foto bergantian dan outro white flash",
+  },
+  {
+    label: "Editorial HP + Vinyl",
+    prompt:
+      "Video lirik lagu 9:16 60fps dibuka lensa kamera HP, masuk mockup layar foto dengan Dynamic Island, lirik plum, piringan vinyl berputar, dan music player outro",
+  },
+];
+
+const PIPELINE_STEPS: {
+  key: AIJobStatus;
+  label: string;
+  desc: string;
+}[] = [
+  {
+    key: "QUEUED",
+    label: "Queued",
+    desc: "Masuk antrean ARQ Redis",
+  },
+  {
+    key: "SCRAPING",
+    label: "Scraping",
+    desc: "Unduh video referensi & ekstrak audio .wav",
+  },
+  {
+    key: "ANALYZING",
+    label: "Analyzing",
+    desc: "Ekstrak BPM, beatFrames 60fps & scene cuts",
+  },
+  {
+    key: "GENERATING",
+    label: "Generating Blueprint",
+    desc: "Gemini Structured Output + Pydantic auto-repair",
+  },
+  {
+    key: "DONE",
+    label: "Siap di Studio",
+    desc: "Template & proyek otomatis tersimpan",
+  },
+];
+
+interface AttachedAssetItem {
+  asset: UserAsset;
+  role: AssetRole;
+  file?: File;
+}
+
+function guessInitialRole(file: File): AssetRole {
+  if (file.type.startsWith("audio/")) return "AUDIO_TRACK";
+  const lower = file.name.toLowerCase();
+  if (lower.includes("phone") || lower.includes("iphone") || lower.includes("hp") || lower.includes("frame")) {
+    return "DEVICE_FRAME";
+  }
+  if (lower.includes("logo") || lower.includes("watermark")) return "LOGO";
+  if (lower.includes("sticker") || lower.includes("stiker") || lower.includes("icon")) {
+    return "STICKER";
+  }
+  return "HERO_PHOTO";
+}
+
+function getStepOrder(status: AIJobStatus): number {
+  switch (status) {
+    case "QUEUED":
+      return 0;
+    case "SCRAPING":
+      return 1;
+    case "ANALYZING":
+      return 2;
+    case "GENERATING":
+      return 3;
+    case "DONE":
+      return 4;
+    case "FAILED":
+      return -1;
+  }
+}
+
+function FreePaywallView({ onUpgraded }: { onUpgraded: () => void }) {
+  const [checkoutTarget, setCheckoutTarget] = useState<CheckoutTarget | null>(
+    null
+  );
+
+  return (
+    <div className="min-h-screen bg-background text-foreground">
+      <PublicNavbar />
+      <main className="mx-auto max-w-4xl px-4 py-16 sm:px-6 lg:px-8">
+        <div className="overflow-hidden rounded-2xl border border-[#262932] bg-[#0D0E11] p-8 text-[#F4F5F7] shadow-2xl sm:p-12">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Badge variant="default" className="gap-1.5 px-3 py-1">
+              <Crown className="h-3.5 w-3.5" />
+              FITUR EKSKLUSIF PREMIUM
+            </Badge>
+            <span className="font-mono text-xs text-[#9499A6]">
+              AI TEMPLATE STUDIO · 60FPS
+            </span>
+          </div>
+
+          <h1 className="font-display mt-5 text-3xl font-bold leading-tight sm:text-4xl">
+            Ubah Link TikTok &amp; Prompt Teks Menjadi Template Remotion Siap
+            Edit.
+          </h1>
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#9499A6] sm:text-base">
+            Akun Anda saat ini berstatus <strong className="text-white">FREE</strong>.
+            Upgrade ke <strong className="text-[#FF4D2D]">Paket Premium Bulanan</strong>{" "}
+            untuk membuka AI Studio lengkap dengan analisis beat otomatis,
+            Storyboard Preview, dan Upload Aset Kustom.
+          </p>
+
+          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {[
+              {
+                icon: Link2,
+                title: "Link TikTok & Hybrid",
+                desc: "Ekstrak BPM, beatFrames 60fps & scene cut otomatis via FFmpeg, PySceneDetect, dan librosa.",
+              },
+              {
+                icon: Upload,
+                title: "Upload Aset Kustom",
+                desc: "Sematkan frame HP PNG, foto utama, stiker, logo, & lagu Anda langsung ke Blueprint AI.",
+              },
+              {
+                icon: Wand2,
+                title: "30x AI + 50x Render",
+                desc: "Kuota bulanan besar dengan proteksi auto-refund penuh jika generate atau render gagal.",
+              },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.title}
+                  className="rounded-xl border border-[#262932] bg-[#16181D] p-4"
+                >
+                  <Icon className="h-5 w-5 text-[#FF4D2D]" />
+                  <h2 className="font-display mt-3 text-sm font-bold text-white">
+                    {item.title}
+                  </h2>
+                  <p className="mt-1 text-xs leading-relaxed text-[#9499A6]">
+                    {item.desc}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <Button
+              type="button"
+              size="lg"
+              onClick={() =>
+                setCheckoutTarget({ kind: "premium", priceIdr: 149_000 })
+              }
+            >
+              <Crown className="h-4 w-4" />
+              Upgrade Premium — Rp 149.000/bln
+              <ArrowRight className="h-4 w-4" />
+            </Button>
+            <Button asChild size="lg" variant="studioOutline">
+              <Link href="/pricing">Lihat Detail Paket di /pricing</Link>
+            </Button>
+          </div>
+        </div>
+      </main>
+
+      <CheckoutModal
+        open={checkoutTarget !== null}
+        target={checkoutTarget}
+        onClose={() => setCheckoutTarget(null)}
+        onPaid={() => onUpgraded()}
+      />
+    </div>
+  );
+}
+
+function CreateStudioContent() {
+  const { user, refreshUser } = useAuth();
+  const isPremium = user?.plan === "PREMIUM";
+
+  const [mode, setMode] = useState<AIJobMode>("PROMPT");
+  const [tiktokUrl, setTiktokUrl] = useState("");
+  const [promptText, setPromptText] = useState("");
+  const [attachedAssets, setAttachedAssets] = useState<AttachedAssetItem[]>([]);
+  const [uploadingFiles, setUploadingFiles] = useState(false);
+  const [uploadingRefVideo, setUploadingRefVideo] = useState(false);
+
+  const [storyboard, setStoryboard] = useState<StoryboardDraft | null>(null);
+  const [loadingStoryboard, setLoadingStoryboard] = useState(false);
+
+  const [activeJob, setActiveJob] = useState<AIJobResponse | null>(null);
+  const [recentJobs, setRecentJobs] = useState<AIJobResponse[]>([]);
+  const [submittingJob, setSubmittingJob] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const dropInputRef = useRef<HTMLInputElement>(null);
+
+  const loadRecentJobs = useCallback(async () => {
+    if (!isPremium) return;
+    try {
+      const list = await api.ai.listJobs();
+      setRecentJobs(list);
+    } catch {
+      // ignore
+    }
+  }, [isPremium]);
+
+  useEffect(() => {
+    void loadRecentJobs();
+  }, [loadRecentJobs]);
+
+  // Poll active AI job every 2s until DONE or FAILED
+  useEffect(() => {
+    if (
+      !activeJob ||
+      activeJob.status === "DONE" ||
+      activeJob.status === "FAILED"
+    ) {
+      return;
+    }
+
+    const jobId = activeJob.id;
+    let cancelled = false;
+
+    const timer = window.setInterval(async () => {
+      try {
+        const updated = await api.ai.getJob(jobId);
+        if (cancelled) return;
+        setActiveJob(updated);
+        if (updated.status === "DONE" || updated.status === "FAILED") {
+          window.clearInterval(timer);
+          await Promise.all([refreshUser(), loadRecentJobs()]);
+        }
+      } catch {
+        // transient polling failure
+      }
+    }, 2000);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [activeJob?.id, activeJob?.status, refreshUser, loadRecentJobs]);
+
+  if (!isPremium) {
+    return <FreePaywallView onUpgraded={() => void refreshUser()} />;
+  }
+
+  const handleMultiFileUpload = async (fileList: FileList | null) => {
+    if (!fileList || fileList.length === 0) return;
+    setUploadingFiles(true);
+    setError(null);
+    try {
+      const files = Array.from(fileList);
+      const uploadedItems: AttachedAssetItem[] = [];
+      for (const file of files) {
+        const initialRole = guessInitialRole(file);
+        const uploaded = await api.assets.upload(file, initialRole);
+        uploadedItems.push({ asset: uploaded, role: initialRole, file });
+      }
+      setAttachedAssets((prev) => [...prev, ...uploadedItems]);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Gagal mengunggah aset kustom."
+      );
+    } finally {
+      setUploadingFiles(false);
+    }
+  };
+
+  const handleChangeAssetRole = async (idx: number, newRole: AssetRole) => {
+    const item = attachedAssets[idx];
+    if (!item || item.role === newRole) return;
+    if (item.file) {
+      setUploadingFiles(true);
+      try {
+        const reuploaded = await api.assets.upload(item.file, newRole);
+        setAttachedAssets((prev) =>
+          prev.map((entry, i) =>
+            i === idx ? { ...entry, asset: reuploaded, role: newRole } : entry
+          )
+        );
+      } catch (err) {
+        setError(
+          err instanceof Error ? err.message : "Gagal mengubah role aset."
+        );
+      } finally {
+        setUploadingFiles(false);
+      }
+    } else {
+      setAttachedAssets((prev) =>
+        prev.map((entry, i) =>
+          i === idx ? { ...entry, role: newRole } : entry
+        )
+      );
+    }
+  };
+
+  const handleUploadLocalRefVideo = async (file: File) => {
+    setUploadingRefVideo(true);
+    setError(null);
+    try {
+      const uploaded = await api.assets.upload(file, "BACKGROUND");
+      setTiktokUrl(uploaded.public_url);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Gagal mengunggah video referensi."
+      );
+    } finally {
+      setUploadingRefVideo(false);
+    }
+  };
+
+  const handleGenerateStoryboard = async () => {
+    setError(null);
+    setLoadingStoryboard(true);
+    try {
+      const draft = await api.ai.storyboard({
+        mode,
+        prompt_text: promptText.trim() || undefined,
+        tiktok_url: tiktokUrl.trim() || undefined,
+        attached_asset_ids: attachedAssets.map((a) => a.asset.id),
+      });
+      setStoryboard(draft);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Gagal membuat draft storyboard."
+      );
+    } finally {
+      setLoadingStoryboard(false);
+    }
+  };
+
+  const handleGenerateBlueprint = async () => {
+    setError(null);
+    setSubmittingJob(true);
+    try {
+      const job = await api.ai.generate({
+        mode,
+        prompt_text: promptText.trim() || undefined,
+        tiktok_url: tiktokUrl.trim() || undefined,
+        attached_asset_ids: attachedAssets.map((a) => a.asset.id),
+        storyboard_json: mode === "TIKTOK_URL" ? null : storyboard,
+      });
+      setActiveJob(job);
+      await refreshUser();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Gagal memulai pipeline AI Generate."
+      );
+    } finally {
+      setSubmittingJob(false);
+    }
+  };
+
+  const updateStoryboardScene = (
+    idx: number,
+    patch: Partial<StoryboardSceneDraft>
+  ) => {
+    setStoryboard((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        scenes: prev.scenes.map((s, i) => (i === idx ? { ...s, ...patch } : s)),
+      };
+    });
+  };
+
+  const addStoryboardScene = () => {
+    setStoryboard((prev) => {
+      if (!prev) return prev;
+      const nextIndex = prev.scenes.length + 1;
+      return {
+        ...prev,
+        scenes: [
+          ...prev.scenes,
+          {
+            index: nextIndex,
+            module: "KINETIC_TYPO_SOLO",
+            duration_sec: 3.0,
+            visual_description: "Transisi teks kinetik penutup dengan bloom halus",
+            text_or_lyrics: "OneRemo 60FPS",
+            camera_note: "expoOut zoom punch",
+          },
+        ],
+      };
+    });
+  };
+
+  const removeStoryboardScene = (idx: number) => {
+    setStoryboard((prev) => {
+      if (!prev || prev.scenes.length <= 1) return prev;
+      const remaining = prev.scenes
+        .filter((_, i) => i !== idx)
+        .map((s, i) => ({ ...s, index: i + 1 }));
+      return { ...prev, scenes: remaining };
+    });
+  };
+
+  const isRunningJob =
+    submittingJob ||
+    (activeJob !== null &&
+      activeJob.status !== "DONE" &&
+      activeJob.status !== "FAILED");
+
+  const activeOrder = activeJob ? getStepOrder(activeJob.status) : -2;
+
+  return (
+    <div className="studio-dark flex min-h-screen flex-col bg-[#0D0E11] text-[#F4F5F7]">
+      {/* Top Studio Header */}
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[#262932] bg-[#16181D] px-4 sm:px-6">
+        <div className="flex items-center gap-3">
+          <Button asChild size="sm" variant="studioGhost" className="px-2">
+            <Link href="/dashboard">
+              <ArrowLeft className="h-4 w-4" />
+              <span className="hidden sm:inline">Dashboard</span>
+            </Link>
+          </Button>
+          <div className="h-5 w-px bg-[#262932]" />
+          <div className="flex items-center gap-2">
+            <Wand2 className="h-4 w-4 text-[#FF4D2D]" />
+            <span className="font-display text-sm font-bold sm:text-base">
+              AI Template Studio
+            </span>
+            <Badge variant="default" className="gap-1 px-2 py-0 text-[10px]">
+              <Crown className="h-2.5 w-2.5" />
+              PREMIUM
+            </Badge>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <div className="rounded-lg border border-[#262932] bg-[#0D0E11] px-3 py-1 text-xs">
+            <span className="text-[#9499A6]">AI Quota: </span>
+            <span className="font-mono-tabular font-bold text-white">
+              {user?.ai_quota_left ?? 0}
+            </span>
+          </div>
+          <Button asChild size="sm" variant="studioOutline">
+            <Link href="/billing">Billing</Link>
+          </Button>
+        </div>
+      </header>
+
+      {/* 2-Column Dark Workspace */}
+      <main className="mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 gap-6 p-4 sm:p-6 lg:grid-cols-12">
+        {/* LEFT COLUMN: Mode, Inputs, Asset Dropzone */}
+        <section className="space-y-5 lg:col-span-6">
+          <div className="rounded-2xl border border-[#262932] bg-[#16181D] p-5">
+            <div className="mb-4 flex items-center justify-between">
+              <h1 className="font-display text-lg font-bold">
+                1. Pilih Mode &amp; Instruksi AI
+              </h1>
+              <span className="font-mono text-[10px] text-[#9499A6]">
+                GEMINI + ARQ PIPELINE
+              </span>
+            </div>
+
+            {/* Mode Tabs */}
+            <div className="grid grid-cols-3 gap-2 rounded-xl border border-[#262932] bg-[#0D0E11] p-1.5">
+              {(
+                [
+                  { id: "TIKTOK_URL", label: "Link TikTok", icon: Link2 },
+                  { id: "PROMPT", label: "Prompt Teks", icon: Sparkles },
+                  { id: "HYBRID", label: "Hybrid", icon: Layers },
+                ] as const
+              ).map((m) => {
+                const Icon = m.icon;
+                const active = mode === m.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => setMode(m.id)}
+                    className={cn(
+                      "flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-all",
+                      active
+                        ? "bg-[#FF4D2D] text-white shadow-sm"
+                        : "text-[#9499A6] hover:bg-[#1E2129] hover:text-white"
+                    )}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    {m.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* TikTok Link / Reference Video Input */}
+            {(mode === "TIKTOK_URL" || mode === "HYBRID") && (
+              <div className="mt-4 space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-medium text-[#D7DAE2]">
+                    Link Video TikTok (atau Upload Video Referensi .mp4)
+                  </label>
+                  <label className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-medium text-[#60A5FA] hover:underline">
+                    <Film className="h-3 w-3" />
+                    {uploadingRefVideo ? "Mengunggah..." : "Upload MP4 Lokal"}
+                    <input
+                      type="file"
+                      accept="video/mp4,video/quicktime,video/webm"
+                      className="hidden"
+                      disabled={uploadingRefVideo}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) void handleUploadLocalRefVideo(file);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                </div>
+                <input
+                  type="text"
+                  value={tiktokUrl}
+                  onChange={(e) => setTiktokUrl(e.target.value)}
+                  placeholder="https://www.tiktok.com/@username/video/... atau path/URL video lokal"
+                  className="w-full rounded-lg border border-[#262932] bg-[#0D0E11] px-3 py-2.5 text-xs text-white placeholder:text-[#5B6070] focus:border-[#1F6FEB] focus:outline-none"
+                />
+                <p className="text-[11px] text-[#9499A6]">
+                  Video hasil scrape otomatis dihapus segera setelah analisis
+                  beat &amp; Blueprint JSON selesai.
+                </p>
+              </div>
+            )}
+
+            {/* Prompt Input */}
+            {(mode === "PROMPT" || mode === "HYBRID") && (
+              <div className="mt-4 space-y-2">
+                <label className="block text-xs font-medium text-[#D7DAE2]">
+                  Deskripsi Gaya, Lirik, Kode, &amp; Alur Video
+                </label>
+                <textarea
+                  rows={4}
+                  value={promptText}
+                  onChange={(e) => setPromptText(e.target.value)}
+                  placeholder="Contoh: Buat video coding VS Code 3D makro tema dracula dengan potongan kode Rust + lirik galau 9:16 60fps..."
+                  className="studio-scroll w-full rounded-lg border border-[#262932] bg-[#0D0E11] px-3 py-2.5 text-xs leading-relaxed text-white placeholder:text-[#5B6070] focus:border-[#1F6FEB] focus:outline-none"
+                />
+                <div className="flex flex-wrap gap-1.5">
+                  {PROMPT_PRESETS.map((preset) => (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() => setPromptText(preset.prompt)}
+                      className="rounded-md border border-[#262932] bg-[#0D0E11] px-2.5 py-1 text-[11px] text-[#9499A6] transition hover:border-[#FF4D2D]/60 hover:text-white"
+                    >
+                      + {preset.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Multi-File Asset Dropzone */}
+          <div className="rounded-2xl border border-[#262932] bg-[#16181D] p-5">
+            <div className="mb-3 flex items-center justify-between">
+              <div>
+                <h2 className="font-display text-base font-bold">
+                  2. Asset Dropzone (Opsional)
+                </h2>
+                <p className="text-xs text-[#9499A6]">
+                  Upload gambar HP PNG, foto utama, stiker, logo, atau audio —
+                  AI otomatis mengikatnya ke{" "}
+                  <code className="font-mono text-[10px]">editableSlots</code>.
+                </p>
+              </div>
+              <Badge variant="studio" className="font-mono text-[10px]">
+                {attachedAssets.length} aset
+              </Badge>
+            </div>
+
+            <div
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                void handleMultiFileUpload(e.dataTransfer.files);
+              }}
+              onClick={() => dropInputRef.current?.click()}
+              className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-[#343948] bg-[#0D0E11] px-4 py-6 text-center transition hover:border-[#FF4D2D]/70 hover:bg-[#12141A]"
+            >
+              {uploadingFiles ? (
+                <Loader2 className="h-6 w-6 animate-spin text-[#FF4D2D]" />
+              ) : (
+                <Upload className="h-6 w-6 text-[#FF4D2D]" />
+              )}
+              <p className="mt-2 text-xs font-semibold text-white">
+                {uploadingFiles
+                  ? "Mengunggah aset..."
+                  : "Klik atau tarik banyak file ke sini"}
+              </p>
+              <p className="mt-0.5 text-[11px] text-[#9499A6]">
+                PNG, JPG, WEBP, SVG, MP3, WAV (maks 50 MB / file)
+              </p>
+              <input
+                ref={dropInputRef}
+                type="file"
+                multiple
+                accept="image/*,audio/*"
+                className="hidden"
+                onChange={(e) => {
+                  void handleMultiFileUpload(e.target.files);
+                  e.target.value = "";
+                }}
+              />
+            </div>
+
+            {attachedAssets.length > 0 && (
+              <div className="mt-3 space-y-2">
+                {attachedAssets.map((item, idx) => (
+                  <div
+                    key={`${item.asset.id}-${idx}`}
+                    className="flex items-center justify-between gap-2.5 rounded-lg border border-[#262932] bg-[#0D0E11] p-2.5"
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-md border border-[#262932] bg-[#16181D]">
+                        {item.asset.file_type === "IMAGE" ? (
+                          <img
+                            src={item.asset.public_url}
+                            alt={item.asset.original_name}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : item.asset.file_type === "AUDIO" ? (
+                          <FileAudio className="h-4 w-4 text-emerald-400" />
+                        ) : (
+                          <ImageIcon className="h-4 w-4 text-[#9499A6]" />
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-medium text-white">
+                          {item.asset.original_name}
+                        </p>
+                        <p className="font-mono text-[10px] text-[#9499A6]">
+                          {item.asset.file_type}
+                          {item.asset.width
+                            ? ` · ${item.asset.width}×${item.asset.height}`
+                            : ""}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <select
+                        value={item.role}
+                        onChange={(e) =>
+                          void handleChangeAssetRole(
+                            idx,
+                            e.target.value as AssetRole
+                          )
+                        }
+                        aria-label="Pilih role aset"
+                        className="rounded-md border border-[#262932] bg-[#16181D] px-2 py-1 text-[11px] text-[#F4F5F7] focus:border-[#1F6FEB] focus:outline-none"
+                      >
+                        {ASSET_ROLE_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setAttachedAssets((prev) =>
+                            prev.filter((_, i) => i !== idx)
+                          )
+                        }
+                        aria-label="Hapus aset"
+                        className="rounded p-1.5 text-[#9499A6] hover:bg-[#1E2129] hover:text-red-400"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {error && (
+            <div className="flex items-start gap-2.5 rounded-xl border border-red-500/35 bg-red-500/10 p-3.5 text-xs text-red-200">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          {/* Action Buttons */}
+          <div className="flex flex-col gap-2.5 sm:flex-row">
+            {(mode === "PROMPT" || mode === "HYBRID") && (
+              <Button
+                type="button"
+                size="lg"
+                variant="studioOutline"
+                className="flex-1"
+                onClick={() => void handleGenerateStoryboard()}
+                disabled={loadingStoryboard || isRunningJob}
+              >
+                {loadingStoryboard ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Menyusun Storyboard...
+                  </>
+                ) : (
+                  <>
+                    <Layers className="h-4 w-4 text-[#FF4D2D]" />
+                    {storyboard ? "Regenerate Storyboard" : "Buat Draft Storyboard"}
+                  </>
+                )}
+              </Button>
+            )}
+
+            <Button
+              type="button"
+              size="lg"
+              className="flex-1 font-semibold"
+              onClick={() => void handleGenerateBlueprint()}
+              disabled={isRunningJob || loadingStoryboard}
+            >
+              {isRunningJob ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Menjalankan AI Pipeline...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-4 w-4" />
+                  Generate Blueprint 60fps
+                </>
+              )}
+            </Button>
+          </div>
+
+          <div className="flex items-center gap-2 text-[11px] text-[#9499A6]">
+            <ShieldCheck className="h-4 w-4 shrink-0 text-[#60A5FA]" />
+            <span>
+              1 generate = 1 AI Quota. Kuota otomatis dikembalikan utuh jika
+              pipeline gagal.
+            </span>
+          </div>
+        </section>
+
+        {/* RIGHT COLUMN: Editable Storyboard + Live Pipeline Progress Tracker */}
+        <section className="space-y-5 lg:col-span-6">
+          {/* Live Pipeline Progress Tracker */}
+          <div className="rounded-2xl border border-[#262932] bg-[#16181D] p-5">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="font-display text-base font-bold">
+                Live Pipeline Progress
+              </h2>
+              {activeJob ? (
+                <Badge
+                  variant={
+                    activeJob.status === "DONE"
+                      ? "secondary"
+                      : activeJob.status === "FAILED"
+                        ? "default"
+                        : "studioAccent"
+                  }
+                  className="font-mono text-[10px]"
+                >
+                  {activeJob.status}
+                </Badge>
+              ) : (
+                <span className="font-mono text-[10px] text-[#9499A6]">
+                  SIAP BERJALAN
+                </span>
+              )}
+            </div>
+
+            <div className="space-y-2.5">
+              {PIPELINE_STEPS.map((step, idx) => {
+                const isDone = activeOrder > idx || activeJob?.status === "DONE";
+                const isCurrent =
+                  activeJob?.status === step.key && activeJob.status !== "DONE";
+                const isSkipped =
+                  activeJob &&
+                  activeJob.mode === "PROMPT" &&
+                  (step.key === "SCRAPING" || step.key === "ANALYZING") &&
+                  activeOrder >= 3;
+
+                return (
+                  <div
+                    key={step.key}
+                    className={cn(
+                      "flex items-center gap-3 rounded-xl border px-3.5 py-2.5 transition-all",
+                      isCurrent
+                        ? "border-[#FF4D2D]/60 bg-[#FF4D2D]/10"
+                        : isDone
+                          ? "border-emerald-500/25 bg-emerald-500/5"
+                          : "border-[#262932] bg-[#0D0E11]"
+                    )}
+                  >
+                    <div
+                      className={cn(
+                        "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold",
+                        isDone
+                          ? "bg-emerald-500 text-black"
+                          : isCurrent
+                            ? "bg-[#FF4D2D] text-white"
+                            : "bg-[#1E2129] text-[#9499A6]"
+                      )}
+                    >
+                      {isDone ? (
+                        <Check className="h-3.5 w-3.5" />
+                      ) : isCurrent ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        idx + 1
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-semibold text-white">
+                        {step.label}
+                        {isSkipped && (
+                          <span className="ml-2 text-[10px] font-normal text-[#9499A6]">
+                            (dilewati pada mode Prompt)
+                          </span>
+                        )}
+                      </p>
+                      <p className="text-[11px] text-[#9499A6]">{step.desc}</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Completed CTA -> Buka di Studio Editor */}
+            {activeJob?.status === "DONE" && activeJob.project_id && (
+              <div className="mt-4 space-y-3 rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-4">
+                <div className="flex items-start gap-2.5">
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />
+                  <div>
+                    <p className="font-display text-sm font-bold text-white">
+                      Blueprint Valid &amp; Proyek Studio Siap!
+                    </p>
+                    <p className="mt-0.5 text-xs text-emerald-200/90">
+                      {activeJob.result_template_title || "Template AI Baru"} telah
+                      ditambahkan ke Dashboard Anda.
+                    </p>
+                  </div>
+                </div>
+                <Button asChild size="lg" className="w-full font-semibold">
+                  <Link href={`/studio/${activeJob.project_id}`}>
+                    <Sparkles className="h-4 w-4" />
+                    Buka di Studio Editor
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </Button>
+              </div>
+            )}
+
+            {/* Failed Auto-Refund Box */}
+            {activeJob?.status === "FAILED" && (
+              <div className="mt-4 rounded-xl border border-red-500/35 bg-red-500/10 p-3.5 text-xs text-red-200">
+                <p className="font-semibold text-red-300">
+                  AI Generate gagal — 1 kuota AI dikembalikan otomatis
+                </p>
+                {activeJob.error_message && (
+                  <p className="mt-1 break-words text-[11px] text-red-200/80">
+                    {activeJob.error_message}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Editable Storyboard Preview (Prompt / Hybrid) */}
+          {(mode === "PROMPT" || mode === "HYBRID") && (
+            <div className="rounded-2xl border border-[#262932] bg-[#16181D] p-5">
+              <div className="mb-3 flex items-center justify-between">
+                <div>
+                  <h2 className="font-display text-base font-bold">
+                    Storyboard Preview (Editable)
+                  </h2>
+                  <p className="text-xs text-[#9499A6]">
+                    Koreksi urutan scene, modul, durasi, atau teks sebelum
+                    dikonversi menjadi Blueprint JSON.
+                  </p>
+                </div>
+                {storyboard && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="studioOutline"
+                    onClick={addStoryboardScene}
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Scene
+                  </Button>
+                )}
+              </div>
+
+              {!storyboard ? (
+                <div className="rounded-xl border border-dashed border-[#262932] bg-[#0D0E11] px-4 py-8 text-center text-xs text-[#9499A6]">
+                  Klik <strong className="text-white">Buat Draft Storyboard</strong>{" "}
+                  di sebelah kiri untuk melihat dan mengedit rancangan scene AI
+                  terlebih dahulu, atau langsung klik{" "}
+                  <strong className="text-white">Generate Blueprint 60fps</strong>.
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                    <input
+                      type="text"
+                      value={storyboard.title}
+                      onChange={(e) =>
+                        setStoryboard({ ...storyboard, title: e.target.value })
+                      }
+                      className="font-display rounded-lg border border-[#262932] bg-[#0D0E11] px-3 py-1.5 text-xs font-bold text-white sm:col-span-2 focus:border-[#1F6FEB] focus:outline-none"
+                    />
+                    <div className="flex items-center gap-2 rounded-lg border border-[#262932] bg-[#0D0E11] px-3 py-1.5 font-mono text-xs text-[#D7DAE2]">
+                      <span>{storyboard.aspect_ratio}</span>
+                      <span className="text-[#5B6070]">·</span>
+                      <span>{Math.round(storyboard.bpm_estimate)} BPM</span>
+                    </div>
+                  </div>
+
+                  <div className="studio-scroll max-h-[340px] space-y-2.5 overflow-y-auto pr-1">
+                    {storyboard.scenes.map((scene, idx) => (
+                      <div
+                        key={idx}
+                        className="space-y-2 rounded-xl border border-[#262932] bg-[#0D0E11] p-3"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono-tabular flex h-5 w-5 items-center justify-center rounded bg-[#1E2129] text-[10px] font-bold text-[#FF4D2D]">
+                              {idx + 1}
+                            </span>
+                            <select
+                              value={scene.module}
+                              onChange={(e) =>
+                                updateStoryboardScene(idx, {
+                                  module: e.target
+                                    .value as StoryboardSceneDraft["module"],
+                                })
+                              }
+                              className="rounded border border-[#262932] bg-[#16181D] px-2 py-1 font-mono text-[11px] text-white focus:border-[#1F6FEB] focus:outline-none"
+                            >
+                              {SCENE_MODULE_OPTIONS.map((mod) => (
+                                <option key={mod} value={mod}>
+                                  {mod}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="number"
+                              min={1}
+                              max={30}
+                              step={0.5}
+                              value={scene.duration_sec}
+                              onChange={(e) =>
+                                updateStoryboardScene(idx, {
+                                  duration_sec: Math.max(
+                                    1,
+                                    Number(e.target.value) || 3
+                                  ),
+                                })
+                              }
+                              className="font-mono-tabular w-16 rounded border border-[#262932] bg-[#16181D] px-2 py-1 text-right text-[11px] text-white"
+                            />
+                            <span className="text-[10px] text-[#9499A6]">s</span>
+                            {storyboard.scenes.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() => removeStoryboardScene(idx)}
+                                className="rounded p-1 text-[#9499A6] hover:text-red-400"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        <input
+                          type="text"
+                          value={scene.visual_description}
+                          onChange={(e) =>
+                            updateStoryboardScene(idx, {
+                              visual_description: e.target.value,
+                            })
+                          }
+                          placeholder="Deskripsi visual scene..."
+                          className="w-full rounded border border-[#262932] bg-[#16181D] px-2.5 py-1.5 text-xs text-[#F4F5F7] focus:border-[#1F6FEB] focus:outline-none"
+                        />
+
+                        <input
+                          type="text"
+                          value={scene.text_or_lyrics}
+                          onChange={(e) =>
+                            updateStoryboardScene(idx, {
+                              text_or_lyrics: e.target.value,
+                            })
+                          }
+                          placeholder="Teks / lirik / kode yang tampil..."
+                          className="w-full rounded border border-[#262932] bg-[#16181D] px-2.5 py-1.5 font-mono text-[11px] text-[#9CE5F4] focus:border-[#1F6FEB] focus:outline-none"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Recent AI Jobs History */}
+          {recentJobs.length > 0 && (
+            <div className="rounded-2xl border border-[#262932] bg-[#16181D] p-5">
+              <h3 className="font-display mb-3 text-sm font-bold text-[#D7DAE2]">
+                Riwayat Generate AI Terakhir
+              </h3>
+              <div className="space-y-2">
+                {recentJobs.slice(0, 5).map((job) => (
+                  <div
+                    key={job.id}
+                    className="flex items-center justify-between gap-3 rounded-lg border border-[#262932] bg-[#0D0E11] px-3 py-2 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <Badge variant="studio" className="font-mono text-[9px]">
+                          {job.status}
+                        </Badge>
+                        <span className="truncate font-medium text-white">
+                          {job.result_template_title ||
+                            job.prompt_text?.slice(0, 48) ||
+                            job.mode}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-[10px] text-[#9499A6]">
+                        {formatRelativeDate(job.created_at)}
+                      </p>
+                    </div>
+
+                    {job.status === "DONE" && job.project_id ? (
+                      <Button asChild size="sm" variant="studioOutline">
+                        <Link href={`/studio/${job.project_id}`}>Studio</Link>
+                      </Button>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+      </main>
+    </div>
+  );
+}
+
+export default function CreatePage() {
+  return (
+    <AuthGuard dark>
+      <CreateStudioContent />
+    </AuthGuard>
+  );
+}

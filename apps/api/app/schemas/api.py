@@ -8,6 +8,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.models import (
     AcquiredVia,
+    AIJobMode,
+    AIJobStatus,
     AssetFileType,
     AssetRole,
     PlanType,
@@ -252,3 +254,40 @@ class BillingSummaryResponse(BaseModel):
     single_template_bonus_renders: int
     quota_packs: list[QuotaPackResponse]
     transactions: list[TransactionResponse]
+
+
+# -----------------------------------------------------------------------------
+# AI Template Studio Schemas (PREMIUM Only)
+# -----------------------------------------------------------------------------
+
+
+class AIStoryboardRequest(BaseModel):
+    mode: AIJobMode = AIJobMode.PROMPT
+    prompt_text: Optional[str] = Field(default=None, max_length=3000)
+    tiktok_url: Optional[str] = Field(default=None, max_length=1000)
+    attached_asset_ids: list[UUID] = Field(default_factory=list)
+
+
+class AIGenerateRequest(BaseModel):
+    mode: AIJobMode
+    prompt_text: Optional[str] = Field(default=None, max_length=3000)
+    tiktok_url: Optional[str] = Field(default=None, max_length=1000)
+    attached_asset_ids: list[UUID] = Field(default_factory=list)
+    storyboard_json: Optional[dict[str, Any]] = None
+
+
+class AIJobResponse(ORMModel):
+    id: UUID
+    user_id: UUID
+    mode: AIJobMode
+    tiktok_url: Optional[str] = None
+    prompt_text: Optional[str] = None
+    attached_asset_ids: list[str] = Field(default_factory=list)
+    storyboard_json: Optional[dict[str, Any]] = None
+    status: AIJobStatus
+    result_template_id: Optional[UUID] = None
+    result_template_title: Optional[str] = None
+    project_id: Optional[UUID] = None
+    error_message: Optional[str] = None
+    created_at: datetime
+    completed_at: Optional[datetime] = None

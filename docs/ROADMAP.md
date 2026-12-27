@@ -22,11 +22,11 @@
 - [ ] Uji coba integrasi Midtrans/Xendit Sandbox (opsional sebelum deploy).
 
 ## Wave 3: AI Studio (Link TikTok + Prompt + Custom Asset Upload)
-- [ ] Bangun endpoint `POST /api/assets/upload` + UI Dropzone Upload Aset dengan tag role (`DEVICE_FRAME`, `HERO_PHOTO`, `STICKER`, `LOGO`, `AUDIO_TRACK`).
-- [ ] Bangun service Python `tiktok_scraper.py` (`yt-dlp`) dan `audio_analyzer.py` (`FFmpeg` + `PySceneDetect` + `librosa`).
-- [ ] Bangun `gemini_ai.py` (Gemini API Structured Output + Golden Examples + Pydantic auto-repair loop).
-- [ ] Bangun halaman `/create` (khusus `PREMIUM`, paywall untuk `FREE`) dengan mode TikTok Link, Prompt (beserta konfirmasi Storyboard), dan Hybrid.
-- [ ] Pasang *auto-cleanup* file scrape sementara & file MP4 kedaluwarsa.
+- [x] Bangun endpoint `POST /api/assets/upload` + UI Dropzone Multi-File Upload Aset di `/create` dengan tag role (`DEVICE_FRAME`, `HERO_PHOTO`, `STICKER`, `LOGO`, `BACKGROUND`, `AUDIO_TRACK`).
+- [x] Bangun service Python `tiktok_scraper.py` (`yt-dlp` + dukungan file lokal) dan `audio_analyzer.py` (`FFmpeg` + `PySceneDetect` + `librosa`).
+- [x] Bangun `gemini_ai.py` (Google GenAI SDK Structured Output + 9 Scene Modules + 1–2 Golden Examples relevan + Pydantic auto-repair loop maks 2x + auto-binding aset user) berjalan async lewat ARQ Redis worker (`app.workers.ai_worker`).
+- [x] Bangun halaman `/create` (khusus `PREMIUM`, paywall elegan ke `/pricing` untuk `FREE`) dengan mode Link TikTok, Prompt (beserta Storyboard editable), Hybrid, & Live Pipeline Progress Tracker.
+- [x] Pasang *auto-cleanup* file `temp_scrape/` di blok `finally` + cron ARQ pembersih MP4 kedaluwarsa (>48 jam) + auto-refund `ai_quota_left` jika job gagal.
 
 ## Wave 4: Persiapan Produksi / Hosting
 - [ ] Ganti `.env` ke Cloudflare R2, PostgreSQL Cloud, Redis, dan Midtrans/Xendit Production.
