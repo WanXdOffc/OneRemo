@@ -1,4 +1,5 @@
 from collections.abc import AsyncGenerator
+import ssl
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from sqlalchemy.ext.asyncio import (
@@ -33,12 +34,18 @@ def normalize_async_database_url(raw_url: str) -> tuple[str, dict[str, object]]:
     # asyncpg rejects channel_binding in URL query params (common in Neon URLs)
     query_pairs.pop("channel_binding", None)
 
-    if sslmode in {"require", "verify-ca", "verify-full"} or ssl_param in {
-        "require",
-        "true",
-        "1",
-    }:
+    if sslmode in {"verify-ca", "verify-full"}:
         connect_args["ssl"] = True
+    elif sslmode == "require" or ssl_param in {"require", "true", "1"}:
+        # Match libpq `sslmode=require` semantics for Supabase/Neon poolers on Windows
+        ssl_ctx = ssl.create_default_context()
+        ssl_ctx.check_hostname = False
+        ssl_ctx.verify_mode = ssl.CERT_NONE
+        connect_args["ssl"] = ssl_ctx
+
+    # Supabase Transaction Pooler (:6543) requires disabling asyncpg statement cache
+    if "pooler.supabase.com" in parsed.netloc or ":6543" in parsed.netloc:
+        connect_args["statement_cache_size"] = 0
 
     clean_url = urlunsplit(
         (

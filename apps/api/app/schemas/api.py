@@ -1,0 +1,141 @@
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Any, Optional
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.models import (
+    AcquiredVia,
+    AssetFileType,
+    AssetRole,
+    PlanType,
+    TemplateCategory,
+    TemplateSourceType,
+    UserRole,
+)
+
+
+class ORMModel(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+
+# -----------------------------------------------------------------------------
+# Auth Schemas
+# -----------------------------------------------------------------------------
+
+
+class UserResponse(ORMModel):
+    id: UUID
+    email: str
+    name: str
+    avatar_url: Optional[str] = None
+    role: UserRole
+    plan: PlanType
+    plan_expires_at: Optional[datetime] = None
+    ai_quota_left: int
+    render_quota_left: int
+    created_at: datetime
+
+
+class AuthTokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: UserResponse
+
+
+class SupabaseGoogleAuthRequest(BaseModel):
+    supabase_access_token: str = Field(
+        min_length=10,
+        description="Supabase session access_token returned after Google OAuth sign-in.",
+    )
+
+
+class DevLoginRequest(BaseModel):
+    email: str = Field(default="dev@oneremo.local", min_length=3, max_length=255)
+    name: str = Field(default="OneRemo Dev", min_length=1, max_length=120)
+    plan: PlanType = PlanType.PREMIUM
+    grant_store_templates: bool = Field(
+        default=True,
+        description="In development mode, automatically grant seeded store templates into user_templates.",
+    )
+
+
+# -----------------------------------------------------------------------------
+# Store & Library Template Schemas
+# -----------------------------------------------------------------------------
+
+
+class TemplateSummaryResponse(ORMModel):
+    id: UUID
+    slug: str
+    title: str
+    description: str
+    category: TemplateCategory
+    source_type: TemplateSourceType
+    is_public_store: bool
+    price_idr: int
+    preview_video_url: Optional[str] = None
+    thumbnail_url: Optional[str] = None
+    created_at: datetime
+
+
+class TemplateDetailResponse(TemplateSummaryResponse):
+    creator_id: UUID
+    blueprint_json: dict[str, Any]
+
+
+class LibraryTemplateResponse(BaseModel):
+    id: UUID
+    acquired_via: AcquiredVia
+    acquired_at: datetime
+    template: TemplateDetailResponse
+
+
+# -----------------------------------------------------------------------------
+# Asset Upload Schemas
+# -----------------------------------------------------------------------------
+
+
+class UserAssetResponse(ORMModel):
+    id: UUID
+    user_id: UUID
+    file_type: AssetFileType
+    role: AssetRole
+    original_name: str
+    storage_key: str
+    public_url: str
+    width: Optional[int] = None
+    height: Optional[int] = None
+    created_at: datetime
+
+
+# -----------------------------------------------------------------------------
+# Project (Studio) Schemas
+# -----------------------------------------------------------------------------
+
+
+class ProjectCreateRequest(BaseModel):
+    template_id: UUID
+    title: Optional[str] = Field(default=None, min_length=1, max_length=160)
+    custom_props_json: dict[str, Any] = Field(default_factory=dict)
+
+
+class ProjectUpdateRequest(BaseModel):
+    title: Optional[str] = Field(default=None, min_length=1, max_length=160)
+    custom_props_json: Optional[dict[str, Any]] = None
+
+
+class ProjectResponse(ORMModel):
+    id: UUID
+    user_id: UUID
+    template_id: UUID
+    title: str
+    custom_props_json: dict[str, Any]
+    updated_at: datetime
+    created_at: datetime
+
+
+class ProjectDetailResponse(ProjectResponse):
+    template: TemplateDetailResponse

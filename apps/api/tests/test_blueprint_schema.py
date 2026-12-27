@@ -181,6 +181,6 @@ def test_local_storage_provider_and_app_mount(tmp_path: Path) -> None:
     asyncio.run(provider.delete("uploads/hello.txt"))
     assert not (tmp_path / "uploads" / "hello.txt").exists()
 
-    route_paths = {route.path for route in app.routes}
+    route_paths = {getattr(route, "path", None) for route in app.routes}
     assert "/health" in route_paths
     assert "/storage" in route_paths

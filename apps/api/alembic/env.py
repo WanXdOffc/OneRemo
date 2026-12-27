@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from app.core.config import settings
 from app.core.database import Base, normalize_async_database_url
+from app.models import models as _models  # noqa: F401 — register all 8 ORM tables on Base.metadata
 
 config = context.config
 

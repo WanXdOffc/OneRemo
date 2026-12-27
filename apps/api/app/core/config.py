@@ -34,10 +34,13 @@ class Settings(BaseSettings):
     # Payment Provider
     payment_driver: Literal["mock", "midtrans", "xendit"] = "mock"
 
-    # Auth & Security
+    # Auth & Security (Supabase Google OAuth + Shared JWT)
     jwt_secret: str = "dev-secret-change-me"
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 10080
+    supabase_url: str = ""
+    supabase_anon_key: str = ""
+    supabase_jwt_secret: str = ""
     google_client_id: str = ""
     google_client_secret: str = ""
     internal_api_secret: str = "dev-internal-secret"

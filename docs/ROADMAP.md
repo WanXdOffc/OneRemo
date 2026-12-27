@@ -9,8 +9,8 @@
 ## Wave 1: Core Web, Auth Google, Motion Engine & Render Lokal
 - [x] Bangun 9 *Scene Modules* di `packages/remotion` (termasuk `DEVICE_CAMERA_INTRO`, `PHONE_MOCKUP_STAGE`, `SYNCED_LYRICS_VIEW`, `VINYL_TURNTABLE`, `RIBBON_PATH_TYPOGRAPHY`, `MUSIC_PLAYER_OUTRO`, `PHOTO_VELOCITY_CUT`, `KINETIC_TYPO_SOLO`, dan `CODE_EDITOR_WINDOW`) + effect primitives (`CameraRig`, `TransitionWrapper`, `KineticText`).
 - [x] Buat 5 template seed Golden JSON mengikuti video referensi di `contoh video/` (`negoro-angin.golden.json`, `jedag-jedug.golden.json`, `jj-timur-su-panas.golden.json`, `lirik-vscode.golden.json`, `lirik-video.golden.json`) beserta aset & audio lokal di `packages/remotion/public/defaults/`.
-- [ ] Setup database PostgreSQL + migrasi Alembic di `apps/api` sesuai `docs/DATABASE_SCHEMA.md`.
-- [ ] Implementasi Autentikasi (**Login Google** + verifikasi JWT di FastAPI).
+- [x] Setup database PostgreSQL + migrasi Alembic di `apps/api` sesuai `docs/DATABASE_SCHEMA.md` (8 tabel + `seed.py` Golden JSON Store + REST API Store, Library, Assets, dan Projects).
+- [x] Implementasi Autentikasi (**Login Google via Supabase** + verifikasi JWT + `dev-login` development + guard `get_current_user` & `require_premium_user` di FastAPI).
 - [ ] Bangun halaman publik di `apps/web`: `/` (Homepage), `/store`, `/pricing`, `/login`.
 - [ ] Bangun halaman `/dashboard` dan `/studio/[projectId]` dengan `@remotion/player` + panel edit slot (foto, teks, aset, audio) secara real-time.
 - [ ] Bangun `apps/render-worker` (BullMQ + `@remotion/renderer`) hingga tombol **Export MP4 60fps** berhasil menghasilkan file MP4 lokal dan bisa di-download.
