@@ -185,6 +185,13 @@ ScrapbookPaperStyle = Literal[
 ]
 PolaroidSurfaceStyle = Literal["wood_warm", "linen_light", "dark_desk"]
 SunlitSurfaceStyle = Literal["warm_wall", "cream_paper", "soft_charcoal"]
+IosChatStyle = Literal["imessage", "whatsapp_dark", "ios_lockscreen_notif"]
+FilmStripOrientation = Literal["vertical", "horizontal"]
+NewspaperPaperTone = Literal["newsprint_warm", "editorial_white", "dark_zine"]
+NotesPaperStyle = Literal["apple_notes_light", "apple_notes_dark", "lined_journal"]
+NotesEmphasis = Literal["none", "circle_handdrawn", "underline_handdrawn", "highlight"]
+CelebrationFrameShape = Literal["arch", "oval", "rounded_card", "stamp_scallop"]
+CelebrationMood = Literal["warm_festive", "minimal_luxury", "pastel_playful"]
 
 
 class StrictBlueprintModel(BaseModel):
@@ -530,6 +537,124 @@ class SceneSunlitMinimalTypo(SceneBase):
     props: SunlitMinimalTypoProps
 
 
+class IosChatMessage(StrictBlueprintModel):
+    sender: str = Field(min_length=1, max_length=60)
+    text: str = Field(min_length=1, max_length=240)
+    textSlotId: Optional[str] = None
+    atFrame: int = Field(ge=0)
+    isMe: bool = False
+    timeLabel: str = Field(default="now", max_length=30)
+
+
+class IosChatNotificationProps(StrictBlueprintModel):
+    bgPhotoSlot: Optional[str] = None
+    headerTitleSlot: str
+    style: IosChatStyle = "imessage"
+    messages: list[IosChatMessage] = Field(min_length=1)
+
+
+class SceneIosChatNotification(SceneBase):
+    module: Literal["IOS_CHAT_NOTIFICATION"]
+    props: IosChatNotificationProps
+
+
+class FilmStripRollProps(StrictBlueprintModel):
+    photoSlots: list[str] = Field(min_length=1)
+    orientation: FilmStripOrientation = "vertical"
+    filmStockLabel: str = Field(default="KODAK PORTRA 400", max_length=60)
+    words: list[TimedWord] = Field(default_factory=list)
+    stopDurationFrames: int = Field(default=60, ge=15, le=300)
+
+
+class SceneFilmStripRoll(SceneBase):
+    module: Literal["FILM_STRIP_ROLL"]
+    props: FilmStripRollProps
+
+
+class NewspaperMagazineCollageProps(StrictBlueprintModel):
+    mastheadSlot: str
+    issueDateSlot: str
+    headlineSlot: str
+    photoSlots: list[str] = Field(min_length=1)
+    words: list[TimedWord] = Field(default_factory=list)
+    highlightColor: HexColor = "#F4D35E"
+    paperTone: NewspaperPaperTone = "newsprint_warm"
+
+
+class SceneNewspaperMagazineCollage(SceneBase):
+    module: Literal["NEWSPAPER_MAGAZINE_COLLAGE"]
+    props: NewspaperMagazineCollageProps
+
+
+class NotesStoryLine(StrictBlueprintModel):
+    text: str = Field(min_length=1, max_length=200)
+    textSlotId: Optional[str] = None
+    startFrame: int = Field(ge=0)
+    endFrame: int = Field(ge=1)
+    emphasis: NotesEmphasis = "none"
+
+
+class NotesStoryTypingProps(StrictBlueprintModel):
+    dateHeaderSlot: str
+    titleSlot: str
+    photoSlot: Optional[str] = None
+    paperStyle: NotesPaperStyle = "apple_notes_light"
+    lines: list[NotesStoryLine] = Field(min_length=1)
+
+
+class SceneNotesStoryTyping(SceneBase):
+    module: Literal["NOTES_STORY_TYPING"]
+    props: NotesStoryTypingProps
+
+
+class SpotifyWrappedCardProps(StrictBlueprintModel):
+    coverPhotoSlot: str
+    titleSlot: str
+    subtitleSlot: str
+    statNumberSlot: Optional[str] = None
+    statLabelSlot: Optional[str] = None
+    gradientColors: list[HexColor] = Field(
+        default_factory=lambda: ["#FF3B5C", "#7B2FF7", "#0E101A"],
+        min_length=2,
+        max_length=4,
+    )
+    tiltDeg: float = Field(default=-4, ge=-25, le=25)
+    words: list[TimedWord] = Field(default_factory=list)
+
+
+class SceneSpotifyWrappedCard(SceneBase):
+    module: Literal["SPOTIFY_WRAPPED_CARD"]
+    props: SpotifyWrappedCardProps
+
+
+class CelebrationGreetingStageProps(StrictBlueprintModel):
+    badgeTopSlot: str
+    mainTitleSlot: str
+    subtitleSlot: str
+    photoSlots: list[str] = Field(min_length=1, max_length=4)
+    frameShape: CelebrationFrameShape = "arch"
+    mood: CelebrationMood = "warm_festive"
+
+
+class SceneCelebrationGreetingStage(SceneBase):
+    module: Literal["CELEBRATION_GREETING_STAGE"]
+    props: CelebrationGreetingStageProps
+
+
+class GlassAlbumShowcaseProps(StrictBlueprintModel):
+    photoSlot: str
+    titleSlot: str
+    artistOrTagSlot: str
+    stickerAssetSlot: Optional[str] = None
+    words: list[TimedWord] = Field(default_factory=list)
+    showWaveform: bool = True
+
+
+class SceneGlassAlbumShowcase(SceneBase):
+    module: Literal["GLASS_ALBUM_SHOWCASE"]
+    props: GlassAlbumShowcaseProps
+
+
 Scene = Annotated[
     Union[
         SceneDeviceCameraIntro,
@@ -544,6 +669,13 @@ Scene = Annotated[
         SceneScrapbookCollageJourney,
         ScenePolaroidTableShowcase,
         SceneSunlitMinimalTypo,
+        SceneIosChatNotification,
+        SceneFilmStripRoll,
+        SceneNewspaperMagazineCollage,
+        SceneNotesStoryTyping,
+        SceneSpotifyWrappedCard,
+        SceneCelebrationGreetingStage,
+        SceneGlassAlbumShowcase,
     ],
     Field(discriminator="module"),
 ]

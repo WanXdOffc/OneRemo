@@ -86,6 +86,48 @@ const MODULE_META: Record<Scene["module"], ModuleDisplayMeta> = {
     trackColor: "#FCD34D",
     hasTextOverlay: true,
   },
+  IOS_CHAT_NOTIFICATION: {
+    label: "iOS Chat / Notification",
+    shortLabel: "iOS Chat",
+    trackColor: "#38BDF8",
+    hasTextOverlay: true,
+  },
+  FILM_STRIP_ROLL: {
+    label: "35mm Film Strip Roll",
+    shortLabel: "Film Strip",
+    trackColor: "#F59E0B",
+    hasTextOverlay: true,
+  },
+  NEWSPAPER_MAGAZINE_COLLAGE: {
+    label: "Newspaper Magazine",
+    shortLabel: "Newspaper",
+    trackColor: "#D6D3D1",
+    hasTextOverlay: true,
+  },
+  NOTES_STORY_TYPING: {
+    label: "Notes Story Typing",
+    shortLabel: "Notes Story",
+    trackColor: "#FACC15",
+    hasTextOverlay: true,
+  },
+  SPOTIFY_WRAPPED_CARD: {
+    label: "Spotify Wrapped Card",
+    shortLabel: "Wrapped Card",
+    trackColor: "#EC4899",
+    hasTextOverlay: true,
+  },
+  CELEBRATION_GREETING_STAGE: {
+    label: "Celebration Greeting",
+    shortLabel: "Greeting",
+    trackColor: "#FB7185",
+    hasTextOverlay: true,
+  },
+  GLASS_ALBUM_SHOWCASE: {
+    label: "Glass Album Showcase",
+    shortLabel: "Glass Album",
+    trackColor: "#818CF8",
+    hasTextOverlay: true,
+  },
 };
 
 export function getModuleDisplayMeta(module: Scene["module"]): ModuleDisplayMeta {
@@ -151,6 +193,18 @@ function collectPropSlotValues(
         for (const item of val) {
           if (typeof item === "string" && item.trim()) {
             textIds.add(item);
+          }
+        }
+      } else if (lower === "messages" || lower === "lines") {
+        for (const item of val) {
+          if (
+            item &&
+            typeof item === "object" &&
+            "textSlotId" in item &&
+            typeof (item as { textSlotId?: unknown }).textSlotId === "string"
+          ) {
+            const sid = (item as { textSlotId: string }).textSlotId.trim();
+            if (sid) textIds.add(sid);
           }
         }
       }

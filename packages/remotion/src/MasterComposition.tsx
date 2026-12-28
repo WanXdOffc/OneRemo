@@ -11,15 +11,22 @@ import type {
   Scene,
 } from "./schema";
 import {
+  CelebrationGreetingStage,
   CodeEditorWindow,
   DeviceCameraIntro,
+  FilmStripRoll,
+  GlassAlbumShowcase,
+  IosChatNotification,
   KineticTypoSolo,
   MusicPlayerOutro,
+  NewspaperMagazineCollage,
+  NotesStoryTyping,
   PhoneMockupStage,
   PhotoVelocityCut,
   PolaroidTableShowcase,
   RibbonPathTypography,
   ScrapbookCollageJourney,
+  SpotifyWrappedCard,
   SunlitMinimalTypo,
   SyncedLyricsView,
   VinylTurntable,
@@ -63,6 +70,20 @@ function renderSceneModule(scene: Scene, context: SceneRenderContext): React.Rea
       return <PolaroidTableShowcase props={scene.props} context={context} />;
     case "SUNLIT_MINIMAL_TYPO":
       return <SunlitMinimalTypo props={scene.props} context={context} />;
+    case "IOS_CHAT_NOTIFICATION":
+      return <IosChatNotification props={scene.props} context={context} />;
+    case "FILM_STRIP_ROLL":
+      return <FilmStripRoll props={scene.props} context={context} />;
+    case "NEWSPAPER_MAGAZINE_COLLAGE":
+      return <NewspaperMagazineCollage props={scene.props} context={context} />;
+    case "NOTES_STORY_TYPING":
+      return <NotesStoryTyping props={scene.props} context={context} />;
+    case "SPOTIFY_WRAPPED_CARD":
+      return <SpotifyWrappedCard props={scene.props} context={context} />;
+    case "CELEBRATION_GREETING_STAGE":
+      return <CelebrationGreetingStage props={scene.props} context={context} />;
+    case "GLASS_ALBUM_SHOWCASE":
+      return <GlassAlbumShowcase props={scene.props} context={context} />;
   }
 }
 

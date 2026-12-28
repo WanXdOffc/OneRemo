@@ -41,6 +41,13 @@ ALL_SCENE_MODULE_LITERALS = Literal[
     "SCRAPBOOK_COLLAGE_JOURNEY",
     "POLAROID_TABLE_SHOWCASE",
     "SUNLIT_MINIMAL_TYPO",
+    "IOS_CHAT_NOTIFICATION",
+    "FILM_STRIP_ROLL",
+    "NEWSPAPER_MAGAZINE_COLLAGE",
+    "NOTES_STORY_TYPING",
+    "SPOTIFY_WRAPPED_CARD",
+    "CELEBRATION_GREETING_STAGE",
+    "GLASS_ALBUM_SHOWCASE",
 ]
 
 
@@ -157,6 +164,22 @@ C. HIGH-ENERGY / VELOCITY / 3D TYPO / CODE MODULES:
     props: { layout [center_stack|staggered_diagonal|big_hook], logoAssetSlot?, visualStyle [editorial|neon_3d_grid|red_tiles|rgb_glitch_grid|ticker_rings|glow_particles|strobe_bw|radar_outro], tickerText, hudLabel, echoSubtitle, showBottomWaveform, words[min 1] }
 12. CODE_EDITOR_WINDOW: 3D macro VS Code typing editor with cursor-follow spring tracking & terminal output.
     props: { fileName, language, codeSnippet, theme [dark|monokai|dracula], typingSpeed, highlightLines[], showTerminalOutput, terminalText, tiltDeg, cameraMode [window|macro_follow], breadcrumb, errorTokens[], lineStartFrames?[] }
+
+D. UI STORYTELLING, ANALOG FILM, PRINT & GREETING MODULES (PACK A):
+13. IOS_CHAT_NOTIFICATION: Blurred background + bouncing typing indicator (`...` 20f prior) + glassmorphism chat bubbles/lockscreen notifications popping with spring & auto-scrolling upward.
+    props: { bgPhotoSlot?, headerTitleSlot, style [imessage|whatsapp_dark|ios_lockscreen_notif], messages[{sender, text, textSlotId?, atFrame, isMe, timeLabel}] }
+14. FILM_STRIP_ROLL: Authentic 35mm analog film strip (sprocket holes, `01A` monospace edge codes) gliding & pausing softly on each photo with slow zoom + celluloid sheen.
+    props: { photoSlots[min 1], orientation [vertical|horizontal], filmStockLabel, words[], stopDurationFrames }
+15. NEWSPAPER_MAGAZINE_COLLAGE: Editorial newspaper/magazine print layout with masthead, thin column rules, giant serif headline, SVG brush highlighter sweep, and monochrome-to-color photo reveal.
+    props: { mastheadSlot, issueDateSlot, headlineSlot, photoSlots[min 1], words[], highlightColor (#hex), paperTone [newsprint_warm|editorial_white|dark_zine] }
+16. NOTES_STORY_TYPING: Apple Notes / lined journal typing with blinking caret, hand-drawn SVG circle/underline/highlight emphasis, and optional mini taped photo.
+    props: { dateHeaderSlot, titleSlot, photoSlot?, paperStyle [apple_notes_light|apple_notes_dark|lined_journal], lines[{text, textSlotId?, startFrame, endFrame, emphasis [none|circle_handdrawn|underline_handdrawn|highlight]}] }
+17. SPOTIFY_WRAPPED_CARD: Fluid animated mesh gradient + 3D beveled glass card with diagonal specular sheen, animated stat count-up/progress bar, and bold Wrapped typography.
+    props: { coverPhotoSlot, titleSlot, subtitleSlot, statNumberSlot?, statLabelSlot?, gradientColors[2..4], tiltDeg, words[] }
+18. CELEBRATION_GREETING_STAGE: Versatile special-occasion greeting (holiday/birthday/anniversary/promo) with arch/oval/rounded/stamp photo frame, masked display title, and minimalist architectural vector ornaments.
+    props: { badgeTopSlot, mainTitleSlot, subtitleSlot, photoSlots[1..4], frameShape [arch|oval|rounded_card|stamp_scallop], mood [warm_festive|minimal_luxury|pastel_playful] }
+19. GLASS_ALBUM_SHOWCASE: 3D tilted frosted glass album card over adaptive photo-blurred color backdrop, micro-waveform, slowly rotating corner sticker/badge, and synced lyrics/quotes.
+    props: { photoSlot, titleSlot, artistOrTagSlot, stickerAssetSlot?, words[], showWaveform }
 
 STRICT BLUEPRINT RULES:
 - version MUST be "1.0".

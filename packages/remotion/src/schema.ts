@@ -254,6 +254,46 @@ export const SunlitSurfaceStyleSchema = z.enum([
   "soft_charcoal",
 ]);
 
+export const IosChatStyleSchema = z.enum([
+  "imessage",
+  "whatsapp_dark",
+  "ios_lockscreen_notif",
+]);
+
+export const FilmStripOrientationSchema = z.enum(["vertical", "horizontal"]);
+
+export const NewspaperPaperToneSchema = z.enum([
+  "newsprint_warm",
+  "editorial_white",
+  "dark_zine",
+]);
+
+export const NotesPaperStyleSchema = z.enum([
+  "apple_notes_light",
+  "apple_notes_dark",
+  "lined_journal",
+]);
+
+export const NotesEmphasisSchema = z.enum([
+  "none",
+  "circle_handdrawn",
+  "underline_handdrawn",
+  "highlight",
+]);
+
+export const CelebrationFrameShapeSchema = z.enum([
+  "arch",
+  "oval",
+  "rounded_card",
+  "stamp_scallop",
+]);
+
+export const CelebrationMoodSchema = z.enum([
+  "warm_festive",
+  "minimal_luxury",
+  "pastel_playful",
+]);
+
 // -----------------------------------------------------------------------------
 // Editable Slots
 // -----------------------------------------------------------------------------
@@ -650,6 +690,163 @@ export const SceneSunlitMinimalTypoSchema = z
   })
   .strict();
 
+export const IosChatMessageSchema = z
+  .object({
+    sender: z.string().min(1).max(60),
+    text: z.string().min(1).max(240),
+    textSlotId: z.string().optional(),
+    atFrame: z.number().int().min(0),
+    isMe: z.boolean().default(false),
+    timeLabel: z.string().max(30).default("now"),
+  })
+  .strict();
+
+export const IosChatNotificationPropsSchema = z
+  .object({
+    bgPhotoSlot: z.string().optional(),
+    headerTitleSlot: z.string(),
+    style: IosChatStyleSchema.default("imessage"),
+    messages: z.array(IosChatMessageSchema).min(1),
+  })
+  .strict();
+
+export const SceneIosChatNotificationSchema = z
+  .object({
+    ...sceneBaseShape,
+    module: z.literal("IOS_CHAT_NOTIFICATION"),
+    props: IosChatNotificationPropsSchema,
+  })
+  .strict();
+
+export const FilmStripRollPropsSchema = z
+  .object({
+    photoSlots: z.array(z.string()).min(1),
+    orientation: FilmStripOrientationSchema.default("vertical"),
+    filmStockLabel: z.string().max(60).default("KODAK PORTRA 400"),
+    words: z.array(TimedWordSchema).default([]),
+    stopDurationFrames: z.number().int().min(15).max(300).default(60),
+  })
+  .strict();
+
+export const SceneFilmStripRollSchema = z
+  .object({
+    ...sceneBaseShape,
+    module: z.literal("FILM_STRIP_ROLL"),
+    props: FilmStripRollPropsSchema,
+  })
+  .strict();
+
+export const NewspaperMagazineCollagePropsSchema = z
+  .object({
+    mastheadSlot: z.string(),
+    issueDateSlot: z.string(),
+    headlineSlot: z.string(),
+    photoSlots: z.array(z.string()).min(1),
+    words: z.array(TimedWordSchema).default([]),
+    highlightColor: HexColorSchema.default("#F4D35E"),
+    paperTone: NewspaperPaperToneSchema.default("newsprint_warm"),
+  })
+  .strict();
+
+export const SceneNewspaperMagazineCollageSchema = z
+  .object({
+    ...sceneBaseShape,
+    module: z.literal("NEWSPAPER_MAGAZINE_COLLAGE"),
+    props: NewspaperMagazineCollagePropsSchema,
+  })
+  .strict();
+
+export const NotesStoryLineSchema = z
+  .object({
+    text: z.string().min(1).max(200),
+    textSlotId: z.string().optional(),
+    startFrame: z.number().int().min(0),
+    endFrame: z.number().int().min(1),
+    emphasis: NotesEmphasisSchema.default("none"),
+  })
+  .strict();
+
+export const NotesStoryTypingPropsSchema = z
+  .object({
+    dateHeaderSlot: z.string(),
+    titleSlot: z.string(),
+    photoSlot: z.string().optional(),
+    paperStyle: NotesPaperStyleSchema.default("apple_notes_light"),
+    lines: z.array(NotesStoryLineSchema).min(1),
+  })
+  .strict();
+
+export const SceneNotesStoryTypingSchema = z
+  .object({
+    ...sceneBaseShape,
+    module: z.literal("NOTES_STORY_TYPING"),
+    props: NotesStoryTypingPropsSchema,
+  })
+  .strict();
+
+export const SpotifyWrappedCardPropsSchema = z
+  .object({
+    coverPhotoSlot: z.string(),
+    titleSlot: z.string(),
+    subtitleSlot: z.string(),
+    statNumberSlot: z.string().optional(),
+    statLabelSlot: z.string().optional(),
+    gradientColors: z
+      .array(HexColorSchema)
+      .min(2)
+      .max(4)
+      .default(["#FF3B5C", "#7B2FF7", "#0E101A"]),
+    tiltDeg: z.number().min(-25).max(25).default(-4),
+    words: z.array(TimedWordSchema).default([]),
+  })
+  .strict();
+
+export const SceneSpotifyWrappedCardSchema = z
+  .object({
+    ...sceneBaseShape,
+    module: z.literal("SPOTIFY_WRAPPED_CARD"),
+    props: SpotifyWrappedCardPropsSchema,
+  })
+  .strict();
+
+export const CelebrationGreetingStagePropsSchema = z
+  .object({
+    badgeTopSlot: z.string(),
+    mainTitleSlot: z.string(),
+    subtitleSlot: z.string(),
+    photoSlots: z.array(z.string()).min(1).max(4),
+    frameShape: CelebrationFrameShapeSchema.default("arch"),
+    mood: CelebrationMoodSchema.default("warm_festive"),
+  })
+  .strict();
+
+export const SceneCelebrationGreetingStageSchema = z
+  .object({
+    ...sceneBaseShape,
+    module: z.literal("CELEBRATION_GREETING_STAGE"),
+    props: CelebrationGreetingStagePropsSchema,
+  })
+  .strict();
+
+export const GlassAlbumShowcasePropsSchema = z
+  .object({
+    photoSlot: z.string(),
+    titleSlot: z.string(),
+    artistOrTagSlot: z.string(),
+    stickerAssetSlot: z.string().optional(),
+    words: z.array(TimedWordSchema).default([]),
+    showWaveform: z.boolean().default(true),
+  })
+  .strict();
+
+export const SceneGlassAlbumShowcaseSchema = z
+  .object({
+    ...sceneBaseShape,
+    module: z.literal("GLASS_ALBUM_SHOWCASE"),
+    props: GlassAlbumShowcasePropsSchema,
+  })
+  .strict();
+
 export const SceneSchema = z.discriminatedUnion("module", [
   SceneDeviceCameraIntroSchema,
   ScenePhoneMockupStageSchema,
@@ -663,6 +860,13 @@ export const SceneSchema = z.discriminatedUnion("module", [
   SceneScrapbookCollageJourneySchema,
   ScenePolaroidTableShowcaseSchema,
   SceneSunlitMinimalTypoSchema,
+  SceneIosChatNotificationSchema,
+  SceneFilmStripRollSchema,
+  SceneNewspaperMagazineCollageSchema,
+  SceneNotesStoryTypingSchema,
+  SceneSpotifyWrappedCardSchema,
+  SceneCelebrationGreetingStageSchema,
+  SceneGlassAlbumShowcaseSchema,
 ]);
 
 // -----------------------------------------------------------------------------
@@ -741,6 +945,23 @@ export type ScenePolaroidTableShowcase = z.infer<
 >;
 export type SceneSunlitMinimalTypo = z.infer<
   typeof SceneSunlitMinimalTypoSchema
+>;
+export type SceneIosChatNotification = z.infer<
+  typeof SceneIosChatNotificationSchema
+>;
+export type SceneFilmStripRoll = z.infer<typeof SceneFilmStripRollSchema>;
+export type SceneNewspaperMagazineCollage = z.infer<
+  typeof SceneNewspaperMagazineCollageSchema
+>;
+export type SceneNotesStoryTyping = z.infer<typeof SceneNotesStoryTypingSchema>;
+export type SceneSpotifyWrappedCard = z.infer<
+  typeof SceneSpotifyWrappedCardSchema
+>;
+export type SceneCelebrationGreetingStage = z.infer<
+  typeof SceneCelebrationGreetingStageSchema
+>;
+export type SceneGlassAlbumShowcase = z.infer<
+  typeof SceneGlassAlbumShowcaseSchema
 >;
 
 export type Scene = z.infer<typeof SceneSchema>;

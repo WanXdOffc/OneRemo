@@ -332,3 +332,198 @@ def test_expanded_core_visual_engine_schema_sync(
     assert parsed.globalFx.lightLeak == "warm_amber"
     assert parsed.globalFx.goboShadow == "leaf_dapple"
     assert parsed.globalFx.particles == "floating_dust"
+
+
+def test_pack_a_seven_modules_validate_in_json_schema_and_pydantic(
+    blueprint_json_schema: dict,
+) -> None:
+    """Validate all 7 Pack A scene modules in both JSON Schema and Pydantic v2."""
+    cam = {
+        "zoomFrom": 1.0,
+        "zoomTo": 1.03,
+        "shakePreset": "dreamy_float",
+        "easing": "expoOut",
+    }
+    tr = {"type": "warm_sunlight_flare", "durationFrames": 14}
+
+    payload = {
+        "version": "1.0",
+        "meta": {
+            "title": "Pack A Storytelling Showcase",
+            "width": 1080,
+            "height": 1920,
+            "fps": 60,
+            "durationInFrames": 1260,
+            "bpm": 110,
+        },
+        "theme": {
+            "lightBackground": "#F5EFE6",
+            "darkBackground": "#0D0E11",
+            "primaryTextLight": "#F8F7F4",
+            "primaryTextDark": "#181614",
+            "accentColor": "#FF4D2D",
+            "secondaryAccent": "#7B2FF7",
+            "fontHeading": "Playfair Display",
+            "fontBody": "Plus Jakarta Sans",
+        },
+        "editableSlots": {
+            "photos": [
+                {"slotId": "p1", "label": "Photo 1", "defaultUrl": "/defaults/negoro-angin/photo-main.jpg"},
+                {"slotId": "p2", "label": "Photo 2", "defaultUrl": "/defaults/jedag-jedug/photo-1.png"},
+            ],
+            "texts": [
+                {"slotId": "t_header", "label": "Header", "defaultValue": "Bestie"},
+                {"slotId": "t_msg1", "label": "Msg 1", "defaultValue": "Sampai ketemu sore ini ya!"},
+                {"slotId": "t_mast", "label": "Masthead", "defaultValue": "THE DAILY"},
+                {"slotId": "t_date", "label": "Date", "defaultValue": "28 DEC 2026"},
+                {"slotId": "t_head", "label": "Headline", "defaultValue": "Golden Memories"},
+                {"slotId": "t_title", "label": "Title", "defaultValue": "Top Track 2026"},
+                {"slotId": "t_sub", "label": "Subtitle", "defaultValue": "WRAPPED"},
+                {"slotId": "t_stat", "label": "Stat", "defaultValue": "42,810"},
+                {"slotId": "t_stat_lbl", "label": "Stat Label", "defaultValue": "minutes played"},
+                {"slotId": "t_badge", "label": "Badge", "defaultValue": "25 DEC 2026"},
+            ],
+            "assets": [
+                {"slotId": "sticker_1", "label": "Sticker", "role": "STICKER", "defaultUrl": "/defaults/assets/oneremo-logo.svg"},
+            ],
+            "audio": None,
+        },
+        "scenes": [
+            {
+                "id": "s1_chat",
+                "module": "IOS_CHAT_NOTIFICATION",
+                "startFrame": 0,
+                "durationInFrames": 180,
+                "backgroundTheme": "dark",
+                "camera": cam,
+                "transitionOut": tr,
+                "props": {
+                    "bgPhotoSlot": "p1",
+                    "headerTitleSlot": "t_header",
+                    "style": "imessage",
+                    "messages": [
+                        {"sender": "Alya", "text": "Hai!", "textSlotId": "t_msg1", "atFrame": 24, "isMe": False, "timeLabel": "09:41"},
+                        {"sender": "Me", "text": "Siap!", "atFrame": 80, "isMe": True, "timeLabel": "09:42"},
+                    ],
+                },
+            },
+            {
+                "id": "s2_film",
+                "module": "FILM_STRIP_ROLL",
+                "startFrame": 180,
+                "durationInFrames": 180,
+                "backgroundTheme": "dark",
+                "camera": cam,
+                "transitionOut": {"type": "film_burn", "durationFrames": 14},
+                "props": {
+                    "photoSlots": ["p1", "p2"],
+                    "orientation": "vertical",
+                    "filmStockLabel": "KODAK PORTRA 400",
+                    "stopDurationFrames": 54,
+                    "words": [{"text": "Analog frame", "atFrame": 12, "animation": "blur_reveal"}],
+                },
+            },
+            {
+                "id": "s3_news",
+                "module": "NEWSPAPER_MAGAZINE_COLLAGE",
+                "startFrame": 360,
+                "durationInFrames": 180,
+                "backgroundTheme": "light",
+                "camera": cam,
+                "transitionOut": {"type": "paper_fold", "durationFrames": 14},
+                "props": {
+                    "mastheadSlot": "t_mast",
+                    "issueDateSlot": "t_date",
+                    "headlineSlot": "t_head",
+                    "photoSlots": ["p1", "p2"],
+                    "highlightColor": "#F4D35E",
+                    "paperTone": "newsprint_warm",
+                    "words": [{"text": "Special Issue", "atFrame": 20, "animation": "highlighter_sweep"}],
+                },
+            },
+            {
+                "id": "s4_notes",
+                "module": "NOTES_STORY_TYPING",
+                "startFrame": 540,
+                "durationInFrames": 180,
+                "backgroundTheme": "light",
+                "camera": cam,
+                "transitionOut": tr,
+                "props": {
+                    "dateHeaderSlot": "t_date",
+                    "titleSlot": "t_head",
+                    "photoSlot": "p1",
+                    "paperStyle": "lined_journal",
+                    "lines": [
+                        {"text": "Hari ini terasa tenang.", "startFrame": 10, "endFrame": 60, "emphasis": "underline_handdrawn"},
+                        {"text": "Jangan lupa bersyukur.", "startFrame": 65, "endFrame": 120, "emphasis": "circle_handdrawn"},
+                    ],
+                },
+            },
+            {
+                "id": "s5_wrapped",
+                "module": "SPOTIFY_WRAPPED_CARD",
+                "startFrame": 720,
+                "durationInFrames": 180,
+                "backgroundTheme": "dark",
+                "camera": cam,
+                "transitionOut": {"type": "whip_spin", "durationFrames": 14},
+                "props": {
+                    "coverPhotoSlot": "p2",
+                    "titleSlot": "t_title",
+                    "subtitleSlot": "t_sub",
+                    "statNumberSlot": "t_stat",
+                    "statLabelSlot": "t_stat_lbl",
+                    "gradientColors": ["#FF3B5C", "#7B2FF7", "#0E101A"],
+                    "tiltDeg": -5,
+                    "words": [{"text": "Top 0.5%", "atFrame": 30, "animation": "char_stagger_3d"}],
+                },
+            },
+            {
+                "id": "s6_celebration",
+                "module": "CELEBRATION_GREETING_STAGE",
+                "startFrame": 900,
+                "durationInFrames": 180,
+                "backgroundTheme": "light",
+                "camera": cam,
+                "transitionOut": tr,
+                "props": {
+                    "badgeTopSlot": "t_badge",
+                    "mainTitleSlot": "t_head",
+                    "subtitleSlot": "t_sub",
+                    "photoSlots": ["p1", "p2"],
+                    "frameShape": "stamp_scallop",
+                    "mood": "minimal_luxury",
+                },
+            },
+            {
+                "id": "s7_glass",
+                "module": "GLASS_ALBUM_SHOWCASE",
+                "startFrame": 1080,
+                "durationInFrames": 180,
+                "backgroundTheme": "dark",
+                "camera": cam,
+                "transitionOut": {"type": "cut", "durationFrames": 0},
+                "props": {
+                    "photoSlot": "p1",
+                    "titleSlot": "t_title",
+                    "artistOrTagSlot": "t_sub",
+                    "stickerAssetSlot": "sticker_1",
+                    "showWaveform": True,
+                    "words": [{"text": "Always on repeat", "atFrame": 18, "animation": "karaoke_fill"}],
+                },
+            },
+        ],
+    }
+
+    jsonschema.validate(instance=payload, schema=blueprint_json_schema)
+    parsed = MotionTemplateBlueprint.model_validate(payload)
+    assert [s.module for s in parsed.scenes] == [
+        "IOS_CHAT_NOTIFICATION",
+        "FILM_STRIP_ROLL",
+        "NEWSPAPER_MAGAZINE_COLLAGE",
+        "NOTES_STORY_TYPING",
+        "SPOTIFY_WRAPPED_CARD",
+        "CELEBRATION_GREETING_STAGE",
+        "GLASS_ALBUM_SHOWCASE",
+    ]

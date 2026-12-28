@@ -243,6 +243,27 @@
                     },
                     {
                         "$ref": "#/$defs/SceneSunlitMinimalTypo"
+                    },
+                    {
+                        "$ref": "#/$defs/SceneIosChatNotification"
+                    },
+                    {
+                        "$ref": "#/$defs/SceneFilmStripRoll"
+                    },
+                    {
+                        "$ref": "#/$defs/SceneNewspaperMagazineCollage"
+                    },
+                    {
+                        "$ref": "#/$defs/SceneNotesStoryTyping"
+                    },
+                    {
+                        "$ref": "#/$defs/SceneSpotifyWrappedCard"
+                    },
+                    {
+                        "$ref": "#/$defs/SceneCelebrationGreetingStage"
+                    },
+                    {
+                        "$ref": "#/$defs/SceneGlassAlbumShowcase"
                     }
                 ]
             }
@@ -1531,6 +1552,450 @@
                                 "$ref": "#/$defs/TimedWord"
                             },
                             "default": []
+                        }
+                    }
+                }
+            }
+        },
+        "SceneIosChatNotification": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/SceneBaseProperties"
+                }
+            ],
+            "properties": {
+                "module": {
+                    "const": "IOS_CHAT_NOTIFICATION"
+                },
+                "props": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "headerTitleSlot",
+                        "messages"
+                    ],
+                    "properties": {
+                        "bgPhotoSlot": {
+                            "type": "string"
+                        },
+                        "headerTitleSlot": {
+                            "type": "string"
+                        },
+                        "style": {
+                            "type": "string",
+                            "enum": [
+                                "imessage",
+                                "whatsapp_dark",
+                                "ios_lockscreen_notif"
+                            ],
+                            "default": "imessage"
+                        },
+                        "messages": {
+                            "type": "array",
+                            "minItems": 1,
+                            "items": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                    "sender",
+                                    "text",
+                                    "atFrame"
+                                ],
+                                "properties": {
+                                    "sender": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 60
+                                    },
+                                    "text": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 240
+                                    },
+                                    "textSlotId": {
+                                        "type": "string"
+                                    },
+                                    "atFrame": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                    },
+                                    "isMe": {
+                                        "type": "boolean",
+                                        "default": false
+                                    },
+                                    "timeLabel": {
+                                        "type": "string",
+                                        "maxLength": 30,
+                                        "default": "now"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "SceneFilmStripRoll": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/SceneBaseProperties"
+                }
+            ],
+            "properties": {
+                "module": {
+                    "const": "FILM_STRIP_ROLL"
+                },
+                "props": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "photoSlots"
+                    ],
+                    "properties": {
+                        "photoSlots": {
+                            "type": "array",
+                            "minItems": 1,
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "orientation": {
+                            "type": "string",
+                            "enum": [
+                                "vertical",
+                                "horizontal"
+                            ],
+                            "default": "vertical"
+                        },
+                        "filmStockLabel": {
+                            "type": "string",
+                            "maxLength": 60,
+                            "default": "KODAK PORTRA 400"
+                        },
+                        "words": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/$defs/TimedWord"
+                            },
+                            "default": []
+                        },
+                        "stopDurationFrames": {
+                            "type": "integer",
+                            "minimum": 15,
+                            "maximum": 300,
+                            "default": 60
+                        }
+                    }
+                }
+            }
+        },
+        "SceneNewspaperMagazineCollage": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/SceneBaseProperties"
+                }
+            ],
+            "properties": {
+                "module": {
+                    "const": "NEWSPAPER_MAGAZINE_COLLAGE"
+                },
+                "props": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "mastheadSlot",
+                        "issueDateSlot",
+                        "headlineSlot",
+                        "photoSlots"
+                    ],
+                    "properties": {
+                        "mastheadSlot": {
+                            "type": "string"
+                        },
+                        "issueDateSlot": {
+                            "type": "string"
+                        },
+                        "headlineSlot": {
+                            "type": "string"
+                        },
+                        "photoSlots": {
+                            "type": "array",
+                            "minItems": 1,
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "words": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/$defs/TimedWord"
+                            },
+                            "default": []
+                        },
+                        "highlightColor": {
+                            "$ref": "#/$defs/HexColor",
+                            "default": "#F4D35E"
+                        },
+                        "paperTone": {
+                            "type": "string",
+                            "enum": [
+                                "newsprint_warm",
+                                "editorial_white",
+                                "dark_zine"
+                            ],
+                            "default": "newsprint_warm"
+                        }
+                    }
+                }
+            }
+        },
+        "SceneNotesStoryTyping": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/SceneBaseProperties"
+                }
+            ],
+            "properties": {
+                "module": {
+                    "const": "NOTES_STORY_TYPING"
+                },
+                "props": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "dateHeaderSlot",
+                        "titleSlot",
+                        "lines"
+                    ],
+                    "properties": {
+                        "dateHeaderSlot": {
+                            "type": "string"
+                        },
+                        "titleSlot": {
+                            "type": "string"
+                        },
+                        "photoSlot": {
+                            "type": "string"
+                        },
+                        "paperStyle": {
+                            "type": "string",
+                            "enum": [
+                                "apple_notes_light",
+                                "apple_notes_dark",
+                                "lined_journal"
+                            ],
+                            "default": "apple_notes_light"
+                        },
+                        "lines": {
+                            "type": "array",
+                            "minItems": 1,
+                            "items": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                    "text",
+                                    "startFrame",
+                                    "endFrame"
+                                ],
+                                "properties": {
+                                    "text": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 200
+                                    },
+                                    "textSlotId": {
+                                        "type": "string"
+                                    },
+                                    "startFrame": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                    },
+                                    "endFrame": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    },
+                                    "emphasis": {
+                                        "type": "string",
+                                        "enum": [
+                                            "none",
+                                            "circle_handdrawn",
+                                            "underline_handdrawn",
+                                            "highlight"
+                                        ],
+                                        "default": "none"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "SceneSpotifyWrappedCard": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/SceneBaseProperties"
+                }
+            ],
+            "properties": {
+                "module": {
+                    "const": "SPOTIFY_WRAPPED_CARD"
+                },
+                "props": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "coverPhotoSlot",
+                        "titleSlot",
+                        "subtitleSlot"
+                    ],
+                    "properties": {
+                        "coverPhotoSlot": {
+                            "type": "string"
+                        },
+                        "titleSlot": {
+                            "type": "string"
+                        },
+                        "subtitleSlot": {
+                            "type": "string"
+                        },
+                        "statNumberSlot": {
+                            "type": "string"
+                        },
+                        "statLabelSlot": {
+                            "type": "string"
+                        },
+                        "gradientColors": {
+                            "type": "array",
+                            "minItems": 2,
+                            "maxItems": 4,
+                            "items": {
+                                "$ref": "#/$defs/HexColor"
+                            },
+                            "default": [
+                                "#FF3B5C",
+                                "#7B2FF7",
+                                "#0E101A"
+                            ]
+                        },
+                        "tiltDeg": {
+                            "type": "number",
+                            "minimum": -25,
+                            "maximum": 25,
+                            "default": -4
+                        },
+                        "words": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/$defs/TimedWord"
+                            },
+                            "default": []
+                        }
+                    }
+                }
+            }
+        },
+        "SceneCelebrationGreetingStage": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/SceneBaseProperties"
+                }
+            ],
+            "properties": {
+                "module": {
+                    "const": "CELEBRATION_GREETING_STAGE"
+                },
+                "props": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "badgeTopSlot",
+                        "mainTitleSlot",
+                        "subtitleSlot",
+                        "photoSlots"
+                    ],
+                    "properties": {
+                        "badgeTopSlot": {
+                            "type": "string"
+                        },
+                        "mainTitleSlot": {
+                            "type": "string"
+                        },
+                        "subtitleSlot": {
+                            "type": "string"
+                        },
+                        "photoSlots": {
+                            "type": "array",
+                            "minItems": 1,
+                            "maxItems": 4,
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "frameShape": {
+                            "type": "string",
+                            "enum": [
+                                "arch",
+                                "oval",
+                                "rounded_card",
+                                "stamp_scallop"
+                            ],
+                            "default": "arch"
+                        },
+                        "mood": {
+                            "type": "string",
+                            "enum": [
+                                "warm_festive",
+                                "minimal_luxury",
+                                "pastel_playful"
+                            ],
+                            "default": "warm_festive"
+                        }
+                    }
+                }
+            }
+        },
+        "SceneGlassAlbumShowcase": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/SceneBaseProperties"
+                }
+            ],
+            "properties": {
+                "module": {
+                    "const": "GLASS_ALBUM_SHOWCASE"
+                },
+                "props": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "photoSlot",
+                        "titleSlot",
+                        "artistOrTagSlot"
+                    ],
+                    "properties": {
+                        "photoSlot": {
+                            "type": "string"
+                        },
+                        "titleSlot": {
+                            "type": "string"
+                        },
+                        "artistOrTagSlot": {
+                            "type": "string"
+                        },
+                        "stickerAssetSlot": {
+                            "type": "string"
+                        },
+                        "words": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/$defs/TimedWord"
+                            },
+                            "default": []
+                        },
+                        "showWaveform": {
+                            "type": "boolean",
+                            "default": true
                         }
                     }
                 }
