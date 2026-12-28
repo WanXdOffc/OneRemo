@@ -27,6 +27,7 @@ from app.schemas.api import (
     RenderStatusUpdateRequest,
     RenderStatusUpdateResponse,
 )
+from app.services.recipe_memory import record_implicit_render_signal
 from app.services.render_queue import enqueue_render_job
 
 router = APIRouter(prefix="/api/renders", tags=["Renders"])
@@ -247,6 +248,14 @@ async def _apply_internal_status_update(
             datetime.now(timezone.utc)
             + timedelta(hours=settings.render_retention_hours)
         )
+        if job.project is not None:
+            try:
+                await record_implicit_render_signal(db, job.project)
+            except Exception as exc:
+                print(
+                    f"[RECIPE MEMORY] Non-fatal error recording implicit render signal for job={job.id}: {exc}",
+                    flush=True,
+                )
     elif body.status == RenderJobStatus.FAILED:
         # Automatic idempotent quota refund on FAILED
         user_res = await db.execute(

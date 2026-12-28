@@ -137,6 +137,8 @@ class VisionObservation(BaseModel):
     recommendedFontHeading: Optional[str] = Field(default=None, max_length=80)
     recommendedFontBody: Optional[str] = Field(default=None, max_length=80)
     recommendedColorGrade: Optional[str] = Field(default=None, max_length=60)
+    needsFreeformCanvas: bool = Field(default=False)
+    novelVisualTechniques: list[str] = Field(default_factory=list)
     moodSummary: str = Field(default="", max_length=400)
 
 
@@ -960,9 +962,12 @@ Tugasmu (PASS 1 — Observasi Visual, Mood, Tempo, Elemen Visual, Gaya Font & Li
    - `MINIMAL_TYPOGRAPHY`: teks puitis/minimalis tenang di atas latar tekstur/cahaya.
    - `MIXED_MOTION`: kombinasi multi-babak motion graphics lintas gaya.
 2. Catat `colorPalette` (hex #RRGGBB), `visualElements[]` (daftar elemen nyata seperti `ios_chat`, `film_strip`, `polaroid`, `newspaper`, `apple_notes`, `wrapped_card`, `greeting_arch`, `glass_album`, `jj_velocity`, `bento_split`, `3d_carousel`, `3d_grid`, `vhs_hud`, `manga_panel`, `audio_spectrum`, `vscode`, `scrapbook`), `observedFontStyle`, serta sarankan `recommendedFontHeading` & `recommendedFontBody` (dari 32 Curated Fonts) dan `recommendedColorGrade`.
-3. Pecah video menjadi `scenesObserved[]` yang akurat dari detik 0 sampai {dur_sec:.2f}s (`startSec`, `endSec`, `visualDescription`, `cameraMotion`, `backgroundTexture`, `photoCountInScene`, dan `suggestedModule` dari seluruh 26 modul yang tersedia).
+3. Pecah video menjadi `scenesObserved[]` yang akurat dari detik 0 sampai {dur_sec:.2f}s (`startSec`, `endSec`, `visualDescription`, `cameraMotion`, `backgroundTexture`, `photoCountInScene`, dan `suggestedModule` dari seluruh 27 modul yang tersedia termasuk `FREEFORM_MOTION_CANVAS`).
    - JANGAN menyarankan `PHOTO_VELOCITY_CUT` atau `JJ_MULTICAM_VELOCITY` kecuali babaknya benar-benar Jedag-Jedug / velocity beat drop!
 4. Transkripsikan VERBATIM LENGKAP semua `onScreenTexts[]` yang tampil di layar ATAU dinyanyikan dalam lirik beserta estimasi `startSec`, `endSec`, dan `styleHint`.
+5. Evaluasi apakah video memiliki teknik/layout/gerakan kustom yang belum sepenuhnya dicakup oleh modul preset standar:
+   - Set `needsFreeformCanvas: true` jika ada babak dengan komposisi multi-layer unik, kurva gerak/bezier kustom, masking clip-path, jalur SVG kustom, atau parallax 3D kustom.
+   - Daftarkan teknik visual baru/unik tersebut di `novelVisualTechniques[]` (contoh: `["3d glass card parallax tilt", "custom bezier curved text mask reveal", "svg ribbon line drawing over beat-reactive photo"]`).
 
 {STYLE_RULEBOOK}
 
@@ -977,6 +982,8 @@ Kembalikan HANYA 1 objek JSON valid dengan struktur persis berikut (tanpa markdo
   "recommendedFontHeading": "Nama Font dari 32 Curated Fonts",
   "recommendedFontBody": "Nama Font dari 32 Curated Fonts",
   "recommendedColorGrade": "warm_kodak | cool_cinema | bw_editorial | pastel_dream | cyber_neon | muted_film | sunset_golden | moody_teal | none",
+  "needsFreeformCanvas": false,
+  "novelVisualTechniques": ["teknik visual unik jika ada"],
   "scenesObserved": [
     {{
       "startSec": 0.0,
@@ -1012,66 +1019,62 @@ Kembalikan HANYA 1 objek JSON valid dengan struktur persis berikut (tanpa markdo
     print(
         f"[VISION PASS 1] style={observation.primaryStyle}, resolution={target_w}x{target_h} ({aspect}), "
         f"scenes_count={len(observation.scenesObserved)}, texts_count={len(observation.onScreenTexts)}, "
+        f"needsFreeform={observation.needsFreeformCanvas}, novel={observation.novelVisualTechniques[:4]}, "
         f"texts_preview={texts_preview} | model={pass1_model}",
         flush=True,
     )
     return observation, pass1_model
 
 
-def _generate_blueprint_sync(
-    *,
-    mode: str,
+def _build_recipe_recall_query(
+    observation: Optional[VisionObservation],
     prompt_text: Optional[str],
     storyboard: Optional[dict[str, Any]],
+) -> tuple[str, Optional[str]]:
+    parts: list[str] = []
+    primary_style: Optional[str] = None
+    if observation is not None:
+        primary_style = observation.primaryStyle
+        parts.append(f"Primary Style: {observation.primaryStyle}")
+        if observation.moodSummary:
+            parts.append(f"Mood: {observation.moodSummary}")
+        if observation.visualElements:
+            parts.append(f"Elements: {', '.join(observation.visualElements[:10])}")
+        if observation.novelVisualTechniques:
+            parts.append(
+                f"Novel Techniques: {', '.join(observation.novelVisualTechniques[:8])}"
+            )
+        scene_summaries = [
+            f"{s.suggestedModule} ({s.visualDescription[:100]})"
+            for s in observation.scenesObserved[:6]
+        ]
+        if scene_summaries:
+            parts.append(f"Visual Breakdown: {' | '.join(scene_summaries)}")
+    if prompt_text and prompt_text.strip():
+        parts.append(f"User Prompt: {prompt_text.strip()[:500]}")
+    if storyboard:
+        sb_summary = storyboard.get("style_summary")
+        if sb_summary:
+            parts.append(f"Storyboard: {sb_summary}")
+    query_text = "\n".join(parts) or "motion graphics 60fps video template"
+    return query_text, primary_style
+
+
+def _prepare_and_run_pass1_sync(
+    *,
+    video_path: Optional[Path],
     analysis: Optional[MediaAnalysisResult],
-    user_assets: list[dict[str, Any]],
-    video_path: Optional[Path] = None,
-    reference_audio_url: Optional[str] = None,
-) -> tuple[MotionTemplateBlueprint, str, str, str]:
-    """2-Pass True Vision Pipeline:
-    - Compress reference video (<=480w, 12fps, WITH 64k AAC audio intact) & upload via Gemini Files API.
-    - PASS 1: Pure visual + lyrics observation -> VisionObservation JSON + mandatory [VISION PASS 1] terminal log.
-    - PASS 2: Synthesize exact MotionTemplateBlueprint JSON faithful to Pass 1 + user prompt + user_assets.
-    - Zero JJ hardcoding, zero silent dummy fallbacks, full cleanup in finally.
-    """
-    from google.genai import types
-
-    t_total = time.perf_counter()
+) -> tuple[Any, Any, Optional[Path], Optional[VisionObservation], str, list[str]]:
+    """Sync helper: upload compressed video proxy (if any) and execute Vision Pass 1."""
     client = _create_genai_client()
-
-    assets_payload = [
-        {
-            "id": str(a.get("id")),
-            "role": a.get("role"),
-            "original_name": a.get("original_name"),
-            "public_url": a.get("public_url"),
-            "width": a.get("width"),
-            "height": a.get("height"),
-        }
-        for a in user_assets
-    ]
-
-    analysis_block = (
-        json.dumps(analysis.to_prompt_dict(), ensure_ascii=False)
-        if analysis is not None
-        else "null (mode prompt tanpa video referensi)"
-    )
-    storyboard_block = (
-        json.dumps(storyboard, ensure_ascii=False)
-        if storyboard is not None
-        else "null"
-    )
-    no_text_requested = _wants_no_text(prompt_text)
-
     uploaded_file = None
     compressed_proxy_path: Optional[Path] = None
     observation: Optional[VisionObservation] = None
     model_used = settings.gemini_model
     pass2_model_chain = list(settings.gemini_model_chain)
 
-    try:
-        # Step A: Compress reference video (keeping audio intact!) & upload to Gemini Files API
-        if video_path is not None and video_path.is_file():
+    if video_path is not None and video_path.is_file():
+        try:
             compressed_proxy_path = compress_video_for_gemini(video_path)
             t_up = time.perf_counter()
             print(
@@ -1100,16 +1103,81 @@ def _generate_blueprint_sync(
                 flush=True,
             )
 
-            # PASS 1 — Pure Vision & Lyrics Observation
             observation, pass1_model = _run_vision_pass_1(
                 client, uploaded_file, analysis
             )
             model_used = pass1_model
-            # Reuse the healthy model first in Pass 2 so we don't repeat 100s timeout on a downed model in the same job
             pass2_model_chain = [pass1_model] + [
                 m for m in settings.gemini_model_chain if m != pass1_model
             ]
+        except Exception:
+            if uploaded_file is not None:
+                try:
+                    client.files.delete(name=uploaded_file.name)
+                except Exception:
+                    pass
+            if compressed_proxy_path is not None and compressed_proxy_path.exists():
+                try:
+                    compressed_proxy_path.unlink(missing_ok=True)
+                except OSError:
+                    pass
+            raise
 
+    return (
+        client,
+        uploaded_file,
+        compressed_proxy_path,
+        observation,
+        model_used,
+        pass2_model_chain,
+    )
+
+
+def _run_pass2_and_cleanup_sync(
+    *,
+    client: Any,
+    uploaded_file: Any,
+    compressed_proxy_path: Optional[Path],
+    observation: Optional[VisionObservation],
+    pass2_model_chain: list[str],
+    recalled_recipes: list[Any],
+    mode: str,
+    prompt_text: Optional[str],
+    storyboard: Optional[dict[str, Any]],
+    analysis: Optional[MediaAnalysisResult],
+    user_assets: list[dict[str, Any]],
+    reference_audio_url: Optional[str],
+    t_total: float,
+) -> tuple[MotionTemplateBlueprint, str, str, str, list[str], bool]:
+    """PASS 2 Synthesis with recalled pgvector recipes (ADAPT & EVOLVE) + FREEFORM_MOTION_CANVAS support + cleanup."""
+    from google.genai import types
+
+    assets_payload = [
+        {
+            "id": str(a.get("id")),
+            "role": a.get("role"),
+            "original_name": a.get("original_name"),
+            "public_url": a.get("public_url"),
+            "width": a.get("width"),
+            "height": a.get("height"),
+        }
+        for a in user_assets
+    ]
+
+    analysis_block = (
+        json.dumps(analysis.to_prompt_dict(), ensure_ascii=False)
+        if analysis is not None
+        else "null (mode prompt tanpa video referensi)"
+    )
+    storyboard_block = (
+        json.dumps(storyboard, ensure_ascii=False)
+        if storyboard is not None
+        else "null"
+    )
+    no_text_requested = _wants_no_text(prompt_text)
+    recalled_ids = [str(r.id) for r in recalled_recipes]
+
+    try:
         # PASS 2 — Precision Blueprint Synthesis
         target_w, target_h, aspect = (
             analysis.target_dimensions if analysis is not None else (1080, 1920, "9:16")
@@ -1133,11 +1201,52 @@ def _generate_blueprint_sync(
             else "null (mode prompt murni tanpa video referensi)"
         )
 
+        # Build Recalled Recipes block (ADAPT & EVOLVE — never blind copy-paste)
+        if recalled_recipes:
+            recipe_chunks: list[str] = []
+            for idx, r in enumerate(recalled_recipes, start=1):
+                compact_payload = json.dumps(
+                    r.recipe_payload_json, ensure_ascii=False, separators=(",", ":")
+                )[:6500]
+                recipe_chunks.append(
+                    f"--- RECALLED RECIPE #{idx}: {r.title} "
+                    f"(style={r.primary_style}, type={r.recipe_type}, quality={r.quality_score:.1f}, sim={r.cosine_similarity:.3f}) ---\n"
+                    f"Description: {r.visual_description}\n"
+                    f"Tags: {', '.join(r.tags)}\n"
+                    f"Sanitized Reference Payload:\n{compact_payload}"
+                )
+            recalled_block = (
+                "TOP RECALLED RECIPES DARI PGVECTOR MOTION KNOWLEDGE BASE (ADAPT & EVOLVE!):\n"
+                "JANGAN copy-paste mentah! Pelajari arsitektur scene, kurva keyframe/bezier, pasangan font, "
+                "transisi, dan efek terbaik dari resep di bawah, lalu ADAPTASI & EVOLUSIKAN (sesuaikan timing, "
+                "lirik, jumlah foto, warna, dan kurva) agar 100% pas dengan video referensi & prompt baru:\n\n"
+                + "\n\n".join(recipe_chunks)
+            )
+        else:
+            recalled_block = "(Belum ada resep terverifikasi yang dipanggil dari memori.)"
+
+        needs_freeform = bool(
+            observation is not None
+            and (observation.needsFreeformCanvas or len(observation.novelVisualTechniques) > 0)
+        )
+        freeform_directive = (
+            f"""
+INSTRUKSI FREEFORM_MOTION_CANVAS (WAJIB KARENA PASS 1 MENDETEKSI TEKNIK UNIK: {observation.novelVisualTechniques}):
+- Gunakan modul `FREEFORM_MOTION_CANVAS` pada babak yang memiliki visual/gerakan unik tersebut!
+- Rancang `cameraKeyframes` 3D (`perspectivePx: 1200`), dan susun `layers[]` (`image` dengan `useMotionTile: true`, `text`, `glass_card`, `svg_path` dengan `strokeProgress`, `gradient_orb`, `shape`) memakai custom cubic-bezier `easing: [0.16, 1, 0.3, 1]`, `clipInsetBottomPct` reveal, `blendMode`, dan `beatReaction` jika sinkron beat.
+- WAJIB ikatkan setiap foto/teks/aset di `layers[]` melalui `photoSlotId` / `textSlotId` / `assetSlotId` ke `editableSlots` agar otomatis bisa diedit user di Studio!
+"""
+            if needs_freeform
+            else """
+OPSI FREEFORM_MOTION_CANVAS:
+- Jika ada babak yang tata letak atau animasi keyframe-nya tidak cocok dengan 26 modul preset, kamu bebas memakai `FREEFORM_MOTION_CANVAS` dengan custom `keyframes`, `easing: [x1, y1, x2, y2]`, `blendMode`, dan `beatReaction` (tetap wajib ikat `photoSlotId`/`textSlotId` ke `editableSlots`).
+"""
+        )
+
         # Conditional JJ guidance ONLY if Pass 1 genuinely detected JJ_VELOCITY
         jj_specific_note = ""
         if observation is not None and observation.primaryStyle == "JJ_VELOCITY" and analysis is not None:
             drop_f = analysis.drop_frame
-            mid_drop = drop_f + max(90, (total_frames - drop_f) // 2)
             jj_specific_note = f"""
 CATATAN KHUSUS KARENA PASS 1 MENDETEKSI GAYA JJ_VELOCITY:
 - Pisahkan fase Intro tenang sebelum bass drop (`startFrame=0, durationInFrames={drop_f}, shakePreset="none", dropStartFrame={drop_f + 60}`) dari fase Drop JJ (`startFrame={drop_f}` dst, `dropStartFrame=0`, `transitionOut.type="whip_zoom"`).
@@ -1149,16 +1258,18 @@ CATATAN KHUSUS KARENA PASS 1 MENDETEKSI GAYA JJ_VELOCITY:
             else """
 ATURAN SLOT TEKS & LIRIK WAJIB:
 - Pertahankan SEMUA teks/lirik dari `VisionObservation.onScreenTexts` pada timing scene yang tepat (konversi `startSec` ke frame lokal scene @ 60fps).
-- Daftarkan setiap teks/lirik ke `editableSlots.texts[]` dan ikatkan `slotId`-nya ke `wordSlotIds` / `textSlot` / `centerTitleSlot` / `songTitleSlot` agar tab `Teks & Lirik` di Studio Editor terisi lengkap dan bisa diedit live!
+- Daftarkan setiap teks/lirik ke `editableSlots.texts[]` dan ikatkan `slotId`-nya ke `wordSlotIds` / `textSlot` / `textSlotId` / `centerTitleSlot` / `songTitleSlot` agar tab `Teks & Lirik` di Studio Editor terisi lengkap dan bisa diedit live!
 """
         )
 
         pass2_instruction = f"""
-Kamu adalah **AI Motion Director** untuk OneRemo Motion Engine (Remotion 60fps, 26 Scene Modules, 32 Curated Fonts, 15 Transitions, Global Post-FX & Color Grading).
+Kamu adalah **AI Motion Director** untuk OneRemo Motion Engine (Remotion 60fps, 27 Scene Modules termasuk `FREEFORM_MOTION_CANVAS`, 32 Curated Fonts, 15 Transitions, Global Post-FX & Color Grading).
 Tugasmu (PASS 2 — Sintesis Blueprint JSON Presisi): rakit 1 Blueprint JSON multi-scene valid yang 100% mematuhi MotionTemplateBlueprint JSON Schema.
 
 DATA OBSERVASI PASS 1 (IKUTI GAYA VISUAL, PALET WARNA, FONT, COLOR GRADE, JUMLAH BABAK, MODUL, & LIRIK INI!):
 {observation_block}
+
+{recalled_block}
 
 DATA ANALISIS AUDIO & VIDEO (FFmpeg + PySceneDetect + librosa):
 {analysis_block}
@@ -1172,12 +1283,13 @@ INSTRUKSI / MODIFIKASI SPESIFIK USER:
 
 ATURAN UTAMA MOTION DIRECTOR (PASS 2):
 1. Dimensi kanvas WAJIB persis `width: {target_w}`, `height: {target_h}`, `fps: 60`, `durationInFrames: {total_frames}`.
-2. Rakit multi-scene menggunakan kombinasi modul PALING COCOK dari seluruh **26 Scene Modules** mengikuti Style-to-Building-Blocks Rulebook di bawah — JANGAN memaksa `PHOTO_VELOCITY_CUT` kecuali benar-benar JJ/Velocity!
+2. Rakit multi-scene menggunakan kombinasi modul PALING COCOK dari seluruh **27 Scene Modules** mengikuti Style-to-Building-Blocks Rulebook di bawah — JANGAN memaksa `PHOTO_VELOCITY_CUT` kecuali benar-benar JJ/Velocity!
 3. **Tipografi Terkurasi (WAJIB):** Pilih pasangan `theme.fontHeading` dan `theme.fontBody` yang selaras dari **32 Curated Fonts** sesuai gaya (JANGAN selalu memakai `"Plus Jakarta Sans"`!).
 4. **Atmosfer & Look (WAJIB):** Atur `colorGrade`, `globalFx` (`filmGrain`, `vignette`, `scanlines`, `chromaticEdge`, `halftoneDots`, `paperTexture`, `lightLeak`, `goboShadow`, `particles`), dan `transitionOut` (dari 15 transisi) yang paling mendekati atmosfer video referensi / prompt user.
 5. Semua scene WAJIB berurutan rapat mulai `startFrame: 0` hingga menutupi total durasi `{total_frames}` frame tanpa celah.
 6. Ikuti palet warna dari `VisionObservation.colorPalette` (konversi ke `#RRGGBB` valid).
 7. Semua foto yang diunggah user (`HERO_PHOTO`) WAJIB terdaftar di `editableSlots.photos` dan dipakai di scene yang menampilkan foto.
+{freeform_directive}
 {jj_specific_note}
 {text_rule}
 {STYLE_RULEBOOK}
@@ -1202,6 +1314,7 @@ PENTING: Keluarkan HANYA 1 objek JSON valid tanpa markdown fence, tanpa komentar
         last_raw_text = ""
         last_error_text = ""
         max_repair_attempts = 2
+        model_used = pass2_model_chain[0] if pass2_model_chain else settings.gemini_model
 
         for attempt in range(max_repair_attempts + 1):
             if attempt == 0:
@@ -1247,7 +1360,8 @@ PREVIOUS INVALID JSON:
                 )
 
                 modules_used = {s.module for s in validated.scenes}
-                if "PHOTO_VELOCITY_CUT" in modules_used:
+                used_freeform = "FREEFORM_MOTION_CANVAS" in modules_used
+                if "PHOTO_VELOCITY_CUT" in modules_used or "JJ_MULTICAM_VELOCITY" in modules_used:
                     category = "VELOCITY"
                 elif (
                     "SCRAPBOOK_COLLAGE_JOURNEY" in modules_used
@@ -1257,7 +1371,11 @@ PREVIOUS INVALID JSON:
                     category = "MINIMALIST"
                 elif "CODE_EDITOR_WINDOW" in modules_used:
                     category = "SHOWCASE"
-                elif "SYNCED_LYRICS_VIEW" in modules_used or "KINETIC_TYPO_SOLO" in modules_used:
+                elif (
+                    "SYNCED_LYRICS_VIEW" in modules_used
+                    or "KINETIC_TYPO_SOLO" in modules_used
+                    or "KINETIC_3D_GRID_STAGE" in modules_used
+                ):
                     category = "LYRICS"
                 else:
                     category = "SHOWCASE"
@@ -1272,11 +1390,12 @@ PREVIOUS INVALID JSON:
                     f"[gemini-ai] PASS 2 Blueprint VALID in {time.perf_counter() - t_total:.2f}s | "
                     f"model={model_used} | res={validated.meta.width}x{validated.meta.height} | "
                     f"scenes={len(validated.scenes)} ({[s.module for s in validated.scenes]}) | "
+                    f"recalled={len(recalled_ids)} | freeform={used_freeform} | "
                     f"texts={len(validated.editableSlots.texts)} | photos={len(validated.editableSlots.photos)} | "
                     f"audio={validated.editableSlots.audio.defaultUrl if validated.editableSlots.audio else 'none'}",
                     flush=True,
                 )
-                return validated, category, description, model_used
+                return validated, category, description, model_used, recalled_ids, used_freeform
 
             except (ValidationError, json.JSONDecodeError, ValueError) as exc:
                 last_error_text = str(exc)
@@ -1320,14 +1439,72 @@ async def generate_blueprint_from_ai(
     user_assets: list[dict[str, Any]],
     video_path: Optional[Path] = None,
     reference_audio_url: Optional[str] = None,
-) -> tuple[MotionTemplateBlueprint, str, str, str]:
+) -> tuple[MotionTemplateBlueprint, str, str, str, list[str], bool]:
+    """
+    Full async 2-Pass Vision + pgvector Recipe Memory Recall + Freeform Motion Director pipeline.
+    Returns: (blueprint, category, description, model_used, recalled_recipe_ids, used_freeform_canvas).
+    """
+    from app.core.database import AsyncSessionLocal
+    from app.services.recipe_memory import recall_top_recipes
+
+    t_total = time.perf_counter()
+
+    # Step 1: Compress video proxy (if any), upload to Gemini Files API, and run Pass 1 Vision Observation
+    (
+        client,
+        uploaded_file,
+        compressed_proxy_path,
+        observation,
+        _pass1_model,
+        pass2_model_chain,
+    ) = await asyncio.to_thread(
+        _prepare_and_run_pass1_sync,
+        video_path=video_path,
+        analysis=analysis,
+    )
+
+    # Step 2: Between Pass 1 & Pass 2 — Semantic Vector Recall from `ai_motion_recipes` (pgvector)
+    recalled_recipes: list[Any] = []
+    try:
+        query_text, primary_style = _build_recipe_recall_query(
+            observation, prompt_text, storyboard
+        )
+        async with AsyncSessionLocal() as db:
+            recalled_recipes = await recall_top_recipes(
+                db,
+                query_text=query_text,
+                primary_style=primary_style,
+                limit=3,
+                increment_usage=True,
+            )
+        recalled_summary = [
+            f"{r.title} ({r.primary_style}, sim={r.cosine_similarity:.3f}, q={r.quality_score:.1f})"
+            for r in recalled_recipes
+        ]
+        print(
+            f"[RECIPE MEMORY] Recalled {len(recalled_recipes)} recipes: {recalled_summary}",
+            flush=True,
+        )
+    except Exception as exc:
+        print(
+            f"[RECIPE MEMORY] Non-fatal recall skip ({type(exc).__name__}: {exc})",
+            flush=True,
+        )
+
+    # Step 3: Pass 2 Synthesis (ADAPT & EVOLVE + Freeform Motion Canvas) + guaranteed cleanup
     return await asyncio.to_thread(
-        _generate_blueprint_sync,
+        _run_pass2_and_cleanup_sync,
+        client=client,
+        uploaded_file=uploaded_file,
+        compressed_proxy_path=compressed_proxy_path,
+        observation=observation,
+        pass2_model_chain=pass2_model_chain,
+        recalled_recipes=recalled_recipes,
         mode=mode,
         prompt_text=prompt_text,
         storyboard=storyboard,
         analysis=analysis,
         user_assets=user_assets,
-        video_path=video_path,
         reference_audio_url=reference_audio_url,
+        t_total=t_total,
     )

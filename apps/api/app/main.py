@@ -4,7 +4,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.types import Receive, Scope, Send
 
 from app.core.config import settings
-from app.routers import ai, assets, auth, billing, projects, renders, store
+from app.routers import ai, assets, auth, billing, projects, recipes, renders, store
 from app.services.storage import LocalStorageProvider
 
 
@@ -99,6 +99,7 @@ app.include_router(renders.router)
 app.include_router(renders.internal_router)
 app.include_router(billing.router)
 app.include_router(ai.router)
+app.include_router(recipes.router)
 
 
 @app.get("/health", tags=["System"])

@@ -86,6 +86,8 @@ async def _serialize_ai_job(db: AsyncSession, job: AIJob) -> AIJobResponse:
         status=job.status,
         result_template_id=job.result_template_id,
         result_template_title=tpl_title,
+        recalled_recipe_ids=[str(x) for x in (job.recalled_recipe_ids or [])],
+        used_freeform_canvas=bool(job.used_freeform_canvas),
         project_id=project_id,
         error_message=job.error_message,
         created_at=job.created_at,

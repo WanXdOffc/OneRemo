@@ -247,9 +247,16 @@ async def run_ai_generate_job(ctx: dict[str, Any], ai_job_id: str) -> dict[str, 
                 flush=True,
             )
 
-        # Step 3: GENERATING (Gemini Files API + Structured Output + Pydantic 2x auto-repair)
+        # Step 3: GENERATING (2-Pass Vision + pgvector Recipe Recall + Freeform Motion Director)
         await _set_job_status(job_uuid, AIJobStatus.GENERATING)
-        blueprint, category_str, description, model_used = await generate_blueprint_from_ai(
+        (
+            blueprint,
+            category_str,
+            description,
+            model_used,
+            recalled_recipe_ids,
+            used_freeform_canvas,
+        ) = await generate_blueprint_from_ai(
             mode=mode.value,
             prompt_text=prompt_text,
             storyboard=storyboard_json,
@@ -260,7 +267,8 @@ async def run_ai_generate_job(ctx: dict[str, Any], ai_job_id: str) -> dict[str, 
         )
         print(
             f"[ai-worker] job={ai_job_id} GENERATED: model={model_used}, "
-            f"scenes={len(blueprint.scenes)}, duration={blueprint.meta.durationInFrames}f",
+            f"scenes={len(blueprint.scenes)}, duration={blueprint.meta.durationInFrames}f, "
+            f"recalled={len(recalled_recipe_ids)}, used_freeform={used_freeform_canvas}",
             flush=True,
         )
 
@@ -310,6 +318,8 @@ async def run_ai_generate_job(ctx: dict[str, Any], ai_job_id: str) -> dict[str, 
             job_res = await db.execute(select(AIJob).where(AIJob.id == job_uuid))
             locked_job = job_res.scalar_one()
             locked_job.result_template_id = tpl.id
+            locked_job.recalled_recipe_ids = recalled_recipe_ids
+            locked_job.used_freeform_canvas = used_freeform_canvas
             locked_job.status = AIJobStatus.DONE
             locked_job.completed_at = datetime.now(timezone.utc)
             await db.commit()

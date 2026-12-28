@@ -288,6 +288,8 @@ class AIJobResponse(ORMModel):
     status: AIJobStatus
     result_template_id: Optional[UUID] = None
     result_template_title: Optional[str] = None
+    recalled_recipe_ids: list[str] = Field(default_factory=list)
+    used_freeform_canvas: bool = False
     project_id: Optional[UUID] = None
     error_message: Optional[str] = None
     created_at: datetime
