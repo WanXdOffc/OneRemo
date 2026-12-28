@@ -264,6 +264,27 @@
                     },
                     {
                         "$ref": "#/$defs/SceneGlassAlbumShowcase"
+                    },
+                    {
+                        "$ref": "#/$defs/SceneJjMulticamVelocity"
+                    },
+                    {
+                        "$ref": "#/$defs/SceneSplitScreenBentoBeat"
+                    },
+                    {
+                        "$ref": "#/$defs/SceneThreeDCardCarousel"
+                    },
+                    {
+                        "$ref": "#/$defs/SceneKinetic3DGridStage"
+                    },
+                    {
+                        "$ref": "#/$defs/SceneVhsRetroCamcorder"
+                    },
+                    {
+                        "$ref": "#/$defs/SceneMangaHalftonePanel"
+                    },
+                    {
+                        "$ref": "#/$defs/SceneAudioSpectrumStage"
                     }
                 ]
             }
@@ -1996,6 +2017,411 @@
                         "showWaveform": {
                             "type": "boolean",
                             "default": true
+                        }
+                    }
+                }
+            }
+        },
+        "SceneJjMulticamVelocity": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/SceneBaseProperties"
+                }
+            ],
+            "properties": {
+                "module": {
+                    "const": "JJ_MULTICAM_VELOCITY"
+                },
+                "props": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "photoSlots",
+                        "cutFrames"
+                    ],
+                    "properties": {
+                        "photoSlots": {
+                            "type": "array",
+                            "minItems": 1,
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "cutFrames": {
+                            "type": "array",
+                            "minItems": 1,
+                            "items": {
+                                "type": "integer",
+                                "minimum": 0
+                            }
+                        },
+                        "choreography": {
+                            "type": "string",
+                            "enum": [
+                                "alight_4step",
+                                "whip_bounce",
+                                "pendulum_swing",
+                                "zoom_pump"
+                            ],
+                            "default": "alight_4step"
+                        },
+                        "flashIntensity": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "default": 0.55
+                        },
+                        "rgbSplitOnBeat": {
+                            "type": "boolean",
+                            "default": true
+                        },
+                        "blurIntensity": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "default": 0.7
+                        },
+                        "words": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/$defs/TimedWord"
+                            },
+                            "default": []
+                        }
+                    }
+                }
+            }
+        },
+        "SceneSplitScreenBentoBeat": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/SceneBaseProperties"
+                }
+            ],
+            "properties": {
+                "module": {
+                    "const": "SPLIT_SCREEN_BENTO_BEAT"
+                },
+                "props": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "photoSlots"
+                    ],
+                    "properties": {
+                        "photoSlots": {
+                            "type": "array",
+                            "minItems": 2,
+                            "maxItems": 4,
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "layout": {
+                            "type": "string",
+                            "enum": [
+                                "split_vertical_2",
+                                "split_horizontal_2",
+                                "trio_asym",
+                                "bento_4"
+                            ],
+                            "default": "bento_4"
+                        },
+                        "animateOnBeat": {
+                            "type": "boolean",
+                            "default": true
+                        },
+                        "gapPx": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 40,
+                            "default": 10
+                        },
+                        "words": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/$defs/TimedWord"
+                            },
+                            "default": []
+                        }
+                    }
+                }
+            }
+        },
+        "SceneThreeDCardCarousel": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/SceneBaseProperties"
+                }
+            ],
+            "properties": {
+                "module": {
+                    "const": "THREE_D_CARD_CAROUSEL"
+                },
+                "props": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "photoSlots"
+                    ],
+                    "properties": {
+                        "photoSlots": {
+                            "type": "array",
+                            "minItems": 2,
+                            "maxItems": 6,
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "arrangement": {
+                            "type": "string",
+                            "enum": [
+                                "curved_arc",
+                                "stacked_deck",
+                                "tilted_fan"
+                            ],
+                            "default": "curved_arc"
+                        },
+                        "switchEveryFrames": {
+                            "type": "integer",
+                            "minimum": 15,
+                            "maximum": 300,
+                            "default": 60
+                        },
+                        "switchFrames": {
+                            "type": "array",
+                            "items": {
+                                "type": "integer",
+                                "minimum": 0
+                            }
+                        },
+                        "words": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/$defs/TimedWord"
+                            },
+                            "default": []
+                        }
+                    }
+                }
+            }
+        },
+        "SceneKinetic3DGridStage": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/SceneBaseProperties"
+                }
+            ],
+            "properties": {
+                "module": {
+                    "const": "KINETIC_3D_GRID_STAGE"
+                },
+                "props": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "words"
+                    ],
+                    "properties": {
+                        "gridMood": {
+                            "type": "string",
+                            "enum": [
+                                "cyber_blue",
+                                "aggressive_red",
+                                "mono_obsidian",
+                                "acid_lime"
+                            ],
+                            "default": "cyber_blue"
+                        },
+                        "showFloorGrid": {
+                            "type": "boolean",
+                            "default": true
+                        },
+                        "showRedTiles3D": {
+                            "type": "boolean",
+                            "default": false
+                        },
+                        "marqueeText": {
+                            "type": "string",
+                            "maxLength": 200
+                        },
+                        "hudCode": {
+                            "type": "string",
+                            "maxLength": 40
+                        },
+                        "rgbGlitchFrames": {
+                            "type": "array",
+                            "items": {
+                                "type": "integer",
+                                "minimum": 0
+                            },
+                            "default": []
+                        },
+                        "words": {
+                            "type": "array",
+                            "minItems": 1,
+                            "items": {
+                                "$ref": "#/$defs/TimedWord"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "SceneVhsRetroCamcorder": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/SceneBaseProperties"
+                }
+            ],
+            "properties": {
+                "module": {
+                    "const": "VHS_RETRO_CAMCORDER"
+                },
+                "props": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "photoSlots",
+                        "cutFrames"
+                    ],
+                    "properties": {
+                        "photoSlots": {
+                            "type": "array",
+                            "minItems": 1,
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "cutFrames": {
+                            "type": "array",
+                            "minItems": 1,
+                            "items": {
+                                "type": "integer",
+                                "minimum": 0
+                            }
+                        },
+                        "dateStamp": {
+                            "type": "string",
+                            "maxLength": 40,
+                            "default": "DEC 28 2026"
+                        },
+                        "camLabel": {
+                            "type": "string",
+                            "maxLength": 40,
+                            "default": "SP · 60FPS"
+                        },
+                        "showRecBlink": {
+                            "type": "boolean",
+                            "default": true
+                        },
+                        "trackingGlitchIntensity": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "default": 0.45
+                        },
+                        "words": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/$defs/TimedWord"
+                            },
+                            "default": []
+                        }
+                    }
+                }
+            }
+        },
+        "SceneMangaHalftonePanel": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/SceneBaseProperties"
+                }
+            ],
+            "properties": {
+                "module": {
+                    "const": "MANGA_HALFTONE_PANEL"
+                },
+                "props": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "photoSlots"
+                    ],
+                    "properties": {
+                        "photoSlots": {
+                            "type": "array",
+                            "minItems": 1,
+                            "maxItems": 3,
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "panelAngleDeg": {
+                            "type": "number",
+                            "minimum": -25,
+                            "maximum": 25,
+                            "default": -6
+                        },
+                        "accentColor": {
+                            "$ref": "#/$defs/HexColor",
+                            "default": "#FF2438"
+                        },
+                        "showSpeedlines": {
+                            "type": "boolean",
+                            "default": true
+                        },
+                        "words": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/$defs/TimedWord"
+                            },
+                            "default": []
+                        }
+                    }
+                }
+            }
+        },
+        "SceneAudioSpectrumStage": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/SceneBaseProperties"
+                }
+            ],
+            "properties": {
+                "module": {
+                    "const": "AUDIO_SPECTRUM_STAGE"
+                },
+                "props": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "centerPhotoSlot": {
+                            "type": "string"
+                        },
+                        "titleSlot": {
+                            "type": "string"
+                        },
+                        "visualizerType": {
+                            "type": "string",
+                            "enum": [
+                                "circular_radar",
+                                "mirror_bars",
+                                "minimal_wave",
+                                "orbit_rings"
+                            ],
+                            "default": "circular_radar"
+                        },
+                        "accentColor": {
+                            "$ref": "#/$defs/HexColor",
+                            "default": "#E6FF2A"
+                        },
+                        "words": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/$defs/TimedWord"
+                            },
+                            "default": []
                         }
                     }
                 }

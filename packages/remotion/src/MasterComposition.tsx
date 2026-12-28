@@ -11,13 +11,17 @@ import type {
   Scene,
 } from "./schema";
 import {
+  AudioSpectrumStage,
   CelebrationGreetingStage,
   CodeEditorWindow,
   DeviceCameraIntro,
   FilmStripRoll,
   GlassAlbumShowcase,
   IosChatNotification,
+  JjMulticamVelocity,
+  Kinetic3DGridStage,
   KineticTypoSolo,
+  MangaHalftonePanel,
   MusicPlayerOutro,
   NewspaperMagazineCollage,
   NotesStoryTyping,
@@ -26,9 +30,12 @@ import {
   PolaroidTableShowcase,
   RibbonPathTypography,
   ScrapbookCollageJourney,
+  SplitScreenBentoBeat,
   SpotifyWrappedCard,
   SunlitMinimalTypo,
   SyncedLyricsView,
+  ThreeDCardCarousel,
+  VhsRetroCamcorder,
   VinylTurntable,
 } from "./scenes";
 import {
@@ -84,6 +91,20 @@ function renderSceneModule(scene: Scene, context: SceneRenderContext): React.Rea
       return <CelebrationGreetingStage props={scene.props} context={context} />;
     case "GLASS_ALBUM_SHOWCASE":
       return <GlassAlbumShowcase props={scene.props} context={context} />;
+    case "JJ_MULTICAM_VELOCITY":
+      return <JjMulticamVelocity props={scene.props} context={context} />;
+    case "SPLIT_SCREEN_BENTO_BEAT":
+      return <SplitScreenBentoBeat props={scene.props} context={context} />;
+    case "THREE_D_CARD_CAROUSEL":
+      return <ThreeDCardCarousel props={scene.props} context={context} />;
+    case "KINETIC_3D_GRID_STAGE":
+      return <Kinetic3DGridStage props={scene.props} context={context} />;
+    case "VHS_RETRO_CAMCORDER":
+      return <VhsRetroCamcorder props={scene.props} context={context} />;
+    case "MANGA_HALFTONE_PANEL":
+      return <MangaHalftonePanel props={scene.props} context={context} />;
+    case "AUDIO_SPECTRUM_STAGE":
+      return <AudioSpectrumStage props={scene.props} context={context} />;
   }
 }
 

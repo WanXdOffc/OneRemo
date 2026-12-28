@@ -48,6 +48,13 @@ ALL_SCENE_MODULE_LITERALS = Literal[
     "SPOTIFY_WRAPPED_CARD",
     "CELEBRATION_GREETING_STAGE",
     "GLASS_ALBUM_SHOWCASE",
+    "JJ_MULTICAM_VELOCITY",
+    "SPLIT_SCREEN_BENTO_BEAT",
+    "THREE_D_CARD_CAROUSEL",
+    "KINETIC_3D_GRID_STAGE",
+    "VHS_RETRO_CAMCORDER",
+    "MANGA_HALFTONE_PANEL",
+    "AUDIO_SPECTRUM_STAGE",
 ]
 
 
@@ -180,6 +187,22 @@ D. UI STORYTELLING, ANALOG FILM, PRINT & GREETING MODULES (PACK A):
     props: { badgeTopSlot, mainTitleSlot, subtitleSlot, photoSlots[1..4], frameShape [arch|oval|rounded_card|stamp_scallop], mood [warm_festive|minimal_luxury|pastel_playful] }
 19. GLASS_ALBUM_SHOWCASE: 3D tilted frosted glass album card over adaptive photo-blurred color backdrop, micro-waveform, slowly rotating corner sticker/badge, and synced lyrics/quotes.
     props: { photoSlot, titleSlot, artistOrTagSlot, stickerAssetSlot?, words[], showWaveform }
+
+E. ADVANCED JEDAG-JEDUG / VELOCITY, 3D KINETIC & VIRAL MOTION MODULES (PACK B):
+20. JJ_MULTICAM_VELOCITY: Modular Alight Motion JJ velocity cut with 4 choreography patterns (`alight_4step`, `whip_bounce`, `pendulum_swing`, `zoom_pump`), 3x3 mirrored MotionTile, velocity-driven directional blur, peak exposure flash, RGB chromatic split on beat, and optional kinetic lyrics overlay.
+    props: { photoSlots[min 1], cutFrames[min 1], choreography [alight_4step|whip_bounce|pendulum_swing|zoom_pump], flashIntensity (0..1), rgbSplitOnBeat (bool), blurIntensity (0..1), words[] }
+21. SPLIT_SCREEN_BENTO_BEAT: Crisp multi-panel split/bento layout (2–4 photos) whose panel proportions elastically breathe & expand on `beatFrames` via spring physics + internal photo MotionTile zoom.
+    props: { photoSlots[2..4], layout [split_vertical_2|split_horizontal_2|trio_asym|bento_4], animateOnBeat (bool), gapPx (0..40), words[] }
+22. THREE_D_CARD_CAROUSEL: 3D `perspective: 1200px` photo card stage (`curved_arc`, `stacked_deck`, `tilted_fan`) with sharp front card, depth-blurred angled neighbors, elastic 3D swipe-flip switching, and slow camera orbit.
+    props: { photoSlots[2..6], arrangement [curved_arc|stacked_deck|tilted_fan], switchEveryFrames (15..300), switchFrames?[], words[] }
+23. KINETIC_3D_GRID_STAGE: Modular high-impact 3D kinetic typography stage with moving 3D perspective floor grid (`cyber_blue`, `aggressive_red`, `mono_obsidian`, `acid_lime`), optional 3D 3x3 red tiles, layered neon bloom text, fast background marquee ticker, RGB horizontal scanline glitch frames, and monospace micro-HUD.
+    props: { gridMood [cyber_blue|aggressive_red|mono_obsidian|acid_lime], showFloorGrid (bool), showRedTiles3D (bool), marqueeText?, hudCode?, rgbGlitchFrames[], words[min 1] }
+24. VHS_RETRO_CAMCORDER: Retro handycam viewfinder (`REC ●` blink, live running timecode, battery & zoom bar, corner dateStamp), deterministic horizontal VHS tracking glitch band, soft RGB fringe, and organic handheld drift + beat micro-bump.
+    props: { photoSlots[min 1], cutFrames[min 1], dateStamp, camLabel, showRecBlink (bool), trackingGlitchIntensity (0..1), words[] }
+25. MANGA_HALFTONE_PANEL: Bold angled comic/manga panels (1–3 photos) with thick ink frames, radial halftone dot overlay, beat-pulsing SVG radial action speedlines, and bold impact typography (`Anton`).
+    props: { photoSlots[1..3], panelAngleDeg (-25..25), accentColor (#hex), showSpeedlines (bool), words[] }
+26. AUDIO_SPECTRUM_STAGE: Music/lyric/outro stage with deterministic 60fps audio spectrum visualizer (`circular_radar`, `mirror_bars`, `minimal_wave`, `orbit_rings`) synced to `beatFrames`, optional circular cover photo pulsing on beat, track title, and kinetic lyrics.
+    props: { centerPhotoSlot?, titleSlot?, visualizerType [circular_radar|mirror_bars|minimal_wave|orbit_rings], accentColor (#hex), words[] }
 
 STRICT BLUEPRINT RULES:
 - version MUST be "1.0".

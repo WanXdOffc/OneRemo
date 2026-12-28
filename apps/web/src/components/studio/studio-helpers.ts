@@ -128,6 +128,48 @@ const MODULE_META: Record<Scene["module"], ModuleDisplayMeta> = {
     trackColor: "#818CF8",
     hasTextOverlay: true,
   },
+  JJ_MULTICAM_VELOCITY: {
+    label: "JJ Multicam Velocity",
+    shortLabel: "JJ Multicam",
+    trackColor: "#E6FF2A",
+    hasTextOverlay: true,
+  },
+  SPLIT_SCREEN_BENTO_BEAT: {
+    label: "Split Screen Bento Beat",
+    shortLabel: "Bento Beat",
+    trackColor: "#F97316",
+    hasTextOverlay: true,
+  },
+  THREE_D_CARD_CAROUSEL: {
+    label: "3D Card Carousel",
+    shortLabel: "3D Carousel",
+    trackColor: "#A855F7",
+    hasTextOverlay: true,
+  },
+  KINETIC_3D_GRID_STAGE: {
+    label: "Kinetic 3D Grid Stage",
+    shortLabel: "3D Grid",
+    trackColor: "#22D3EE",
+    hasTextOverlay: true,
+  },
+  VHS_RETRO_CAMCORDER: {
+    label: "VHS Retro Camcorder",
+    shortLabel: "VHS Cam",
+    trackColor: "#FBBF24",
+    hasTextOverlay: true,
+  },
+  MANGA_HALFTONE_PANEL: {
+    label: "Manga Halftone Panel",
+    shortLabel: "Manga Panel",
+    trackColor: "#EF4444",
+    hasTextOverlay: true,
+  },
+  AUDIO_SPECTRUM_STAGE: {
+    label: "Audio Spectrum Stage",
+    shortLabel: "Spectrum",
+    trackColor: "#10B981",
+    hasTextOverlay: true,
+  },
 };
 
 export function getModuleDisplayMeta(module: Scene["module"]): ModuleDisplayMeta {

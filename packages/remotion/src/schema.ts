@@ -294,6 +294,40 @@ export const CelebrationMoodSchema = z.enum([
   "pastel_playful",
 ]);
 
+export const JjChoreographySchema = z.enum([
+  "alight_4step",
+  "whip_bounce",
+  "pendulum_swing",
+  "zoom_pump",
+]);
+
+export const BentoLayoutSchema = z.enum([
+  "split_vertical_2",
+  "split_horizontal_2",
+  "trio_asym",
+  "bento_4",
+]);
+
+export const CarouselArrangementSchema = z.enum([
+  "curved_arc",
+  "stacked_deck",
+  "tilted_fan",
+]);
+
+export const KineticGridMoodSchema = z.enum([
+  "cyber_blue",
+  "aggressive_red",
+  "mono_obsidian",
+  "acid_lime",
+]);
+
+export const AudioVisualizerTypeSchema = z.enum([
+  "circular_radar",
+  "mirror_bars",
+  "minimal_wave",
+  "orbit_rings",
+]);
+
 // -----------------------------------------------------------------------------
 // Editable Slots
 // -----------------------------------------------------------------------------
@@ -847,6 +881,138 @@ export const SceneGlassAlbumShowcaseSchema = z
   })
   .strict();
 
+export const JjMulticamVelocityPropsSchema = z
+  .object({
+    photoSlots: z.array(z.string()).min(1),
+    cutFrames: z.array(z.number().int().min(0)).min(1),
+    choreography: JjChoreographySchema.default("alight_4step"),
+    flashIntensity: z.number().min(0).max(1).default(0.55),
+    rgbSplitOnBeat: z.boolean().default(true),
+    blurIntensity: z.number().min(0).max(1).default(0.7),
+    words: z.array(TimedWordSchema).default([]),
+  })
+  .strict();
+
+export const SceneJjMulticamVelocitySchema = z
+  .object({
+    ...sceneBaseShape,
+    module: z.literal("JJ_MULTICAM_VELOCITY"),
+    props: JjMulticamVelocityPropsSchema,
+  })
+  .strict();
+
+export const SplitScreenBentoBeatPropsSchema = z
+  .object({
+    photoSlots: z.array(z.string()).min(2).max(4),
+    layout: BentoLayoutSchema.default("bento_4"),
+    animateOnBeat: z.boolean().default(true),
+    gapPx: z.number().min(0).max(40).default(10),
+    words: z.array(TimedWordSchema).default([]),
+  })
+  .strict();
+
+export const SceneSplitScreenBentoBeatSchema = z
+  .object({
+    ...sceneBaseShape,
+    module: z.literal("SPLIT_SCREEN_BENTO_BEAT"),
+    props: SplitScreenBentoBeatPropsSchema,
+  })
+  .strict();
+
+export const ThreeDCardCarouselPropsSchema = z
+  .object({
+    photoSlots: z.array(z.string()).min(2).max(6),
+    arrangement: CarouselArrangementSchema.default("curved_arc"),
+    switchEveryFrames: z.number().int().min(15).max(300).default(60),
+    switchFrames: z.array(z.number().int().min(0)).optional(),
+    words: z.array(TimedWordSchema).default([]),
+  })
+  .strict();
+
+export const SceneThreeDCardCarouselSchema = z
+  .object({
+    ...sceneBaseShape,
+    module: z.literal("THREE_D_CARD_CAROUSEL"),
+    props: ThreeDCardCarouselPropsSchema,
+  })
+  .strict();
+
+export const Kinetic3DGridStagePropsSchema = z
+  .object({
+    gridMood: KineticGridMoodSchema.default("cyber_blue"),
+    showFloorGrid: z.boolean().default(true),
+    showRedTiles3D: z.boolean().default(false),
+    marqueeText: z.string().max(200).optional(),
+    hudCode: z.string().max(40).optional(),
+    rgbGlitchFrames: z.array(z.number().int().min(0)).default([]),
+    words: z.array(TimedWordSchema).min(1),
+  })
+  .strict();
+
+export const SceneKinetic3DGridStageSchema = z
+  .object({
+    ...sceneBaseShape,
+    module: z.literal("KINETIC_3D_GRID_STAGE"),
+    props: Kinetic3DGridStagePropsSchema,
+  })
+  .strict();
+
+export const VhsRetroCamcorderPropsSchema = z
+  .object({
+    photoSlots: z.array(z.string()).min(1),
+    cutFrames: z.array(z.number().int().min(0)).min(1),
+    dateStamp: z.string().max(40).default("DEC 28 2026"),
+    camLabel: z.string().max(40).default("SP · 60FPS"),
+    showRecBlink: z.boolean().default(true),
+    trackingGlitchIntensity: z.number().min(0).max(1).default(0.45),
+    words: z.array(TimedWordSchema).default([]),
+  })
+  .strict();
+
+export const SceneVhsRetroCamcorderSchema = z
+  .object({
+    ...sceneBaseShape,
+    module: z.literal("VHS_RETRO_CAMCORDER"),
+    props: VhsRetroCamcorderPropsSchema,
+  })
+  .strict();
+
+export const MangaHalftonePanelPropsSchema = z
+  .object({
+    photoSlots: z.array(z.string()).min(1).max(3),
+    panelAngleDeg: z.number().min(-25).max(25).default(-6),
+    accentColor: HexColorSchema.default("#FF2438"),
+    showSpeedlines: z.boolean().default(true),
+    words: z.array(TimedWordSchema).default([]),
+  })
+  .strict();
+
+export const SceneMangaHalftonePanelSchema = z
+  .object({
+    ...sceneBaseShape,
+    module: z.literal("MANGA_HALFTONE_PANEL"),
+    props: MangaHalftonePanelPropsSchema,
+  })
+  .strict();
+
+export const AudioSpectrumStagePropsSchema = z
+  .object({
+    centerPhotoSlot: z.string().optional(),
+    titleSlot: z.string().optional(),
+    visualizerType: AudioVisualizerTypeSchema.default("circular_radar"),
+    accentColor: HexColorSchema.default("#E6FF2A"),
+    words: z.array(TimedWordSchema).default([]),
+  })
+  .strict();
+
+export const SceneAudioSpectrumStageSchema = z
+  .object({
+    ...sceneBaseShape,
+    module: z.literal("AUDIO_SPECTRUM_STAGE"),
+    props: AudioSpectrumStagePropsSchema,
+  })
+  .strict();
+
 export const SceneSchema = z.discriminatedUnion("module", [
   SceneDeviceCameraIntroSchema,
   ScenePhoneMockupStageSchema,
@@ -867,6 +1033,13 @@ export const SceneSchema = z.discriminatedUnion("module", [
   SceneSpotifyWrappedCardSchema,
   SceneCelebrationGreetingStageSchema,
   SceneGlassAlbumShowcaseSchema,
+  SceneJjMulticamVelocitySchema,
+  SceneSplitScreenBentoBeatSchema,
+  SceneThreeDCardCarouselSchema,
+  SceneKinetic3DGridStageSchema,
+  SceneVhsRetroCamcorderSchema,
+  SceneMangaHalftonePanelSchema,
+  SceneAudioSpectrumStageSchema,
 ]);
 
 // -----------------------------------------------------------------------------
@@ -962,6 +1135,27 @@ export type SceneCelebrationGreetingStage = z.infer<
 >;
 export type SceneGlassAlbumShowcase = z.infer<
   typeof SceneGlassAlbumShowcaseSchema
+>;
+export type SceneJjMulticamVelocity = z.infer<
+  typeof SceneJjMulticamVelocitySchema
+>;
+export type SceneSplitScreenBentoBeat = z.infer<
+  typeof SceneSplitScreenBentoBeatSchema
+>;
+export type SceneThreeDCardCarousel = z.infer<
+  typeof SceneThreeDCardCarouselSchema
+>;
+export type SceneKinetic3DGridStage = z.infer<
+  typeof SceneKinetic3DGridStageSchema
+>;
+export type SceneVhsRetroCamcorder = z.infer<
+  typeof SceneVhsRetroCamcorderSchema
+>;
+export type SceneMangaHalftonePanel = z.infer<
+  typeof SceneMangaHalftonePanelSchema
+>;
+export type SceneAudioSpectrumStage = z.infer<
+  typeof SceneAudioSpectrumStageSchema
 >;
 
 export type Scene = z.infer<typeof SceneSchema>;

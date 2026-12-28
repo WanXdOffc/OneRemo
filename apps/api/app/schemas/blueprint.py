@@ -192,6 +192,19 @@ NotesPaperStyle = Literal["apple_notes_light", "apple_notes_dark", "lined_journa
 NotesEmphasis = Literal["none", "circle_handdrawn", "underline_handdrawn", "highlight"]
 CelebrationFrameShape = Literal["arch", "oval", "rounded_card", "stamp_scallop"]
 CelebrationMood = Literal["warm_festive", "minimal_luxury", "pastel_playful"]
+JjChoreography = Literal[
+    "alight_4step", "whip_bounce", "pendulum_swing", "zoom_pump"
+]
+BentoLayout = Literal[
+    "split_vertical_2", "split_horizontal_2", "trio_asym", "bento_4"
+]
+CarouselArrangement = Literal["curved_arc", "stacked_deck", "tilted_fan"]
+KineticGridMood = Literal[
+    "cyber_blue", "aggressive_red", "mono_obsidian", "acid_lime"
+]
+AudioVisualizerType = Literal[
+    "circular_radar", "mirror_bars", "minimal_wave", "orbit_rings"
+]
 
 
 class StrictBlueprintModel(BaseModel):
@@ -655,6 +668,103 @@ class SceneGlassAlbumShowcase(SceneBase):
     props: GlassAlbumShowcaseProps
 
 
+class JjMulticamVelocityProps(StrictBlueprintModel):
+    photoSlots: list[str] = Field(min_length=1)
+    cutFrames: list[Annotated[int, Field(ge=0)]] = Field(min_length=1)
+    choreography: JjChoreography = "alight_4step"
+    flashIntensity: float = Field(default=0.55, ge=0.0, le=1.0)
+    rgbSplitOnBeat: bool = True
+    blurIntensity: float = Field(default=0.7, ge=0.0, le=1.0)
+    words: list[TimedWord] = Field(default_factory=list)
+
+
+class SceneJjMulticamVelocity(SceneBase):
+    module: Literal["JJ_MULTICAM_VELOCITY"]
+    props: JjMulticamVelocityProps
+
+
+class SplitScreenBentoBeatProps(StrictBlueprintModel):
+    photoSlots: list[str] = Field(min_length=2, max_length=4)
+    layout: BentoLayout = "bento_4"
+    animateOnBeat: bool = True
+    gapPx: float = Field(default=10, ge=0, le=40)
+    words: list[TimedWord] = Field(default_factory=list)
+
+
+class SceneSplitScreenBentoBeat(SceneBase):
+    module: Literal["SPLIT_SCREEN_BENTO_BEAT"]
+    props: SplitScreenBentoBeatProps
+
+
+class ThreeDCardCarouselProps(StrictBlueprintModel):
+    photoSlots: list[str] = Field(min_length=2, max_length=6)
+    arrangement: CarouselArrangement = "curved_arc"
+    switchEveryFrames: int = Field(default=60, ge=15, le=300)
+    switchFrames: Optional[list[Annotated[int, Field(ge=0)]]] = None
+    words: list[TimedWord] = Field(default_factory=list)
+
+
+class SceneThreeDCardCarousel(SceneBase):
+    module: Literal["THREE_D_CARD_CAROUSEL"]
+    props: ThreeDCardCarouselProps
+
+
+class Kinetic3DGridStageProps(StrictBlueprintModel):
+    gridMood: KineticGridMood = "cyber_blue"
+    showFloorGrid: bool = True
+    showRedTiles3D: bool = False
+    marqueeText: Optional[str] = Field(default=None, max_length=200)
+    hudCode: Optional[str] = Field(default=None, max_length=40)
+    rgbGlitchFrames: list[Annotated[int, Field(ge=0)]] = Field(default_factory=list)
+    words: list[TimedWord] = Field(min_length=1)
+
+
+class SceneKinetic3DGridStage(SceneBase):
+    module: Literal["KINETIC_3D_GRID_STAGE"]
+    props: Kinetic3DGridStageProps
+
+
+class VhsRetroCamcorderProps(StrictBlueprintModel):
+    photoSlots: list[str] = Field(min_length=1)
+    cutFrames: list[Annotated[int, Field(ge=0)]] = Field(min_length=1)
+    dateStamp: str = Field(default="DEC 28 2026", max_length=40)
+    camLabel: str = Field(default="SP · 60FPS", max_length=40)
+    showRecBlink: bool = True
+    trackingGlitchIntensity: float = Field(default=0.45, ge=0.0, le=1.0)
+    words: list[TimedWord] = Field(default_factory=list)
+
+
+class SceneVhsRetroCamcorder(SceneBase):
+    module: Literal["VHS_RETRO_CAMCORDER"]
+    props: VhsRetroCamcorderProps
+
+
+class MangaHalftonePanelProps(StrictBlueprintModel):
+    photoSlots: list[str] = Field(min_length=1, max_length=3)
+    panelAngleDeg: float = Field(default=-6, ge=-25, le=25)
+    accentColor: HexColor = "#FF2438"
+    showSpeedlines: bool = True
+    words: list[TimedWord] = Field(default_factory=list)
+
+
+class SceneMangaHalftonePanel(SceneBase):
+    module: Literal["MANGA_HALFTONE_PANEL"]
+    props: MangaHalftonePanelProps
+
+
+class AudioSpectrumStageProps(StrictBlueprintModel):
+    centerPhotoSlot: Optional[str] = None
+    titleSlot: Optional[str] = None
+    visualizerType: AudioVisualizerType = "circular_radar"
+    accentColor: HexColor = "#E6FF2A"
+    words: list[TimedWord] = Field(default_factory=list)
+
+
+class SceneAudioSpectrumStage(SceneBase):
+    module: Literal["AUDIO_SPECTRUM_STAGE"]
+    props: AudioSpectrumStageProps
+
+
 Scene = Annotated[
     Union[
         SceneDeviceCameraIntro,
@@ -676,6 +786,13 @@ Scene = Annotated[
         SceneSpotifyWrappedCard,
         SceneCelebrationGreetingStage,
         SceneGlassAlbumShowcase,
+        SceneJjMulticamVelocity,
+        SceneSplitScreenBentoBeat,
+        SceneThreeDCardCarousel,
+        SceneKinetic3DGridStage,
+        SceneVhsRetroCamcorder,
+        SceneMangaHalftonePanel,
+        SceneAudioSpectrumStage,
     ],
     Field(discriminator="module"),
 ]

@@ -527,3 +527,215 @@ def test_pack_a_seven_modules_validate_in_json_schema_and_pydantic(
         "CELEBRATION_GREETING_STAGE",
         "GLASS_ALBUM_SHOWCASE",
     ]
+
+
+def test_pack_b_seven_modules_validate_in_json_schema_and_pydantic(
+    blueprint_json_schema: dict,
+) -> None:
+    """Validate all 7 Pack B scene modules and enums in both JSON Schema and Pydantic v2."""
+    from typing import get_args
+    from app.schemas.blueprint import (
+        AudioVisualizerType,
+        BentoLayout,
+        CarouselArrangement,
+        JjChoreography,
+        KineticGridMood,
+    )
+
+    defs = blueprint_json_schema["$defs"]
+    assert (
+        list(get_args(JjChoreography))
+        == defs["SceneJjMulticamVelocity"]["properties"]["props"]["properties"]["choreography"]["enum"]
+    )
+    assert (
+        list(get_args(BentoLayout))
+        == defs["SceneSplitScreenBentoBeat"]["properties"]["props"]["properties"]["layout"]["enum"]
+    )
+    assert (
+        list(get_args(CarouselArrangement))
+        == defs["SceneThreeDCardCarousel"]["properties"]["props"]["properties"]["arrangement"]["enum"]
+    )
+    assert (
+        list(get_args(KineticGridMood))
+        == defs["SceneKinetic3DGridStage"]["properties"]["props"]["properties"]["gridMood"]["enum"]
+    )
+    assert (
+        list(get_args(AudioVisualizerType))
+        == defs["SceneAudioSpectrumStage"]["properties"]["props"]["properties"]["visualizerType"]["enum"]
+    )
+    assert len(blueprint_json_schema["properties"]["scenes"]["items"]["oneOf"]) == 26
+
+    cam = {
+        "zoomFrom": 1.0,
+        "zoomTo": 1.04,
+        "shakePreset": "alight_bounce",
+        "easing": "expoOut",
+    }
+    tr = {"type": "whip_zoom", "durationFrames": 12}
+
+    payload = {
+        "version": "1.0",
+        "meta": {
+            "title": "Pack B 7-Module Viral Motion Test",
+            "width": 1080,
+            "height": 1920,
+            "fps": 60,
+            "durationInFrames": 1260,
+            "bpm": 132,
+            "beatFrames": [0, 27, 54, 81, 108, 135, 162, 189],
+        },
+        "theme": {
+            "lightBackground": "#F3EFE6",
+            "darkBackground": "#07080A",
+            "primaryTextLight": "#FFFFFF",
+            "primaryTextDark": "#0D0E12",
+            "accentColor": "#E6FF2A",
+            "secondaryAccent": "#FF2438",
+            "fontHeading": "Anton",
+            "fontBody": "JetBrains Mono",
+        },
+        "editableSlots": {
+            "photos": [
+                {"slotId": "p1", "label": "Photo 1", "defaultUrl": "/defaults/jedag-jedug/photo-1.png"},
+                {"slotId": "p2", "label": "Photo 2", "defaultUrl": "/defaults/jedag-jedug/photo-2.png"},
+                {"slotId": "p3", "label": "Photo 3", "defaultUrl": "/defaults/jedag-jedug/photo-3.png"},
+                {"slotId": "p4", "label": "Photo 4", "defaultUrl": "/defaults/negoro-angin/photo-main.jpg"},
+            ],
+            "texts": [
+                {"slotId": "t_track", "label": "Track Title", "defaultValue": "MIDNIGHT VELOCITY"},
+            ],
+            "assets": [],
+            "audio": None,
+        },
+        "scenes": [
+            {
+                "id": "b1_jj_multicam",
+                "module": "JJ_MULTICAM_VELOCITY",
+                "startFrame": 0,
+                "durationInFrames": 180,
+                "backgroundTheme": "dark",
+                "camera": cam,
+                "transitionOut": tr,
+                "props": {
+                    "photoSlots": ["p1", "p2", "p3"],
+                    "cutFrames": [0, 60, 120],
+                    "choreography": "alight_4step",
+                    "flashIntensity": 0.6,
+                    "rgbSplitOnBeat": True,
+                    "blurIntensity": 0.75,
+                    "words": [{"text": "DROP IT", "atFrame": 10, "animation": "tilt_slam", "highlight": True}],
+                },
+            },
+            {
+                "id": "b2_bento_beat",
+                "module": "SPLIT_SCREEN_BENTO_BEAT",
+                "startFrame": 180,
+                "durationInFrames": 180,
+                "backgroundTheme": "dark",
+                "camera": cam,
+                "transitionOut": {"type": "whip_pan_left", "durationFrames": 12},
+                "props": {
+                    "photoSlots": ["p1", "p2", "p3", "p4"],
+                    "layout": "bento_4",
+                    "animateOnBeat": True,
+                    "gapPx": 12,
+                    "words": [{"text": "BENTO BEAT", "atFrame": 20, "animation": "spring_pop"}],
+                },
+            },
+            {
+                "id": "b3_carousel_3d",
+                "module": "THREE_D_CARD_CAROUSEL",
+                "startFrame": 360,
+                "durationInFrames": 180,
+                "backgroundTheme": "dark",
+                "camera": cam,
+                "transitionOut": {"type": "whip_spin", "durationFrames": 14},
+                "props": {
+                    "photoSlots": ["p1", "p2", "p3", "p4"],
+                    "arrangement": "curved_arc",
+                    "switchEveryFrames": 45,
+                    "words": [{"text": "GALLERY 3D", "atFrame": 15, "animation": "slide_mask_up"}],
+                },
+            },
+            {
+                "id": "b4_kinetic_grid",
+                "module": "KINETIC_3D_GRID_STAGE",
+                "startFrame": 540,
+                "durationInFrames": 180,
+                "backgroundTheme": "dark",
+                "camera": cam,
+                "transitionOut": {"type": "glitch_tear", "durationFrames": 12},
+                "props": {
+                    "gridMood": "aggressive_red",
+                    "showFloorGrid": True,
+                    "showRedTiles3D": True,
+                    "marqueeText": "SYSTEM OVERDRIVE • 60FPS",
+                    "hudCode": "04 / 08",
+                    "rgbGlitchFrames": [30, 90, 140],
+                    "words": [{"text": "UNSTOPPABLE", "atFrame": 10, "animation": "rgb_glitch_in", "highlight": True}],
+                },
+            },
+            {
+                "id": "b5_vhs_cam",
+                "module": "VHS_RETRO_CAMCORDER",
+                "startFrame": 720,
+                "durationInFrames": 180,
+                "backgroundTheme": "dark",
+                "camera": {"zoomFrom": 1.0, "zoomTo": 1.02, "shakePreset": "subtle_handheld", "easing": "easeOut"},
+                "transitionOut": {"type": "film_burn", "durationFrames": 14},
+                "props": {
+                    "photoSlots": ["p1", "p2"],
+                    "cutFrames": [0, 90],
+                    "dateStamp": "DEC 28 2026",
+                    "camLabel": "SP · 60FPS",
+                    "showRecBlink": True,
+                    "trackingGlitchIntensity": 0.5,
+                    "words": [{"text": "TAPE 01", "atFrame": 24, "animation": "typewriter"}],
+                },
+            },
+            {
+                "id": "b6_manga_panel",
+                "module": "MANGA_HALFTONE_PANEL",
+                "startFrame": 900,
+                "durationInFrames": 180,
+                "backgroundTheme": "light",
+                "camera": cam,
+                "transitionOut": {"type": "shutter_slice", "durationFrames": 12},
+                "props": {
+                    "photoSlots": ["p1", "p2", "p3"],
+                    "panelAngleDeg": -6,
+                    "accentColor": "#FF2438",
+                    "showSpeedlines": True,
+                    "words": [{"text": "IMPACT!", "atFrame": 12, "animation": "tilt_slam", "highlight": True}],
+                },
+            },
+            {
+                "id": "b7_audio_spectrum",
+                "module": "AUDIO_SPECTRUM_STAGE",
+                "startFrame": 1080,
+                "durationInFrames": 180,
+                "backgroundTheme": "dark",
+                "camera": {"zoomFrom": 1.0, "zoomTo": 1.03, "shakePreset": "dreamy_float", "easing": "expoOut"},
+                "transitionOut": {"type": "cut", "durationFrames": 0},
+                "props": {
+                    "centerPhotoSlot": "p4",
+                    "titleSlot": "t_track",
+                    "visualizerType": "circular_radar",
+                    "accentColor": "#E6FF2A",
+                    "words": [{"text": "NOW PLAYING", "atFrame": 20, "animation": "fade_tracking_expand"}],
+                },
+            },
+        ],
+    }
+
+    jsonschema.validate(instance=payload, schema=blueprint_json_schema)
+    parsed = MotionTemplateBlueprint.model_validate(payload)
+    assert [s.module for s in parsed.scenes] == [
+        "JJ_MULTICAM_VELOCITY",
+        "SPLIT_SCREEN_BENTO_BEAT",
+        "THREE_D_CARD_CAROUSEL",
+        "KINETIC_3D_GRID_STAGE",
+        "VHS_RETRO_CAMCORDER",
+        "MANGA_HALFTONE_PANEL",
+        "AUDIO_SPECTRUM_STAGE",
+    ]
