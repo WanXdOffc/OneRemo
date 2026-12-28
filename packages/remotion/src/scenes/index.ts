@@ -7,3 +7,6 @@ export { MusicPlayerOutro } from "./MusicPlayerOutro";
 export { PhotoVelocityCut } from "./PhotoVelocityCut";
 export { KineticTypoSolo } from "./KineticTypoSolo";
 export { CodeEditorWindow } from "./CodeEditorWindow";
+export { ScrapbookCollageJourney } from "./ScrapbookCollageJourney";
+export { PolaroidTableShowcase } from "./PolaroidTableShowcase";
+export { SunlitMinimalTypo } from "./SunlitMinimalTypo";

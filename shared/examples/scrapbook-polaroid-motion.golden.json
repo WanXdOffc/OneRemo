@@ -1,0 +1,193 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Scrapbook Polaroid Sunlit Motion",
+    "width": 1080,
+    "height": 1080,
+    "fps": 60,
+    "durationInFrames": 1080,
+    "bpm": 96,
+    "beatFrames": [0, 38, 75, 113, 150, 188, 225, 263, 300, 338, 375, 413, 450, 488, 525, 563, 600, 638, 675, 713, 750, 788, 825, 863, 900, 938, 975, 1013, 1050]
+  },
+  "theme": {
+    "lightBackground": "#EFE7D8",
+    "darkBackground": "#1F1D1B",
+    "lyricsBackground": "#E5D8C3",
+    "primaryTextLight": "#F7F1E5",
+    "primaryTextDark": "#2B241E",
+    "accentColor": "#B56A45",
+    "secondaryAccent": "#7D6249",
+    "ribbonGradient": ["#D9A979", "#B56A45", "#6E523A"],
+    "fontHeading": "Playfair Display",
+    "fontBody": "Plus Jakarta Sans"
+  },
+  "editableSlots": {
+    "photos": [
+      {
+        "slotId": "photo_1",
+        "label": "Foto Polaroid 1",
+        "aspectHint": "square",
+        "defaultUrl": "/defaults/negoro-angin/photo-main.jpg"
+      },
+      {
+        "slotId": "photo_2",
+        "label": "Foto Polaroid 2",
+        "aspectHint": "square",
+        "defaultUrl": "/defaults/jedag-jedug/photo-1.png"
+      },
+      {
+        "slotId": "photo_3",
+        "label": "Foto Polaroid 3",
+        "aspectHint": "square",
+        "defaultUrl": "/defaults/jedag-jedug/photo-2.png"
+      },
+      {
+        "slotId": "photo_4",
+        "label": "Foto Polaroid 4",
+        "aspectHint": "square",
+        "defaultUrl": "/defaults/jedag-jedug/photo-3.png"
+      }
+    ],
+    "texts": [
+      {
+        "slotId": "lyric_1",
+        "label": "Lirik Scrapbook 1",
+        "defaultValue": "di antara halaman senja"
+      },
+      {
+        "slotId": "lyric_2",
+        "label": "Lirik Scrapbook 2",
+        "defaultValue": "kita simpan cerita kecil"
+      },
+      {
+        "slotId": "lyric_3",
+        "label": "Lirik Scrapbook 3",
+        "defaultValue": "yang tak pernah pudar"
+      },
+      {
+        "slotId": "lyric_4",
+        "label": "Lirik Scrapbook 4",
+        "defaultValue": "meski waktu berlari pelan"
+      },
+      {
+        "slotId": "center_title",
+        "label": "Judul Bingkai Tengah",
+        "defaultValue": "Kenangan yang selalu pulang"
+      },
+      {
+        "slotId": "center_subtitle",
+        "label": "Subjudul Bingkai",
+        "defaultValue": "CHAPTER 02 — POLAROID ARCHIVE"
+      },
+      {
+        "slotId": "outro_quote",
+        "label": "Lirik Outro Puitis",
+        "defaultValue": "sampai bertemu lagi di cahaya yang sama."
+      }
+    ],
+    "assets": [],
+    "audio": {
+      "slotId": "bg_audio",
+      "label": "Audio Latar Estetik",
+      "defaultUrl": "/defaults/negoro-angin/sample-bgm.mp3",
+      "startFromSec": 0,
+      "volume": 1
+    }
+  },
+  "scenes": [
+    {
+      "id": "scene_1_scrapbook",
+      "module": "SCRAPBOOK_COLLAGE_JOURNEY",
+      "startFrame": 0,
+      "durationInFrames": 420,
+      "backgroundTheme": "light",
+      "camera": {
+        "zoomFrom": 1.0,
+        "zoomTo": 1.02,
+        "panX": 0,
+        "panY": 0,
+        "rotateDeg": 0,
+        "shakePreset": "none",
+        "easing": "easeOut"
+      },
+      "transitionOut": {
+        "type": "warm_sunlight_flare",
+        "durationFrames": 18
+      },
+      "props": {
+        "paperStyle": "warm_cream",
+        "photoSlots": ["photo_1", "photo_2"],
+        "stickerAssetSlots": [],
+        "wordSlotIds": ["lyric_1", "lyric_2", "lyric_3", "lyric_4"],
+        "lineColor": "#3E352D",
+        "pillBgColor": "#FBF8F1",
+        "pillTextColor": "#2B241E",
+        "showZoomOutFinale": true,
+        "words": [
+          { "text": "di antara halaman senja", "atFrame": 12, "highlight": false, "tiltDeg": -3, "animation": "spring_pop", "showWaveform": false },
+          { "text": "kita simpan cerita kecil", "atFrame": 96, "highlight": false, "tiltDeg": 2.5, "animation": "spring_pop", "showWaveform": false },
+          { "text": "yang tak pernah pudar", "atFrame": 186, "highlight": true, "tiltDeg": -2, "animation": "spring_pop", "showWaveform": false },
+          { "text": "meski waktu berlari pelan", "atFrame": 272, "highlight": false, "tiltDeg": 2, "animation": "spring_pop", "showWaveform": false }
+        ]
+      }
+    },
+    {
+      "id": "scene_2_polaroid_table",
+      "module": "POLAROID_TABLE_SHOWCASE",
+      "startFrame": 420,
+      "durationInFrames": 390,
+      "backgroundTheme": "light",
+      "camera": {
+        "zoomFrom": 1.02,
+        "zoomTo": 1.0,
+        "panX": 0,
+        "panY": 0,
+        "rotateDeg": 0,
+        "shakePreset": "none",
+        "easing": "easeOut"
+      },
+      "transitionOut": {
+        "type": "warm_sunlight_flare",
+        "durationFrames": 18
+      },
+      "props": {
+        "surfaceStyle": "wood_warm",
+        "photoSlots": ["photo_1", "photo_2", "photo_3", "photo_4"],
+        "centerTitleSlot": "center_title",
+        "centerSubtitleSlot": "center_subtitle",
+        "polaroidCaptions": ["sore itu", "senyum hangat", "langkah pelan", "selalu ingat"],
+        "sunlightIntensity": 0.72
+      }
+    },
+    {
+      "id": "scene_3_sunlit_outro",
+      "module": "SUNLIT_MINIMAL_TYPO",
+      "startFrame": 810,
+      "durationInFrames": 270,
+      "backgroundTheme": "light",
+      "camera": {
+        "zoomFrom": 1.02,
+        "zoomTo": 1.0,
+        "panX": 0,
+        "panY": 0,
+        "rotateDeg": 0,
+        "shakePreset": "none",
+        "easing": "easeOut"
+      },
+      "transitionOut": {
+        "type": "cut",
+        "durationFrames": 0
+      },
+      "props": {
+        "surfaceStyle": "warm_wall",
+        "blindsAngleDeg": -24,
+        "sunlightTint": "#FFE4B8",
+        "textSlot": "outro_quote",
+        "wordSlotIds": ["outro_quote"],
+        "words": [
+          { "text": "sampai bertemu lagi di cahaya yang sama.", "atFrame": 12, "highlight": false, "tiltDeg": 0, "animation": "blur_reveal", "showWaveform": false }
+        ]
+      }
+    }
+  ]
+}

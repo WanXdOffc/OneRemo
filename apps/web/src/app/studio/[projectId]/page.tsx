@@ -79,6 +79,9 @@ function NleStudioWorkspace() {
   const isPlayingRef = useRef(false);
   isPlayingRef.current = isPlaying;
 
+  const isMutedRef = useRef(false);
+  isMutedRef.current = isMuted;
+
   useEffect(() => {
     if (!projectId) return;
     let active = true;
@@ -193,18 +196,54 @@ function NleStudioWorkspace() {
         Math.min(Math.max(0, durationInFrames - 1), Math.round(frame))
       );
       playerRef.current?.seekTo(clamped);
-      setCurrentFrame(clamped);
+      if (clamped !== currentFrameRef.current) {
+        currentFrameRef.current = clamped;
+        setCurrentFrame(clamped);
+      }
     },
     [durationInFrames]
   );
 
-  const togglePlay = useCallback(() => {
+  const handleFrameUpdate = useCallback((nextFrame: number) => {
+    const rounded = Math.max(0, Math.round(nextFrame));
+    if (rounded !== currentFrameRef.current) {
+      currentFrameRef.current = rounded;
+      setCurrentFrame(rounded);
+    }
+  }, []);
+
+  const handlePlayStateChange = useCallback((playing: boolean) => {
+    if (playing !== isPlayingRef.current) {
+      isPlayingRef.current = playing;
+      setIsPlaying(playing);
+    }
+  }, []);
+
+  const togglePlay = useCallback((e?: React.SyntheticEvent | Event) => {
     const player = playerRef.current;
     if (!player) return;
     if (isPlayingRef.current) {
       player.pause();
     } else {
-      player.play();
+      // Unmute and pass the real click/key event directly to Remotion Player so browser autoplay policy unlocks audio
+      if (!isMutedRef.current) {
+        player.unmute();
+        player.setVolume(1);
+      }
+      console.info("[STUDIO AUDIO] Play triggered", {
+        isMuted: isMutedRef.current,
+        playerMuted: player.isMuted(),
+        playerVolume: player.getVolume(),
+        hasUserGestureEvent: Boolean(e),
+      });
+      player.play(e as React.SyntheticEvent | undefined);
+    }
+  }, []);
+
+  const handleMuteStateChange = useCallback((muted: boolean) => {
+    if (muted !== isMutedRef.current) {
+      isMutedRef.current = muted;
+      setIsMuted(muted);
     }
   }, []);
 
@@ -222,14 +261,17 @@ function NleStudioWorkspace() {
   const toggleMute = useCallback(() => {
     const player = playerRef.current;
     if (!player) return;
-    if (isMuted) {
+    if (isMutedRef.current) {
       player.unmute();
+      player.setVolume(1);
+      isMutedRef.current = false;
       setIsMuted(false);
     } else {
       player.mute();
+      isMutedRef.current = true;
       setIsMuted(true);
     }
-  }, [isMuted]);
+  }, []);
 
   const handleSelectScene = useCallback((scene: Scene) => {
     setSelectedSceneId(scene.id);
@@ -268,7 +310,7 @@ function NleStudioWorkspace() {
 
       if (e.code === "Space") {
         e.preventDefault();
-        togglePlay();
+        togglePlay(e);
       } else if (e.key === "ArrowLeft" || e.key === ",") {
         e.preventDefault();
         stepFrame(e.shiftKey ? -10 : -1);
@@ -385,8 +427,9 @@ function NleStudioWorkspace() {
           isPlaying={isPlaying}
           isLooping={isLooping}
           isMuted={isMuted}
-          onFrameUpdate={setCurrentFrame}
-          onPlayStateChange={setIsPlaying}
+          onFrameUpdate={handleFrameUpdate}
+          onPlayStateChange={handlePlayStateChange}
+          onMuteStateChange={handleMuteStateChange}
           onTogglePlay={togglePlay}
           onStepFrame={stepFrame}
           onToggleLoop={() => setIsLooping((l) => !l)}

@@ -51,6 +51,7 @@ export const TransitionTypeSchema = z.enum([
   "flash_white",
   "blur_dissolve",
   "circular_iris",
+  "warm_sunlight_flare",
 ]);
 
 export const TextAnimationPresetSchema = z.enum([
@@ -129,6 +130,25 @@ export const StickerPillSegmentSchema = z
 export const CodeEditorThemeSchema = z.enum(["dark", "monokai", "dracula"]);
 
 export const CodeEditorCameraModeSchema = z.enum(["window", "macro_follow"]);
+
+export const ScrapbookPaperStyleSchema = z.enum([
+  "warm_cream",
+  "linen_beige",
+  "vintage_kraft",
+  "charcoal_paper",
+]);
+
+export const PolaroidSurfaceStyleSchema = z.enum([
+  "wood_warm",
+  "linen_light",
+  "dark_desk",
+]);
+
+export const SunlitSurfaceStyleSchema = z.enum([
+  "warm_wall",
+  "cream_paper",
+  "soft_charcoal",
+]);
 
 // -----------------------------------------------------------------------------
 // Editable Slots
@@ -464,6 +484,67 @@ export const SceneCodeEditorWindowSchema = z
   })
   .strict();
 
+export const ScrapbookCollageJourneyPropsSchema = z
+  .object({
+    paperStyle: ScrapbookPaperStyleSchema.default("warm_cream"),
+    photoSlots: z.array(z.string()).default([]),
+    stickerAssetSlots: z.array(z.string()).default([]),
+    wordSlotIds: z.array(z.string()).optional(),
+    lineColor: HexColorSchema.default("#3E352D"),
+    pillBgColor: HexColorSchema.default("#FBF8F1"),
+    pillTextColor: HexColorSchema.default("#2B241E"),
+    showZoomOutFinale: z.boolean().default(true),
+    words: z.array(TimedWordSchema).min(1),
+  })
+  .strict();
+
+export const SceneScrapbookCollageJourneySchema = z
+  .object({
+    ...sceneBaseShape,
+    module: z.literal("SCRAPBOOK_COLLAGE_JOURNEY"),
+    props: ScrapbookCollageJourneyPropsSchema,
+  })
+  .strict();
+
+export const PolaroidTableShowcasePropsSchema = z
+  .object({
+    surfaceStyle: PolaroidSurfaceStyleSchema.default("wood_warm"),
+    photoSlots: z.array(z.string()).min(1).max(6),
+    centerPhotoSlot: z.string().optional(),
+    centerTitleSlot: z.string().optional(),
+    centerSubtitleSlot: z.string().optional(),
+    polaroidCaptions: z.array(z.string().max(60)).default([]),
+    sunlightIntensity: z.number().min(0).max(1).default(0.65),
+  })
+  .strict();
+
+export const ScenePolaroidTableShowcaseSchema = z
+  .object({
+    ...sceneBaseShape,
+    module: z.literal("POLAROID_TABLE_SHOWCASE"),
+    props: PolaroidTableShowcasePropsSchema,
+  })
+  .strict();
+
+export const SunlitMinimalTypoPropsSchema = z
+  .object({
+    surfaceStyle: SunlitSurfaceStyleSchema.default("warm_wall"),
+    blindsAngleDeg: z.number().min(-45).max(45).default(-24),
+    sunlightTint: HexColorSchema.default("#FFE4B8"),
+    textSlot: z.string().optional(),
+    wordSlotIds: z.array(z.string()).optional(),
+    words: z.array(TimedWordSchema).default([]),
+  })
+  .strict();
+
+export const SceneSunlitMinimalTypoSchema = z
+  .object({
+    ...sceneBaseShape,
+    module: z.literal("SUNLIT_MINIMAL_TYPO"),
+    props: SunlitMinimalTypoPropsSchema,
+  })
+  .strict();
+
 export const SceneSchema = z.discriminatedUnion("module", [
   SceneDeviceCameraIntroSchema,
   ScenePhoneMockupStageSchema,
@@ -474,6 +555,9 @@ export const SceneSchema = z.discriminatedUnion("module", [
   ScenePhotoVelocityCutSchema,
   SceneKineticTypoSoloSchema,
   SceneCodeEditorWindowSchema,
+  SceneScrapbookCollageJourneySchema,
+  ScenePolaroidTableShowcaseSchema,
+  SceneSunlitMinimalTypoSchema,
 ]);
 
 // -----------------------------------------------------------------------------
@@ -512,6 +596,9 @@ export type VelocityJJStyle = z.infer<typeof VelocityJJStyleSchema>;
 export type StickerPillSegment = z.infer<typeof StickerPillSegmentSchema>;
 export type CodeEditorTheme = z.infer<typeof CodeEditorThemeSchema>;
 export type CodeEditorCameraMode = z.infer<typeof CodeEditorCameraModeSchema>;
+export type ScrapbookPaperStyle = z.infer<typeof ScrapbookPaperStyleSchema>;
+export type PolaroidSurfaceStyle = z.infer<typeof PolaroidSurfaceStyleSchema>;
+export type SunlitSurfaceStyle = z.infer<typeof SunlitSurfaceStyleSchema>;
 
 export type MediaSlot = z.infer<typeof MediaSlotSchema>;
 export type TextSlot = z.infer<typeof TextSlotSchema>;
@@ -533,6 +620,15 @@ export type SceneMusicPlayerOutro = z.infer<typeof SceneMusicPlayerOutroSchema>;
 export type ScenePhotoVelocityCut = z.infer<typeof ScenePhotoVelocityCutSchema>;
 export type SceneKineticTypoSolo = z.infer<typeof SceneKineticTypoSoloSchema>;
 export type SceneCodeEditorWindow = z.infer<typeof SceneCodeEditorWindowSchema>;
+export type SceneScrapbookCollageJourney = z.infer<
+  typeof SceneScrapbookCollageJourneySchema
+>;
+export type ScenePolaroidTableShowcase = z.infer<
+  typeof ScenePolaroidTableShowcaseSchema
+>;
+export type SceneSunlitMinimalTypo = z.infer<
+  typeof SceneSunlitMinimalTypoSchema
+>;
 
 export type Scene = z.infer<typeof SceneSchema>;
 export type MotionTemplateBlueprint = z.infer<typeof MotionTemplateBlueprintSchema>;

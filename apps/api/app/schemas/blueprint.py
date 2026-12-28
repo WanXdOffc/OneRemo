@@ -57,6 +57,7 @@ TransitionType = Literal[
     "flash_white",
     "blur_dissolve",
     "circular_iris",
+    "warm_sunlight_flare",
 ]
 
 TextAnimationPreset = Literal[
@@ -89,6 +90,11 @@ VelocityJJStyle = Literal["capcut_sway", "timur_flip", "classic"]
 StickerPillVariant = Literal["white", "black", "yellow"]
 CodeEditorTheme = Literal["dark", "monokai", "dracula"]
 CodeEditorCameraMode = Literal["window", "macro_follow"]
+ScrapbookPaperStyle = Literal[
+    "warm_cream", "linen_beige", "vintage_kraft", "charcoal_paper"
+]
+PolaroidSurfaceStyle = Literal["wood_warm", "linen_light", "dark_desk"]
+SunlitSurfaceStyle = Literal["warm_wall", "cream_paper", "soft_charcoal"]
 
 
 class StrictBlueprintModel(BaseModel):
@@ -373,6 +379,54 @@ class SceneCodeEditorWindow(SceneBase):
     props: CodeEditorWindowProps
 
 
+class ScrapbookCollageJourneyProps(StrictBlueprintModel):
+    paperStyle: ScrapbookPaperStyle = "warm_cream"
+    photoSlots: list[str] = Field(default_factory=list)
+    stickerAssetSlots: list[str] = Field(default_factory=list)
+    wordSlotIds: Optional[list[str]] = None
+    lineColor: HexColor = "#3E352D"
+    pillBgColor: HexColor = "#FBF8F1"
+    pillTextColor: HexColor = "#2B241E"
+    showZoomOutFinale: bool = True
+    words: list[TimedWord] = Field(min_length=1)
+
+
+class SceneScrapbookCollageJourney(SceneBase):
+    module: Literal["SCRAPBOOK_COLLAGE_JOURNEY"]
+    props: ScrapbookCollageJourneyProps
+
+
+class PolaroidTableShowcaseProps(StrictBlueprintModel):
+    surfaceStyle: PolaroidSurfaceStyle = "wood_warm"
+    photoSlots: list[str] = Field(min_length=1, max_length=6)
+    centerPhotoSlot: Optional[str] = None
+    centerTitleSlot: Optional[str] = None
+    centerSubtitleSlot: Optional[str] = None
+    polaroidCaptions: list[Annotated[str, Field(max_length=60)]] = Field(
+        default_factory=list
+    )
+    sunlightIntensity: float = Field(default=0.65, ge=0, le=1)
+
+
+class ScenePolaroidTableShowcase(SceneBase):
+    module: Literal["POLAROID_TABLE_SHOWCASE"]
+    props: PolaroidTableShowcaseProps
+
+
+class SunlitMinimalTypoProps(StrictBlueprintModel):
+    surfaceStyle: SunlitSurfaceStyle = "warm_wall"
+    blindsAngleDeg: float = Field(default=-24, ge=-45, le=45)
+    sunlightTint: HexColor = "#FFE4B8"
+    textSlot: Optional[str] = None
+    wordSlotIds: Optional[list[str]] = None
+    words: list[TimedWord] = Field(default_factory=list)
+
+
+class SceneSunlitMinimalTypo(SceneBase):
+    module: Literal["SUNLIT_MINIMAL_TYPO"]
+    props: SunlitMinimalTypoProps
+
+
 Scene = Annotated[
     Union[
         SceneDeviceCameraIntro,
@@ -384,6 +438,9 @@ Scene = Annotated[
         ScenePhotoVelocityCut,
         SceneKineticTypoSolo,
         SceneCodeEditorWindow,
+        SceneScrapbookCollageJourney,
+        ScenePolaroidTableShowcase,
+        SceneSunlitMinimalTypo,
     ],
     Field(discriminator="module"),
 ]

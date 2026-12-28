@@ -20,6 +20,8 @@ from app.models import (
     AIJob,
     AIJobMode,
     AIJobStatus,
+    AssetFileType,
+    AssetRole,
     Project,
     RenderJob,
     Template,
@@ -206,6 +208,25 @@ async def run_ai_generate_job(ctx: dict[str, Any], ai_job_id: str) -> dict[str, 
             scrape_dir = scraped.scrape_dir
             video_path = scraped.video_path
             reference_audio_url = scraped.public_audio_url
+
+            # Persist extracted reference audio permanently in user_assets (role=AUDIO_TRACK)
+            if scraped.public_audio_url and scraped.audio_storage_key:
+                async with AsyncSessionLocal() as db:
+                    audio_asset = UserAsset(
+                        user_id=user_id,
+                        file_type=AssetFileType.AUDIO,
+                        role=AssetRole.AUDIO_TRACK,
+                        original_name=scraped.audio_filename or "reference_audio.mp3",
+                        storage_key=scraped.audio_storage_key,
+                        public_url=scraped.public_audio_url,
+                    )
+                    db.add(audio_asset)
+                    await db.commit()
+                    print(
+                        f"[ai-worker] Saved permanent AUDIO_TRACK UserAsset id={audio_asset.id} url={scraped.public_audio_url}",
+                        flush=True,
+                    )
+
             logger.info(
                 "[ai-worker] Scraped reference video for %s (%s, audio=%s)",
                 ai_job_id,

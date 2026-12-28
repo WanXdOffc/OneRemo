@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import { AbsoluteFill, Audio, Sequence, useVideoConfig } from "remotion";
 import { CameraRig } from "./effects/CameraRig";
 import { useCuratedFont } from "./effects/KineticText";
@@ -16,11 +16,15 @@ import {
   MusicPlayerOutro,
   PhoneMockupStage,
   PhotoVelocityCut,
+  PolaroidTableShowcase,
   RibbonPathTypography,
+  ScrapbookCollageJourney,
+  SunlitMinimalTypo,
   SyncedLyricsView,
   VinylTurntable,
 } from "./scenes";
 import {
+  normalizeAudioVolume,
   resolveBlueprintSlots,
   resolveSceneColors,
   type CustomBlueprintProps,
@@ -52,6 +56,12 @@ function renderSceneModule(scene: Scene, context: SceneRenderContext): React.Rea
       return <KineticTypoSolo props={scene.props} context={context} />;
     case "CODE_EDITOR_WINDOW":
       return <CodeEditorWindow props={scene.props} context={context} />;
+    case "SCRAPBOOK_COLLAGE_JOURNEY":
+      return <ScrapbookCollageJourney props={scene.props} context={context} />;
+    case "POLAROID_TABLE_SHOWCASE":
+      return <PolaroidTableShowcase props={scene.props} context={context} />;
+    case "SUNLIT_MINIMAL_TYPO":
+      return <SunlitMinimalTypo props={scene.props} context={context} />;
   }
 }
 
@@ -78,6 +88,55 @@ export const MasterComposition: React.FC<MasterCompositionProps> = ({
     [blueprint, customProps]
   );
 
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const resolvedAudioUrl = resolvedSlots.audio?.url ?? null;
+  const safeAudioVolume = normalizeAudioVolume(resolvedSlots.audio?.volume);
+  const audioStartFromFrames = resolvedSlots.audio
+    ? Math.max(0, Math.round(resolvedSlots.audio.startFromSec * fps))
+    : 0;
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    console.info("[STUDIO AUDIO] Composition audio config", {
+      resolvedAudioUrl,
+      safeVolume: safeAudioVolume,
+      startFromFrames: audioStartFromFrames,
+      fps,
+      muted: safeAudioVolume <= 0,
+    });
+  }, [resolvedAudioUrl, safeAudioVolume, audioStartFromFrames, fps]);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !resolvedAudioUrl) return;
+    const el = audioRef.current;
+    if (!el) return;
+
+    const handleLoaded = () => {
+      console.info("[STUDIO AUDIO] <audio> metadata loaded", {
+        src: el.currentSrc || el.src,
+        durationSec: el.duration,
+        readyState: el.readyState,
+        muted: el.muted,
+        volume: el.volume,
+      });
+    };
+    const handleError = () => {
+      console.error("[STUDIO AUDIO] <audio> load/decode error", {
+        src: el.currentSrc || el.src,
+        code: el.error?.code,
+        message: el.error?.message,
+        networkState: el.networkState,
+      });
+    };
+
+    el.addEventListener("loadedmetadata", handleLoaded);
+    el.addEventListener("error", handleError);
+    return () => {
+      el.removeEventListener("loadedmetadata", handleLoaded);
+      el.removeEventListener("error", handleError);
+    };
+  }, [resolvedAudioUrl]);
+
   const sortedScenes = useMemo(
     () => [...blueprint.scenes].sort((a, b) => a.startFrame - b.startFrame),
     [blueprint.scenes]
@@ -90,14 +149,13 @@ export const MasterComposition: React.FC<MasterCompositionProps> = ({
         overflow: "hidden",
       }}
     >
-      {resolvedSlots.audio && (
+      {resolvedAudioUrl && (
         <Audio
-          src={resolvedSlots.audio.url}
-          startFrom={Math.max(
-            0,
-            Math.round(resolvedSlots.audio.startFromSec * fps)
-          )}
-          volume={resolvedSlots.audio.volume}
+          ref={audioRef}
+          src={resolvedAudioUrl}
+          {...(audioStartFromFrames > 0 ? { startFrom: audioStartFromFrames } : {})}
+          volume={safeAudioVolume}
+          muted={safeAudioVolume <= 0}
         />
       )}
 

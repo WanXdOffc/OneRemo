@@ -5,6 +5,7 @@ import jjTimurRaw from "../../../shared/examples/jj-timur-su-panas.golden.json";
 import lirikVideoRaw from "../../../shared/examples/lirik-video.golden.json";
 import lirikVscodeRaw from "../../../shared/examples/lirik-vscode.golden.json";
 import negoroAnginRaw from "../../../shared/examples/negoro-angin.golden.json";
+import scrapbookPolaroidRaw from "../../../shared/examples/scrapbook-polaroid-motion.golden.json";
 import {
   MasterComposition,
   type MasterCompositionProps,
@@ -16,6 +17,9 @@ const jedagJedugBlueprint = MotionTemplateBlueprintSchema.parse(jedagJedugRaw);
 const jjTimurBlueprint = MotionTemplateBlueprintSchema.parse(jjTimurRaw);
 const lirikVscodeBlueprint = MotionTemplateBlueprintSchema.parse(lirikVscodeRaw);
 const lirikVideoBlueprint = MotionTemplateBlueprintSchema.parse(lirikVideoRaw);
+const scrapbookPolaroidBlueprint = MotionTemplateBlueprintSchema.parse(
+  scrapbookPolaroidRaw
+);
 
 const calculateBlueprintMetadata: CalculateMetadataFunction<
   MasterCompositionProps
@@ -93,6 +97,19 @@ export const RemotionRoot: React.FC = () => {
         calculateMetadata={calculateBlueprintMetadata}
         defaultProps={{
           blueprint: lirikVideoBlueprint,
+        } satisfies MasterCompositionProps}
+      />
+
+      <Composition
+        id="ScrapbookPolaroidMotion"
+        component={MasterComposition}
+        durationInFrames={scrapbookPolaroidBlueprint.meta.durationInFrames}
+        fps={scrapbookPolaroidBlueprint.meta.fps}
+        width={scrapbookPolaroidBlueprint.meta.width}
+        height={scrapbookPolaroidBlueprint.meta.height}
+        calculateMetadata={calculateBlueprintMetadata}
+        defaultProps={{
+          blueprint: scrapbookPolaroidBlueprint,
         } satisfies MasterCompositionProps}
       />
 

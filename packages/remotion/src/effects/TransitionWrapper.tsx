@@ -30,6 +30,7 @@ interface TransitionVisuals {
   blurX: number;
   blurY: number;
   flashOpacity: number;
+  warmFlareOpacity: number;
   clipPath?: string;
   irisRimRadiusPct?: number;
 }
@@ -43,6 +44,7 @@ const IDENTITY_VISUALS: TransitionVisuals = {
   blurX: 0,
   blurY: 0,
   flashOpacity: 0,
+  warmFlareOpacity: 0,
 };
 
 function computeOverlapVisuals(
@@ -181,6 +183,24 @@ function computeOverlapVisuals(
         irisRimRadiusPct: clampedU < 0.94 ? radiusPct : undefined,
       };
     }
+
+    case "warm_sunlight_flare": {
+      // Soft golden-white exposure flare connecting aesthetic scrapbook / polaroid / sunlit scenes
+      const flareEnvelope = Math.pow(Math.sin(clampedU * Math.PI), 0.85);
+      const softBlur = flareEnvelope * 10;
+      const scale =
+        direction === "out"
+          ? 1 + eased * 0.05
+          : interpolate(eased, [0, 1], [1.04, 1.0]);
+      return {
+        ...IDENTITY_VISUALS,
+        opacity: direction === "in" ? eased : 1 - eased * 0.95,
+        scale,
+        blurX: softBlur,
+        blurY: softBlur,
+        warmFlareOpacity: direction === "in" ? flareEnvelope * 0.94 : 0,
+      };
+    }
   }
 }
 
@@ -294,6 +314,18 @@ export const TransitionWrapper: React.FC<TransitionWrapperProps> = ({
           style={{
             backgroundColor: "#FFFFFF",
             opacity: visuals.flashOpacity,
+            pointerEvents: "none",
+          }}
+        />
+      )}
+
+      {visuals.warmFlareOpacity > 0.01 && (
+        <AbsoluteFill
+          style={{
+            background:
+              "radial-gradient(ellipse at 52% 44%, rgba(255,253,245,0.98) 0%, rgba(255,226,168,0.90) 38%, rgba(244,178,102,0.58) 72%, rgba(255,244,224,0.25) 100%)",
+            mixBlendMode: "screen",
+            opacity: visuals.warmFlareOpacity,
             pointerEvents: "none",
           }}
         />

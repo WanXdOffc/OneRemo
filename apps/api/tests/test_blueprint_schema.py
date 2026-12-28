@@ -106,6 +106,7 @@ def test_golden_example_validates_in_json_schema_and_pydantic(
         "jj-timur-su-panas.golden.json",
         "lirik-vscode.golden.json",
         "lirik-video.golden.json",
+        "scrapbook-polaroid-motion.golden.json",
     ],
 )
 def test_all_golden_examples_validate(

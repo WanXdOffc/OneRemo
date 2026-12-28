@@ -5,6 +5,7 @@ import logging
 import shutil
 import subprocess
 import time
+import uuid
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -43,6 +44,8 @@ class ScrapedMedia:
     video_path: Path
     audio_wav_path: Optional[Path]
     public_audio_url: Optional[str]
+    audio_storage_key: Optional[str]
+    audio_filename: Optional[str]
     source_title: str
     duration_hint_sec: Optional[float] = None
 
@@ -269,26 +272,35 @@ async def scrape_reference_video(job_id: str, video_source: str) -> ScrapedMedia
         source_kind = "YT_DLP"
 
     wav_target = scrape_dir / "audio.wav"
+    audio_uuid = str(uuid.uuid4())
     persistent_audio_target = (
-        settings.resolved_local_storage_path / "uploads" / "ai_audio" / f"{job_id}.mp3"
+        settings.resolved_local_storage_path / "uploads" / "audio" / f"{audio_uuid}.mp3"
     )
     audio_wav_path, saved_audio_path = await asyncio.to_thread(
         _extract_audio_tracks_sync, video_path, wav_target, persistent_audio_target
     )
 
     public_audio_url: Optional[str] = None
+    audio_storage_key: Optional[str] = None
+    audio_filename: Optional[str] = None
     if saved_audio_path is not None and saved_audio_path.is_file():
-        rel_key = saved_audio_path.relative_to(
+        audio_storage_key = saved_audio_path.relative_to(
             settings.resolved_local_storage_path
         ).as_posix()
-        public_audio_url = f"{settings.public_storage_base_url.rstrip('/')}/{rel_key}"
+        public_audio_url = (
+            f"{settings.public_storage_base_url.rstrip('/')}/{audio_storage_key}"
+        )
+        safe_title = "".join(
+            ch if ch.isalnum() or ch in (" ", "-", "_") else "_" for ch in title
+        ).strip()[:60] or "reference_audio"
+        audio_filename = f"{safe_title}{saved_audio_path.suffix}"
 
     elapsed = time.perf_counter() - t0
     size_mb = video_path.stat().st_size / (1024 * 1024)
     print(
         f"[tiktok-scraper] job={job_id} kind={source_kind} done in {elapsed:.2f}s "
         f"(video={size_mb:.2f}MB, wav={'yes' if audio_wav_path else 'no'}, "
-        f"audio_url={public_audio_url or 'none'})",
+        f"permanent_audio={public_audio_url or 'none'})",
         flush=True,
     )
     logger.info(
@@ -303,6 +315,8 @@ async def scrape_reference_video(job_id: str, video_source: str) -> ScrapedMedia
         video_path=video_path,
         audio_wav_path=audio_wav_path,
         public_audio_url=public_audio_url,
+        audio_storage_key=audio_storage_key,
+        audio_filename=audio_filename,
         source_title=title,
         duration_hint_sec=duration_hint,
     )
@@ -312,9 +326,9 @@ def compress_video_for_gemini(
     source_video_path: Path,
     output_path: Optional[Path] = None,
 ) -> Path:
-    """Create a lightweight 480p max-height, 15fps, audio-less MP4 proxy for Gemini Files API upload.
-    Audio beat/drop analysis (60fps) is already performed locally by audio_analyzer.py.
-    Caller MUST delete the returned file in a finally block.
+    """Create a lightweight max-480px width, 12fps MP4 proxy WITH AUDIO INTACT (64k AAC) for Gemini Files API.
+    Keeping audio ensures Gemini sees layout/motion/colors/text AND hears the lyrics simultaneously.
+    Caller MUST delete the returned temporary file in a finally block.
     """
     if not source_video_path.is_file():
         raise FileNotFoundError(
@@ -334,23 +348,22 @@ def compress_video_for_gemini(
             "-y",
             "-i",
             str(source_video_path),
-            "-vf",
-            "scale=-2:'min(480,trunc(ih/2)*2)'",
-            "-r",
-            "15",
-            "-an",
             "-c:v",
             "libx264",
+            "-vf",
+            "scale='min(480,trunc(iw/2)*2)':-2",
+            "-r",
+            "12",
             "-preset",
             "veryfast",
             "-crf",
-            "32",
-            "-maxrate",
-            "450k",
-            "-bufsize",
-            "900k",
+            "28",
             "-pix_fmt",
             "yuv420p",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "64k",
             "-movflags",
             "+faststart",
             str(proxy_path),
@@ -368,7 +381,7 @@ def compress_video_for_gemini(
         stderr_tail = (proc.stderr or b"").decode("utf-8", errors="ignore")[-400:]
         proxy_path.unlink(missing_ok=True)
         raise RuntimeError(
-            f"FFmpeg gagal mengompresi video proxy 480p 15fps untuk Gemini: {stderr_tail}"
+            f"FFmpeg gagal mengompresi video proxy 480p 12fps+audio untuk Gemini: {stderr_tail}"
         )
 
     src_mb = source_video_path.stat().st_size / (1024 * 1024)
@@ -376,14 +389,23 @@ def compress_video_for_gemini(
     elapsed = time.perf_counter() - t0
     print(
         f"[tiktok-scraper] Compressed Gemini proxy in {elapsed:.2f}s: "
-        f"{src_mb:.2f}MB -> {dst_mb:.2f}MB (max 480p, 15fps, no audio)",
+        f"{src_mb:.2f}MB -> {dst_mb:.2f}MB (max 480w, 12fps, aac 64k audio intact)",
         flush=True,
     )
     return proxy_path
 
 
 def cleanup_scrape_dir(scrape_dir: Optional[Path]) -> None:
-    """Always delete temporary scraped video & wav files (persistent audio stays in uploads/ai_audio)."""
-    if scrape_dir is not None and scrape_dir.exists():
-        shutil.rmtree(scrape_dir, ignore_errors=True)
-        print(f"[tiktok-scraper] Cleaned temp_scrape dir: {scrape_dir}", flush=True)
+    """ONLY delete temporary files inside local_storage/temp_scrape/ — NEVER touch uploads/audio/."""
+    if scrape_dir is None or not scrape_dir.exists():
+        return
+    temp_root = (settings.resolved_local_storage_path / "temp_scrape").resolve()
+    resolved_target = scrape_dir.resolve()
+    if temp_root not in resolved_target.parents:
+        print(
+            f"[tiktok-scraper] Refusing to delete path outside temp_scrape: {resolved_target}",
+            flush=True,
+        )
+        return
+    shutil.rmtree(resolved_target, ignore_errors=True)
+    print(f"[tiktok-scraper] Cleaned temp_scrape dir: {resolved_target}", flush=True)

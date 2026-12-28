@@ -68,6 +68,24 @@ const MODULE_META: Record<Scene["module"], ModuleDisplayMeta> = {
     trackColor: "#22C55E",
     hasTextOverlay: true,
   },
+  SCRAPBOOK_COLLAGE_JOURNEY: {
+    label: "Scrapbook Collage Journey",
+    shortLabel: "Scrapbook",
+    trackColor: "#D97706",
+    hasTextOverlay: true,
+  },
+  POLAROID_TABLE_SHOWCASE: {
+    label: "Polaroid Table Showcase",
+    shortLabel: "Polaroid",
+    trackColor: "#FB923C",
+    hasTextOverlay: true,
+  },
+  SUNLIT_MINIMAL_TYPO: {
+    label: "Sunlit Minimal Typo",
+    shortLabel: "Sunlit Typo",
+    trackColor: "#FCD34D",
+    hasTextOverlay: true,
+  },
 };
 
 export function getModuleDisplayMeta(module: Scene["module"]): ModuleDisplayMeta {
@@ -116,10 +134,24 @@ function collectPropSlotValues(
       } else if (lower.endsWith("slot")) {
         textIds.add(val);
       }
-    } else if (Array.isArray(val) && lower.includes("photoslot")) {
-      for (const item of val) {
-        if (typeof item === "string" && item.trim()) {
-          photoIds.add(item);
+    } else if (Array.isArray(val)) {
+      if (lower.includes("photoslot")) {
+        for (const item of val) {
+          if (typeof item === "string" && item.trim()) {
+            photoIds.add(item);
+          }
+        }
+      } else if (lower.includes("assetslot")) {
+        for (const item of val) {
+          if (typeof item === "string" && item.trim()) {
+            assetIds.add(item);
+          }
+        }
+      } else if (lower.includes("wordslot") || lower.includes("textslot")) {
+        for (const item of val) {
+          if (typeof item === "string" && item.trim()) {
+            textIds.add(item);
+          }
         }
       }
     }

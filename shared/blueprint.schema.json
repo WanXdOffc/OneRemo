@@ -228,6 +228,15 @@
                     },
                     {
                         "$ref": "#/$defs/SceneCodeEditorWindow"
+                    },
+                    {
+                        "$ref": "#/$defs/SceneScrapbookCollageJourney"
+                    },
+                    {
+                        "$ref": "#/$defs/ScenePolaroidTableShowcase"
+                    },
+                    {
+                        "$ref": "#/$defs/SceneSunlitMinimalTypo"
                     }
                 ]
             }
@@ -285,7 +294,8 @@
                 "slide_up",
                 "flash_white",
                 "blur_dissolve",
-                "circular_iris"
+                "circular_iris",
+                "warm_sunlight_flare"
             ]
         },
         "TextAnimationPreset": {
@@ -1174,6 +1184,194 @@
                                 "type": "integer",
                                 "minimum": 0
                             }
+                        }
+                    }
+                }
+            }
+        },
+        "SceneScrapbookCollageJourney": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/SceneBaseProperties"
+                }
+            ],
+            "properties": {
+                "module": {
+                    "const": "SCRAPBOOK_COLLAGE_JOURNEY"
+                },
+                "props": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "words"
+                    ],
+                    "properties": {
+                        "paperStyle": {
+                            "type": "string",
+                            "enum": [
+                                "warm_cream",
+                                "linen_beige",
+                                "vintage_kraft",
+                                "charcoal_paper"
+                            ],
+                            "default": "warm_cream"
+                        },
+                        "photoSlots": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            },
+                            "default": []
+                        },
+                        "stickerAssetSlots": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            },
+                            "default": []
+                        },
+                        "wordSlotIds": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "lineColor": {
+                            "$ref": "#/$defs/HexColor",
+                            "default": "#3E352D"
+                        },
+                        "pillBgColor": {
+                            "$ref": "#/$defs/HexColor",
+                            "default": "#FBF8F1"
+                        },
+                        "pillTextColor": {
+                            "$ref": "#/$defs/HexColor",
+                            "default": "#2B241E"
+                        },
+                        "showZoomOutFinale": {
+                            "type": "boolean",
+                            "default": true
+                        },
+                        "words": {
+                            "type": "array",
+                            "minItems": 1,
+                            "items": {
+                                "$ref": "#/$defs/TimedWord"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "ScenePolaroidTableShowcase": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/SceneBaseProperties"
+                }
+            ],
+            "properties": {
+                "module": {
+                    "const": "POLAROID_TABLE_SHOWCASE"
+                },
+                "props": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "photoSlots"
+                    ],
+                    "properties": {
+                        "surfaceStyle": {
+                            "type": "string",
+                            "enum": [
+                                "wood_warm",
+                                "linen_light",
+                                "dark_desk"
+                            ],
+                            "default": "wood_warm"
+                        },
+                        "photoSlots": {
+                            "type": "array",
+                            "minItems": 1,
+                            "maxItems": 6,
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "centerPhotoSlot": {
+                            "type": "string"
+                        },
+                        "centerTitleSlot": {
+                            "type": "string"
+                        },
+                        "centerSubtitleSlot": {
+                            "type": "string"
+                        },
+                        "polaroidCaptions": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "maxLength": 60
+                            },
+                            "default": []
+                        },
+                        "sunlightIntensity": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "default": 0.65
+                        }
+                    }
+                }
+            }
+        },
+        "SceneSunlitMinimalTypo": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/SceneBaseProperties"
+                }
+            ],
+            "properties": {
+                "module": {
+                    "const": "SUNLIT_MINIMAL_TYPO"
+                },
+                "props": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "surfaceStyle": {
+                            "type": "string",
+                            "enum": [
+                                "warm_wall",
+                                "cream_paper",
+                                "soft_charcoal"
+                            ],
+                            "default": "warm_wall"
+                        },
+                        "blindsAngleDeg": {
+                            "type": "number",
+                            "minimum": -45,
+                            "maximum": 45,
+                            "default": -24
+                        },
+                        "sunlightTint": {
+                            "$ref": "#/$defs/HexColor",
+                            "default": "#FFE4B8"
+                        },
+                        "textSlot": {
+                            "type": "string"
+                        },
+                        "wordSlotIds": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "words": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/$defs/TimedWord"
+                            },
+                            "default": []
                         }
                     }
                 }

@@ -1,10 +1,66 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from starlette.types import Receive, Scope, Send
 
 from app.core.config import settings
 from app.routers import ai, assets, auth, billing, projects, renders, store
 from app.services.storage import LocalStorageProvider
+
+
+class CORSStaticFiles(StaticFiles):
+    """StaticFiles wrapper guaranteeing CORS, Range (206), HEAD, OPTIONS, and audio/mpeg MIME for Remotion."""
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await super().__call__(scope, receive, send)
+            return
+
+        if scope.get("method", "").upper() == "OPTIONS":
+            await send(
+                {
+                    "type": "http.response.start",
+                    "status": 204,
+                    "headers": [
+                        (b"access-control-allow-origin", b"*"),
+                        (b"access-control-allow-methods", b"GET, HEAD, OPTIONS"),
+                        (b"access-control-allow-headers", b"Range, Content-Type, Accept, Origin"),
+                        (b"access-control-expose-headers", b"Content-Length, Content-Range, Accept-Ranges"),
+                        (b"cross-origin-resource-policy", b"cross-origin"),
+                        (b"access-control-max-age", b"86400"),
+                    ],
+                }
+            )
+            await send({"type": "http.response.body", "body": b""})
+            return
+
+        req_path = str(scope.get("path", "")).lower()
+
+        async def send_with_cors(message: dict) -> None:
+            if message["type"] == "http.response.start":
+                headers = list(message.get("headers", []))
+                existing = {k.lower() for k, _ in headers}
+                cors_pairs = [
+                    (b"access-control-allow-origin", b"*"),
+                    (b"access-control-allow-methods", b"GET, HEAD, OPTIONS"),
+                    (b"access-control-allow-headers", b"Range, Content-Type, Accept, Origin"),
+                    (b"access-control-expose-headers", b"Content-Length, Content-Range, Accept-Ranges"),
+                    (b"cross-origin-resource-policy", b"cross-origin"),
+                    (b"accept-ranges", b"bytes"),
+                ]
+                for hk, hv in cors_pairs:
+                    if hk not in existing:
+                        headers.append((hk, hv))
+                if req_path.endswith(".mp3"):
+                    headers = [
+                        (b"content-type", b"audio/mpeg") if k.lower() == b"content-type" else (k, v)
+                        for k, v in headers
+                    ]
+                message = {**message, "headers": headers}
+            await send(message)
+
+        await super().__call__(scope, receive, send_with_cors)
+
 
 app = FastAPI(
     title="OneRemo API",
@@ -31,7 +87,7 @@ if settings.storage_driver == "local":
     )
     app.mount(
         "/storage",
-        StaticFiles(directory=str(local_storage.base_dir)),
+        CORSStaticFiles(directory=str(local_storage.base_dir)),
         name="storage",
     )
 

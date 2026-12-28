@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { PlayerRef } from "@remotion/player";
 import type { MotionTemplateBlueprint } from "@oneremo/remotion/schema";
 import type { CustomBlueprintProps } from "@oneremo/remotion/slots";
@@ -30,7 +30,8 @@ export interface ViewportMonitorProps {
   isMuted: boolean;
   onFrameUpdate: (frame: number) => void;
   onPlayStateChange: (playing: boolean) => void;
-  onTogglePlay: () => void;
+  onMuteStateChange?: (muted: boolean) => void;
+  onTogglePlay: (e?: React.SyntheticEvent | Event) => void;
   onStepFrame: (delta: number) => void;
   onToggleLoop: () => void;
   onToggleMute: () => void;
@@ -46,6 +47,7 @@ export function ViewportMonitor({
   isMuted,
   onFrameUpdate,
   onPlayStateChange,
+  onMuteStateChange,
   onTogglePlay,
   onStepFrame,
   onToggleLoop,
@@ -53,12 +55,54 @@ export function ViewportMonitor({
 }: ViewportMonitorProps) {
   const [zoom, setZoom] = useState<ZoomMode>("fit");
   const [showSafeZone, setShowSafeZone] = useState(false);
+  const stageContainerRef = useRef<HTMLDivElement | null>(null);
+  const [stageSize, setStageSize] = useState<{ w: number; h: number }>({
+    w: 0,
+    h: 0,
+  });
 
   const { width, height, fps, durationInFrames } = blueprint.meta;
-  const isSquare = width === height;
+
+  useEffect(() => {
+    const el = stageContainerRef.current;
+    if (!el) return;
+
+    const updateSize = () => {
+      const rect = el.getBoundingClientRect();
+      const nextW = Math.max(0, Math.floor(rect.width - 32));
+      const nextH = Math.max(0, Math.floor(rect.height - 32));
+      setStageSize((prev) =>
+        prev.w === nextW && prev.h === nextH ? prev : { w: nextW, h: nextH }
+      );
+    };
+
+    updateSize();
+    const ro = new ResizeObserver(updateSize);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const scaleFactor =
     zoom === "50" ? 0.58 : zoom === "75" ? 0.8 : zoom === "100" ? 1.0 : 1.0;
+
+  // Deterministic pixel box supporting 1080x1920 (9:16), 1080x1080 (1:1), and 1920x1080 (16:9) without ever collapsing to 0px
+  const frameBox = useMemo(() => {
+    const ratio = Math.max(0.25, width / Math.max(1, height));
+    const availW = stageSize.w > 80 ? stageSize.w : 520;
+    const availH = stageSize.h > 80 ? stageSize.h : 460;
+
+    let boxW = availW;
+    let boxH = boxW / ratio;
+    if (boxH > availH) {
+      boxH = availH;
+      boxW = boxH * ratio;
+    }
+
+    return {
+      width: Math.max(180, Math.floor(boxW)),
+      height: Math.max(180, Math.floor(boxH)),
+    };
+  }, [width, height, stageSize.w, stageSize.h]);
 
   return (
     <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-[#08090C] text-[#ECEEF2]">
@@ -112,6 +156,7 @@ export function ViewportMonitor({
 
       {/* Main Dot-Grid Viewport Stage */}
       <div
+        ref={stageContainerRef}
         className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden p-4"
         style={{
           backgroundImage:
@@ -120,20 +165,18 @@ export function ViewportMonitor({
         }}
       >
         <div
-          className="relative flex h-full w-full items-center justify-center transition-transform duration-150"
+          className="relative flex items-center justify-center transition-transform duration-150"
           style={{
             transform: `scale(${scaleFactor})`,
+            width: frameBox.width,
+            height: frameBox.height,
           }}
         >
           <div
-            className={cn(
-              "relative overflow-hidden border border-[#232732] bg-[#07080A] shadow-[0_18px_60px_rgba(0,0,0,0.8)]",
-              isSquare
-                ? "aspect-square max-h-full max-w-full"
-                : "aspect-[9/16] h-full max-h-full max-w-full"
-            )}
+            className="relative overflow-hidden border border-[#232732] bg-[#07080A] shadow-[0_18px_60px_rgba(0,0,0,0.8)]"
             style={{
-              aspectRatio: `${width} / ${height}`,
+              width: frameBox.width,
+              height: frameBox.height,
             }}
           >
             <DynamicNlePlayerStage
@@ -143,6 +186,7 @@ export function ViewportMonitor({
               loop={isLooping}
               onFrameUpdate={onFrameUpdate}
               onPlayStateChange={onPlayStateChange}
+              onMuteStateChange={onMuteStateChange}
             />
 
             {/* TikTok / Reels Safe Zone Guide Overlay */}
@@ -200,7 +244,7 @@ export function ViewportMonitor({
 
           <button
             type="button"
-            onClick={onTogglePlay}
+            onClick={(e) => onTogglePlay(e)}
             title="Play / Pause (Space)"
             aria-label={isPlaying ? "Pause" : "Play"}
             className="flex h-7 w-9 items-center justify-center bg-[#E6FF2A] text-[#07080A] transition-colors hover:bg-[#D4F018]"

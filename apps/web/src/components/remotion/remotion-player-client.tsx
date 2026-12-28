@@ -132,13 +132,17 @@ export function RemotionPlayerClient({
     );
   }, [blueprint.scenes, currentFrame]);
 
-  const togglePlay = () => {
+  const togglePlay = (e?: React.SyntheticEvent) => {
     const player = playerRef.current;
     if (!player) return;
     if (isPlaying) {
       player.pause();
     } else {
-      player.play();
+      if (!isMuted) {
+        player.unmute();
+        player.setVolume(1);
+      }
+      player.play(e);
     }
   };
 
@@ -181,6 +185,7 @@ export function RemotionPlayerClient({
             loop={isLooping}
             autoPlay={autoPlay}
             initiallyMuted={initiallyMuted}
+            numberOfSharedAudioTags={0}
             clickToPlay={clickToPlay}
             controls={false}
             acknowledgeRemotionLicense
@@ -199,7 +204,7 @@ export function RemotionPlayerClient({
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  togglePlay();
+                  togglePlay(e);
                 }}
                 aria-label={isPlaying ? "Pause preview" : "Play preview"}
                 className="flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-[#141413] shadow-sm transition hover:bg-white"
@@ -301,7 +306,7 @@ export function RemotionPlayerClient({
               </button>
               <button
                 type="button"
-                onClick={togglePlay}
+                onClick={(e) => togglePlay(e)}
                 title={isPlaying ? "Pause" : "Play"}
                 className="flex h-8 w-9 items-center justify-center bg-[#E6FF2A] text-[#07080A] transition hover:bg-[#D4F018]"
               >

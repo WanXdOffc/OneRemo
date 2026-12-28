@@ -46,11 +46,23 @@ class MediaAnalysisResult:
     scene_cuts: list[SceneCut]
     energy_curve: list[EnergySample]
 
+    @property
+    def target_dimensions(self) -> tuple[int, int, str]:
+        """Determine exact Remotion canvas dimensions matching reference video aspect ratio."""
+        if abs(self.width - self.height) < 50:
+            return 1080, 1080, "1:1"
+        if self.width > self.height:
+            return 1920, 1080, "16:9"
+        return 1080, 1920, "9:16"
+
     def to_prompt_dict(self) -> dict[str, Any]:
+        target_w, target_h, aspect = self.target_dimensions
         return {
-            "width": self.width,
-            "height": self.height,
-            "aspect_ratio": "1:1" if abs(self.width - self.height) < 80 else "9:16",
+            "sourceWidth": self.width,
+            "sourceHeight": self.height,
+            "targetWidth": target_w,
+            "targetHeight": target_h,
+            "aspect_ratio": aspect,
             "source_fps": round(self.source_fps, 2),
             "target_fps": 60,
             "duration_sec": round(self.duration_sec, 2),
@@ -69,7 +81,7 @@ class MediaAnalysisResult:
                     "subBass": s.sub_bass_rms,
                     "rms": s.full_rms,
                 }
-                for s in self.energy_curve[:120]
+                for s in self.energy_curve[:60]
             ],
         }
 

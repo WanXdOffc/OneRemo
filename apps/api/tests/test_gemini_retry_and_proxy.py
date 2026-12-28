@@ -169,9 +169,9 @@ def test_compress_video_for_gemini_480p_15fps_no_audio(tmp_path: Path):
         audio_streams = [s for s in streams if s.get("codec_type") == "audio"]
 
         assert len(video_streams) == 1
-        assert len(audio_streams) == 0  # Audio stripped
-        assert int(video_streams[0]["height"]) <= 480
-        assert video_streams[0]["avg_frame_rate"] == "15/1"
+        assert len(audio_streams) == 1  # Audio intentionally preserved (64k AAC) for Gemini lyrics listening
+        assert int(video_streams[0]["width"]) <= 480
+        assert video_streams[0]["avg_frame_rate"] == "12/1"
     finally:
         proxy.unlink(missing_ok=True)
         assert not proxy.exists()

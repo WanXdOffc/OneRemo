@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { MotionTemplateBlueprint, Scene } from "@oneremo/remotion/schema";
 import { Minus, Music, Plus, Type, Film } from "lucide-react";
 import { formatTimecode } from "@/lib/format";
@@ -10,6 +10,141 @@ import {
   getModuleDisplayMeta,
 } from "./studio-helpers";
 import { cn } from "@/lib/utils";
+
+const WAVEFORM_CACHE = new Map<string, number[]>();
+
+/**
+ * Decodes real audio PCM peaks using Web Audio API (`AudioContext.decodeAudioData`)
+ * so Track A1 renders authentic audio waveform dynamics instead of a flat line.
+ */
+function useRealAudioWaveform(
+  audioUrl: string | null | undefined,
+  barCount: number,
+  fallbackSeed: string
+): { bars: number[]; status: "idle" | "loading" | "decoded" | "error" } {
+  const [state, setState] = useState<{
+    bars: number[];
+    status: "idle" | "loading" | "decoded" | "error";
+  }>(() => {
+    if (audioUrl && WAVEFORM_CACHE.has(audioUrl)) {
+      return { bars: WAVEFORM_CACHE.get(audioUrl)!, status: "decoded" };
+    }
+    return {
+      bars: generateWaveformBars(fallbackSeed, barCount),
+      status: audioUrl ? "loading" : "idle",
+    };
+  });
+
+  useEffect(() => {
+    if (!audioUrl) {
+      setState({ bars: [], status: "idle" });
+      return;
+    }
+
+    const cached = WAVEFORM_CACHE.get(audioUrl);
+    if (cached && cached.length === barCount) {
+      setState({ bars: cached, status: "decoded" });
+      return;
+    }
+
+    let cancelled = false;
+    const controller = new AbortController();
+
+    setState((prev) => ({
+      bars: prev.bars.length > 0 ? prev.bars : generateWaveformBars(fallbackSeed, barCount),
+      status: "loading",
+    }));
+
+    async function decodePeaks() {
+      let audioCtx: AudioContext | null = null;
+      try {
+        const res = await fetch(audioUrl!, {
+          mode: "cors",
+          signal: controller.signal,
+        });
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status} fetching audio for waveform`);
+        }
+        const arrayBuffer = await res.arrayBuffer();
+        if (cancelled) return;
+
+        const AudioCtxCtor =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext: typeof AudioContext })
+            .webkitAudioContext;
+        if (!AudioCtxCtor) {
+          throw new Error("Web Audio API not supported in this browser");
+        }
+
+        audioCtx = new AudioCtxCtor();
+        const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer.slice(0));
+        if (cancelled) return;
+
+        const channelData = audioBuffer.getChannelData(0);
+        const totalSamples = channelData.length;
+        const samplesPerBar = Math.max(1, Math.floor(totalSamples / barCount));
+        const rawPeaks: number[] = [];
+
+        for (let i = 0; i < barCount; i++) {
+          const start = i * samplesPerBar;
+          const end = Math.min(totalSamples, start + samplesPerBar);
+          let sumSq = 0;
+          let peak = 0;
+          // Stride for fast decoding on long tracks without losing peaks
+          const stride = Math.max(1, Math.floor((end - start) / 240));
+          let count = 0;
+          for (let j = start; j < end; j += stride) {
+            const amp = Math.abs(channelData[j]);
+            sumSq += amp * amp;
+            if (amp > peak) peak = amp;
+            count++;
+          }
+          const rms = count > 0 ? Math.sqrt(sumSq / count) : 0;
+          // Blend RMS + peak so beats and quiet passages both read clearly
+          rawPeaks.push(rms * 0.65 + peak * 0.35);
+        }
+
+        const maxPeak = Math.max(...rawPeaks, 0.001);
+        const normalized = rawPeaks.map((v) =>
+          Math.max(0.1, Math.min(1, Math.pow(v / maxPeak, 0.85)))
+        );
+
+        WAVEFORM_CACHE.set(audioUrl!, normalized);
+        if (!cancelled) {
+          console.info("[STUDIO AUDIO] Decoded real waveform peaks", {
+            audioUrl,
+            durationSec: Number(audioBuffer.duration.toFixed(2)),
+            sampleRate: audioBuffer.sampleRate,
+            bars: normalized.length,
+          });
+          setState({ bars: normalized, status: "decoded" });
+        }
+      } catch (err) {
+        if (cancelled || (err instanceof DOMException && err.name === "AbortError")) {
+          return;
+        }
+        console.warn("[STUDIO AUDIO] Waveform decode failed:", audioUrl, err);
+        setState({
+          bars: generateWaveformBars(fallbackSeed, barCount),
+          status: "error",
+        });
+      } finally {
+        if (audioCtx && audioCtx.state !== "closed") {
+          void audioCtx.close().catch(() => {});
+        }
+      }
+    }
+
+    void decodePeaks();
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [audioUrl, barCount, fallbackSeed]);
+
+  return state;
+}
 
 export interface MultiTrackTimelineProps {
   blueprint: MotionTemplateBlueprint;
@@ -56,13 +191,11 @@ export function MultiTrackTimeline({
     return ticks;
   }, [totalSeconds, tickStepSec]);
 
-  const waveformBars = useMemo(
-    () =>
-      generateWaveformBars(
-        `${blueprint.meta.title}-${audioFileUrl ?? "default"}`,
-        96
-      ),
-    [blueprint.meta.title, audioFileUrl]
+  const BAR_COUNT = 128;
+  const { bars: waveformBars, status: waveformStatus } = useRealAudioWaveform(
+    audioFileUrl,
+    BAR_COUNT,
+    `${blueprint.meta.title}-${audioFileUrl ?? "default"}`
   );
 
   const clientXToFrame = (clientX: number): number => {
@@ -297,24 +430,57 @@ export function MultiTrackTimeline({
               })}
             </div>
 
-            {/* 4. Track A1 · Audio Waveform + Beat Markers */}
+            {/* 4. Track A1 · Authentic WebAudio Decoded Waveform + Beat Markers */}
             <div
               onPointerDown={handlePointerDown}
               onPointerMove={handlePointerMove}
               onPointerUp={handlePointerUp}
               className="relative flex flex-1 cursor-ew-resize items-center bg-[#090B0E] px-0.5"
             >
-              <div className="relative flex h-10 w-full items-center overflow-hidden border border-emerald-500/25 bg-emerald-950/20 px-1">
-                {/* Deterministic Waveform Bars */}
-                <div className="flex h-full w-full items-center gap-[2px]">
-                  {waveformBars.map((h, i) => (
-                    <div
-                      key={i}
-                      style={{ height: `${Math.round(h * 76)}%` }}
-                      className="flex-1 bg-emerald-400/45"
+              <div className="relative flex h-11 w-full items-center overflow-hidden border border-emerald-500/30 bg-emerald-950/25 px-1">
+                {audioFileUrl && waveformBars.length > 0 ? (
+                  <svg
+                    viewBox={`0 0 ${waveformBars.length * 10} 40`}
+                    preserveAspectRatio="none"
+                    className="h-[36px] w-full"
+                    aria-label="Audio Waveform"
+                  >
+                    {/* Subtle horizontal centerline */}
+                    <line
+                      x1="0"
+                      y1="20"
+                      x2={waveformBars.length * 10}
+                      y2="20"
+                      stroke="rgba(52, 211, 153, 0.22)"
+                      strokeWidth="1"
                     />
-                  ))}
-                </div>
+                    {waveformBars.map((amp, i) => {
+                      const barPct = (i / Math.max(1, waveformBars.length - 1)) * 100;
+                      const isPlayed = barPct <= playheadPct;
+                      const barHeight = Math.max(4, Math.round(amp * 34));
+                      const y = (40 - barHeight) / 2;
+                      return (
+                        <rect
+                          key={i}
+                          x={i * 10 + 1.5}
+                          y={y}
+                          width={6.5}
+                          height={barHeight}
+                          rx={1.5}
+                          fill={
+                            isPlayed
+                              ? "rgba(52, 211, 153, 0.92)"
+                              : "rgba(52, 211, 153, 0.42)"
+                          }
+                        />
+                      );
+                    })}
+                  </svg>
+                ) : (
+                  <div className="flex w-full items-center justify-center font-mono text-[9px] uppercase tracking-wider text-[#7C8394]">
+                    {audioFileUrl ? "Memuat waveform..." : "Audio Track A1 dimatikan"}
+                  </div>
+                )}
 
                 {/* Beat Frame Dots from Blueprint */}
                 {beatFrames.map((bf, idx) => {
@@ -330,8 +496,14 @@ export function MultiTrackTimeline({
                   );
                 })}
 
-                <span className="pointer-events-none absolute bottom-0.5 left-1.5 bg-[#07080A]/80 px-1.5 font-mono text-[9px] text-emerald-300/90">
-                  {getFriendlyFileName(audioFileUrl)}
+                <span className="pointer-events-none absolute bottom-0.5 left-1.5 flex items-center gap-1.5 bg-[#07080A]/85 px-1.5 font-mono text-[9px] text-emerald-300/95">
+                  <span>{getFriendlyFileName(audioFileUrl)}</span>
+                  {waveformStatus === "loading" && (
+                    <span className="text-[#7C8394]">· DECODING</span>
+                  )}
+                  {waveformStatus === "decoded" && (
+                    <span className="text-[#E6FF2A]">· PCM</span>
+                  )}
                 </span>
               </div>
             </div>

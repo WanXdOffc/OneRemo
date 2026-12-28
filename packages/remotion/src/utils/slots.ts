@@ -42,8 +42,19 @@ export interface SceneRenderContext {
 }
 
 /**
+ * Normalizes audio volume from either 0..1 or 0..100 slider scale into a safe [0.0, 1.0] range.
+ */
+export function normalizeAudioVolume(raw?: number | null): number {
+  if (typeof raw !== "number" || !Number.isFinite(raw)) {
+    return 1;
+  }
+  const scaled = raw > 1 ? raw / 100 : raw;
+  return Math.min(1, Math.max(0, scaled));
+}
+
+/**
  * Resolves local `/defaults/...` paths via Remotion's `staticFile()` while
- * preserving external HTTP(S), data URIs, and blob URLs untouched.
+ * NEVER wrapping external HTTP(S), data URIs, or blob URLs in `staticFile()`.
  */
 export function resolveMediaSrc(rawUrl?: string): string | undefined {
   if (!rawUrl || rawUrl.trim().length === 0) {
@@ -119,14 +130,22 @@ export function resolveBlueprintSlots(
     audio = null;
   } else {
     const baseAudio = blueprint.editableSlots.audio;
-    const rawUrl = customProps?.audio?.url ?? baseAudio?.defaultUrl;
+    const rawUrl = customProps?.audio?.url || baseAudio?.defaultUrl;
     const resolvedUrl = resolveMediaSrc(rawUrl);
     if (resolvedUrl) {
+      const rawStart =
+        customProps?.audio?.startFromSec ?? baseAudio?.startFromSec ?? 0;
+      const safeStartSec =
+        typeof rawStart === "number" && Number.isFinite(rawStart)
+          ? Math.max(0, rawStart)
+          : 0;
+      const safeVolume = normalizeAudioVolume(
+        customProps?.audio?.volume ?? baseAudio?.volume ?? 1
+      );
       audio = {
         url: resolvedUrl,
-        startFromSec:
-          customProps?.audio?.startFromSec ?? baseAudio?.startFromSec ?? 0,
-        volume: customProps?.audio?.volume ?? baseAudio?.volume ?? 1,
+        startFromSec: safeStartSec,
+        volume: safeVolume,
       };
     }
   }
