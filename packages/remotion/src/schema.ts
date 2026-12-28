@@ -1013,6 +1013,148 @@ export const SceneAudioSpectrumStageSchema = z
   })
   .strict();
 
+export const KeyframeEasingSchema = z.union([
+  EasingPresetSchema,
+  z.tuple([z.number(), z.number(), z.number(), z.number()]),
+]);
+
+export const FreeformCanvasBackgroundTypeSchema = z.enum([
+  "solid",
+  "linear_gradient",
+  "radial_gradient",
+]);
+
+export const FreeformCanvasBackgroundSchema = z
+  .object({
+    type: FreeformCanvasBackgroundTypeSchema,
+    colors: z.array(HexColorSchema).min(1).max(4),
+    angleDeg: z.number().min(-360).max(360).default(135),
+  })
+  .strict();
+
+export const FreeformCameraKeyframeSchema = z
+  .object({
+    frame: z.number().int().min(0),
+    x: z.number().optional(),
+    y: z.number().optional(),
+    z: z.number().optional(),
+    scale: z.number().min(0.1).max(8).optional(),
+    rotate: z.number().optional(),
+    rotateX: z.number().optional(),
+    rotateY: z.number().optional(),
+    easing: KeyframeEasingSchema.optional(),
+  })
+  .strict();
+
+export const FreeformLayerTypeSchema = z.enum([
+  "image",
+  "text",
+  "shape",
+  "svg_path",
+  "glass_card",
+  "gradient_orb",
+]);
+
+export const FreeformBlendModeSchema = z.enum([
+  "normal",
+  "screen",
+  "multiply",
+  "overlay",
+  "difference",
+  "plus-lighter",
+]);
+
+export const FreeformLayerStyleSchema = z
+  .object({
+    widthPct: z.number().min(0).max(300).optional(),
+    heightPct: z.number().min(0).max(300).optional(),
+    borderRadius: z.number().min(0).max(9999).optional(),
+    color: HexColorSchema.optional(),
+    backgroundColor: HexColorSchema.optional(),
+    borderColor: HexColorSchema.optional(),
+    borderWidth: z.number().min(0).max(40).optional(),
+    fontFamily: CuratedFontSchema.optional(),
+    fontSize: z.number().min(8).max(400).optional(),
+    fontWeight: z.number().min(100).max(900).optional(),
+    textAlign: z.enum(["left", "center", "right"]).optional(),
+    textShadow: z.string().max(240).optional(),
+    boxShadow: z.string().max(240).optional(),
+    backdropBlurPx: z.number().min(0).max(80).optional(),
+    blendMode: FreeformBlendModeSchema.optional(),
+    useMotionTile: z.boolean().optional(),
+    objectFit: z.enum(["cover", "contain"]).optional(),
+  })
+  .strict();
+
+export const FreeformLayerKeyframeSchema = z
+  .object({
+    frame: z.number().int().min(0),
+    xPct: z.number().optional(),
+    yPct: z.number().optional(),
+    scale: z.number().min(0).max(10).optional(),
+    scaleX: z.number().min(-10).max(10).optional(),
+    scaleY: z.number().min(-10).max(10).optional(),
+    rotate: z.number().optional(),
+    rotateX: z.number().optional(),
+    rotateY: z.number().optional(),
+    skewX: z.number().optional(),
+    opacity: z.number().min(0).max(1).optional(),
+    blurPx: z.number().min(0).max(120).optional(),
+    brightness: z.number().min(0).max(5).optional(),
+    letterSpacingPx: z.number().min(-20).max(120).optional(),
+    clipInsetTopPct: z.number().min(0).max(100).optional(),
+    clipInsetBottomPct: z.number().min(0).max(100).optional(),
+    strokeProgress: z.number().min(0).max(1).optional(),
+    easing: KeyframeEasingSchema.optional(),
+  })
+  .strict();
+
+export const FreeformBeatReactionSchema = z
+  .object({
+    enabled: z.boolean(),
+    scaleBoost: z.number().min(-0.5).max(1.5).optional(),
+    yKickPx: z.number().min(-200).max(200).optional(),
+    rotateKickDeg: z.number().min(-45).max(45).optional(),
+    blurKickPx: z.number().min(0).max(40).optional(),
+    flashBoost: z.number().min(0).max(2).optional(),
+    decayFrames: z.number().min(1).max(30).optional(),
+  })
+  .strict();
+
+export const FreeformLayerSchema = z
+  .object({
+    id: z.string().min(1).max(80),
+    type: FreeformLayerTypeSchema,
+    zIndex: z.number().int(),
+    startFrame: z.number().int().min(0),
+    endFrame: z.number().int().min(1),
+    photoSlotId: z.string().optional(),
+    textSlotId: z.string().optional(),
+    assetSlotId: z.string().optional(),
+    content: z.string().max(4000).optional(),
+    style: FreeformLayerStyleSchema.default({}),
+    keyframes: z.array(FreeformLayerKeyframeSchema),
+    beatReaction: FreeformBeatReactionSchema.optional(),
+  })
+  .strict();
+
+export const FreeformMotionCanvasPropsSchema = z
+  .object({
+    canvasBackground: FreeformCanvasBackgroundSchema,
+    perspectivePx: z.number().min(200).max(4000).default(1200),
+    cameraKeyframes: z.array(FreeformCameraKeyframeSchema).default([]),
+    layers: z.array(FreeformLayerSchema).min(1).max(20),
+  })
+  .strict();
+
+export const SceneFreeformMotionCanvasSchema = z
+  .object({
+    ...sceneBaseShape,
+    module: z.literal("FREEFORM_MOTION_CANVAS"),
+    props: FreeformMotionCanvasPropsSchema,
+  })
+  .strict();
+
 export const SceneSchema = z.discriminatedUnion("module", [
   SceneDeviceCameraIntroSchema,
   ScenePhoneMockupStageSchema,
@@ -1040,6 +1182,7 @@ export const SceneSchema = z.discriminatedUnion("module", [
   SceneVhsRetroCamcorderSchema,
   SceneMangaHalftonePanelSchema,
   SceneAudioSpectrumStageSchema,
+  SceneFreeformMotionCanvasSchema,
 ]);
 
 // -----------------------------------------------------------------------------
@@ -1156,6 +1299,22 @@ export type SceneMangaHalftonePanel = z.infer<
 >;
 export type SceneAudioSpectrumStage = z.infer<
   typeof SceneAudioSpectrumStageSchema
+>;
+export type KeyframeEasing = z.infer<typeof KeyframeEasingSchema>;
+export type FreeformCanvasBackground = z.infer<
+  typeof FreeformCanvasBackgroundSchema
+>;
+export type FreeformCameraKeyframe = z.infer<
+  typeof FreeformCameraKeyframeSchema
+>;
+export type FreeformLayerType = z.infer<typeof FreeformLayerTypeSchema>;
+export type FreeformBlendMode = z.infer<typeof FreeformBlendModeSchema>;
+export type FreeformLayerStyle = z.infer<typeof FreeformLayerStyleSchema>;
+export type FreeformLayerKeyframe = z.infer<typeof FreeformLayerKeyframeSchema>;
+export type FreeformBeatReaction = z.infer<typeof FreeformBeatReactionSchema>;
+export type FreeformLayer = z.infer<typeof FreeformLayerSchema>;
+export type SceneFreeformMotionCanvas = z.infer<
+  typeof SceneFreeformMotionCanvasSchema
 >;
 
 export type Scene = z.infer<typeof SceneSchema>;

@@ -170,6 +170,12 @@ const MODULE_META: Record<Scene["module"], ModuleDisplayMeta> = {
     trackColor: "#10B981",
     hasTextOverlay: true,
   },
+  FREEFORM_MOTION_CANVAS: {
+    label: "Freeform Motion Canvas",
+    shortLabel: "Freeform 3D",
+    trackColor: "#F43F5E",
+    hasTextOverlay: true,
+  },
 };
 
 export function getModuleDisplayMeta(module: Scene["module"]): ModuleDisplayMeta {
@@ -247,6 +253,24 @@ function collectPropSlotValues(
           ) {
             const sid = (item as { textSlotId: string }).textSlotId.trim();
             if (sid) textIds.add(sid);
+          }
+        }
+      } else if (lower === "layers") {
+        for (const item of val) {
+          if (!item || typeof item !== "object") continue;
+          const layer = item as {
+            photoSlotId?: unknown;
+            textSlotId?: unknown;
+            assetSlotId?: unknown;
+          };
+          if (typeof layer.photoSlotId === "string" && layer.photoSlotId.trim()) {
+            photoIds.add(layer.photoSlotId.trim());
+          }
+          if (typeof layer.textSlotId === "string" && layer.textSlotId.trim()) {
+            textIds.add(layer.textSlotId.trim());
+          }
+          if (typeof layer.assetSlotId === "string" && layer.assetSlotId.trim()) {
+            assetIds.add(layer.assetSlotId.trim());
           }
         }
       }

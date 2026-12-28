@@ -9,6 +9,7 @@ from sqlalchemy import (
     Boolean,
     DateTime,
     Enum as SAEnum,
+    Float,
     ForeignKey,
     Integer,
     String,
@@ -18,6 +19,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+from pgvector.sqlalchemy import Vector
 
 from app.core.database import Base
 
@@ -108,6 +110,25 @@ class TransactionStatus(str, enum.Enum):
     PAID = "PAID"
     EXPIRED = "EXPIRED"
     FAILED = "FAILED"
+
+
+class RecipeType(str, enum.Enum):
+    FULL_BLUEPRINT = "FULL_BLUEPRINT"
+    SCENE_RECIPE = "SCENE_RECIPE"
+    FREEFORM_EFFECT = "FREEFORM_EFFECT"
+    FX_PRESET = "FX_PRESET"
+
+
+class RecipeStatus(str, enum.Enum):
+    CANDIDATE = "CANDIDATE"
+    VERIFIED = "VERIFIED"
+    REJECTED = "REJECTED"
+
+
+class RecipeFeedbackRating(str, enum.Enum):
+    UP = "UP"
+    DOWN = "DOWN"
+    SAVE_STYLE = "SAVE_STYLE"
 
 
 # =============================================================================
@@ -333,6 +354,12 @@ class AIJob(Base):
     result_template_id: Mapped[Optional[uuid.UUID]] = mapped_column(
         UUID(as_uuid=True), ForeignKey("templates.id", ondelete="SET NULL"), nullable=True
     )
+    recalled_recipe_ids: Mapped[list[str]] = mapped_column(
+        JSONB, nullable=False, default=list, server_default="[]"
+    )
+    used_freeform_canvas: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
     error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
@@ -420,3 +447,127 @@ class Transaction(Base):
     )
 
     user: Mapped["User"] = relationship(back_populates="transactions")
+
+
+# =============================================================================
+# 9. ai_motion_recipes (Self-Growing pgvector Motion Knowledge Base)
+# =============================================================================
+
+
+class AIMotionRecipe(Base):
+    __tablename__ = "ai_motion_recipes"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    source_template_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("templates.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    source_project_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("projects.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    creator_user_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    title: Mapped[str] = mapped_column(String(160), nullable=False)
+    recipe_type: Mapped[RecipeType] = mapped_column(
+        SAEnum(RecipeType, name="recipe_type"),
+        nullable=False,
+        default=RecipeType.FULL_BLUEPRINT,
+        server_default=RecipeType.FULL_BLUEPRINT.value,
+    )
+    primary_style: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    tags: Mapped[list[str]] = mapped_column(
+        JSONB, nullable=False, default=list, server_default="[]"
+    )
+    visual_description: Mapped[str] = mapped_column(Text, nullable=False)
+    recipe_payload_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    embedding: Mapped[list[float]] = mapped_column(Vector(768), nullable=False)
+    status: Mapped[RecipeStatus] = mapped_column(
+        SAEnum(RecipeStatus, name="recipe_status"),
+        nullable=False,
+        default=RecipeStatus.CANDIDATE,
+        server_default=RecipeStatus.CANDIDATE.value,
+        index=True,
+    )
+    quality_score: Mapped[float] = mapped_column(
+        Float, nullable=False, default=0.0, server_default="0.0"
+    )
+    usage_count: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    upvotes: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    downvotes: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        onupdate=func.now(),
+    )
+
+    feedbacks: Mapped[list["RecipeFeedback"]] = relationship(
+        back_populates="recipe", cascade="all, delete-orphan"
+    )
+
+
+# =============================================================================
+# 10. recipe_feedbacks (Anti-Spam User Rating Gate per Project)
+# =============================================================================
+
+
+class RecipeFeedback(Base):
+    __tablename__ = "recipe_feedbacks"
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id",
+            "project_id",
+            name="uq_recipe_feedbacks_user_project",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    recipe_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("ai_motion_recipes.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    rating: Mapped[RecipeFeedbackRating] = mapped_column(
+        SAEnum(RecipeFeedbackRating, name="recipe_feedback_rating"), nullable=False
+    )
+    note: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    recipe: Mapped["AIMotionRecipe"] = relationship(back_populates="feedbacks")

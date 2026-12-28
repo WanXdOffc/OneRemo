@@ -563,7 +563,7 @@ def test_pack_b_seven_modules_validate_in_json_schema_and_pydantic(
         list(get_args(AudioVisualizerType))
         == defs["SceneAudioSpectrumStage"]["properties"]["props"]["properties"]["visualizerType"]["enum"]
     )
-    assert len(blueprint_json_schema["properties"]["scenes"]["items"]["oneOf"]) == 26
+    assert len(blueprint_json_schema["properties"]["scenes"]["items"]["oneOf"]) == 27
 
     cam = {
         "zoomFrom": 1.0,
@@ -761,7 +761,7 @@ def test_catalog_registry_and_ai_director_sync(blueprint_json_schema: dict) -> N
     )
 
     stats = get_catalog_stats()
-    assert stats["scene_modules"] == 26
+    assert stats["scene_modules"] == 27
     assert stats["curated_fonts"] == 32
     assert stats["transitions"] == 15
     assert stats["text_animations"] == 14
@@ -796,3 +796,189 @@ def test_catalog_registry_and_ai_director_sync(blueprint_json_schema: dict) -> N
     assert normalize_transition_type("warm-sunlight-flare") == "warm_sunlight_flare"
     assert normalize_shake_preset("alight-bounce") == "alight_bounce"
     assert normalize_color_grade("WARM_KODAK") == "warm_kodak"
+
+
+def test_freeform_motion_canvas_validates_in_json_schema_and_pydantic(
+    blueprint_json_schema: dict,
+) -> None:
+    """Validate FREEFORM_MOTION_CANVAS (3D camera, custom bezier, 6 layer types, beatReaction)."""
+    payload = {
+        "version": "1.0",
+        "meta": {
+            "title": "Freeform Motion Canvas Test",
+            "width": 1080,
+            "height": 1920,
+            "fps": 60,
+            "durationInFrames": 270,
+            "bpm": 120,
+            "beatFrames": [0, 30, 60, 90, 120, 150, 180, 210, 240],
+        },
+        "theme": {
+            "lightBackground": "#F6F1E7",
+            "darkBackground": "#07080D",
+            "primaryTextLight": "#FAF7F2",
+            "primaryTextDark": "#121318",
+            "accentColor": "#E6FF2A",
+            "secondaryAccent": "#F4B860",
+            "fontHeading": "Cormorant Garamond",
+            "fontBody": "JetBrains Mono",
+        },
+        "editableSlots": {
+            "photos": [
+                {
+                    "slotId": "photo_1",
+                    "label": "Hero Photo",
+                    "defaultUrl": "/defaults/negoro-angin/photo-main.jpg",
+                    "aspectHint": "portrait",
+                }
+            ],
+            "texts": [
+                {
+                    "slotId": "hero_headline",
+                    "label": "Headline",
+                    "defaultValue": "Boundless Motion Craft",
+                },
+                {
+                    "slotId": "card_label",
+                    "label": "Card Label",
+                    "defaultValue": "FREEFORM 60FPS",
+                },
+            ],
+            "assets": [],
+            "audio": None,
+        },
+        "scenes": [
+            {
+                "id": "freeform_1",
+                "module": "FREEFORM_MOTION_CANVAS",
+                "startFrame": 0,
+                "durationInFrames": 270,
+                "backgroundTheme": "dark",
+                "camera": {
+                    "zoomFrom": 1.0,
+                    "zoomTo": 1.0,
+                    "shakePreset": "none",
+                    "easing": "linear",
+                },
+                "transitionOut": {"type": "cut", "durationFrames": 0},
+                "props": {
+                    "canvasBackground": {
+                        "type": "radial_gradient",
+                        "colors": ["#1B1F2E", "#050609"],
+                        "angleDeg": 135,
+                    },
+                    "perspectivePx": 1200,
+                    "cameraKeyframes": [
+                        {"frame": 0, "scale": 1.05, "rotateY": -4, "easing": "expoOut"},
+                        {"frame": 135, "scale": 1.0, "rotateY": 2.5, "easing": [0.16, 1, 0.3, 1]},
+                    ],
+                    "layers": [
+                        {
+                            "id": "l_img",
+                            "type": "image",
+                            "zIndex": 1,
+                            "startFrame": 0,
+                            "endFrame": 270,
+                            "photoSlotId": "photo_1",
+                            "style": {
+                                "widthPct": 100,
+                                "heightPct": 100,
+                                "useMotionTile": True,
+                                "objectFit": "cover",
+                            },
+                            "keyframes": [
+                                {"frame": 0, "xPct": 50, "yPct": 50, "scale": 1.04, "opacity": 0.8},
+                                {"frame": 135, "scale": 1.1, "easing": [0.16, 1, 0.3, 1]},
+                            ],
+                            "beatReaction": {
+                                "enabled": True,
+                                "scaleBoost": 0.12,
+                                "yKickPx": -16,
+                                "rotateKickDeg": 2.8,
+                                "blurKickPx": 4,
+                                "flashBoost": 0.32,
+                                "decayFrames": 4.5,
+                            },
+                        },
+                        {
+                            "id": "l_orb",
+                            "type": "gradient_orb",
+                            "zIndex": 2,
+                            "startFrame": 0,
+                            "endFrame": 270,
+                            "style": {"widthPct": 60, "heightPct": 40, "color": "#F4B860", "blendMode": "screen"},
+                            "keyframes": [{"frame": 0, "xPct": 30, "yPct": 30, "opacity": 0.4}],
+                        },
+                        {
+                            "id": "l_svg",
+                            "type": "svg_path",
+                            "zIndex": 3,
+                            "startFrame": 10,
+                            "endFrame": 270,
+                            "content": "M 60 720 C 260 520, 420 820, 960 440",
+                            "style": {"widthPct": 100, "heightPct": 100, "color": "#E6FF2A", "borderWidth": 6},
+                            "keyframes": [
+                                {"frame": 10, "strokeProgress": 0},
+                                {"frame": 120, "strokeProgress": 1, "easing": [0.16, 1, 0.3, 1]},
+                            ],
+                        },
+                        {
+                            "id": "l_card",
+                            "type": "glass_card",
+                            "zIndex": 4,
+                            "startFrame": 20,
+                            "endFrame": 270,
+                            "textSlotId": "card_label",
+                            "style": {
+                                "widthPct": 78,
+                                "heightPct": 9,
+                                "borderRadius": 20,
+                                "backdropBlurPx": 22,
+                                "fontFamily": "JetBrains Mono",
+                                "fontSize": 22,
+                                "color": "#E6FF2A",
+                            },
+                            "keyframes": [
+                                {"frame": 20, "xPct": 50, "yPct": 86, "opacity": 0},
+                                {"frame": 60, "xPct": 50, "yPct": 78, "opacity": 1, "easing": "springSnappy"},
+                            ],
+                        },
+                        {
+                            "id": "l_txt",
+                            "type": "text",
+                            "zIndex": 5,
+                            "startFrame": 18,
+                            "endFrame": 270,
+                            "textSlotId": "hero_headline",
+                            "style": {
+                                "widthPct": 86,
+                                "fontFamily": "Cormorant Garamond",
+                                "fontSize": 104,
+                                "fontWeight": 700,
+                                "color": "#FAF7F2",
+                                "textAlign": "center",
+                            },
+                            "keyframes": [
+                                {"frame": 18, "xPct": 50, "yPct": 56, "opacity": 0, "clipInsetBottomPct": 100},
+                                {
+                                    "frame": 78,
+                                    "xPct": 50,
+                                    "yPct": 48,
+                                    "opacity": 1,
+                                    "clipInsetBottomPct": 0,
+                                    "letterSpacingPx": 4,
+                                    "easing": [0.16, 1, 0.3, 1],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            }
+        ],
+    }
+
+    jsonschema.validate(instance=payload, schema=blueprint_json_schema)
+    parsed = MotionTemplateBlueprint.model_validate(payload)
+    assert parsed.scenes[0].module == "FREEFORM_MOTION_CANVAS"
+    assert len(parsed.scenes[0].props.layers) == 5
+    assert parsed.scenes[0].props.cameraKeyframes[1].easing == (0.16, 1.0, 0.3, 1.0)

@@ -17,6 +17,7 @@ import {
   CodeEditorWindow,
   DeviceCameraIntro,
   FilmStripRoll,
+  FreeformMotionCanvas,
   GlassAlbumShowcase,
   IosChatNotification,
   JjMulticamVelocity,
@@ -106,6 +107,8 @@ function renderSceneModule(scene: Scene, context: SceneRenderContext): React.Rea
       return <MangaHalftonePanel props={scene.props} context={context} />;
     case "AUDIO_SPECTRUM_STAGE":
       return <AudioSpectrumStage props={scene.props} context={context} />;
+    case "FREEFORM_MOTION_CANVAS":
+      return <FreeformMotionCanvas props={scene.props} context={context} />;
   }
 }
 

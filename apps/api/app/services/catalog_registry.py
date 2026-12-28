@@ -289,6 +289,15 @@ SCENE_MODULE_REGISTRY: dict[str, SceneModuleSpec] = {
         recommended_shake="dreamy_float",
         recommended_transition="circular_iris",
     ),
+    # --- F. Universal Declarative Keyframe Engine ---
+    "FREEFORM_MOTION_CANVAS": SceneModuleSpec(
+        module="FREEFORM_MOTION_CANVAS",
+        group="Universal Keyframe Engine",
+        best_for="Custom freeform 3D camera + multi-layer (up to 20 layers: image/text/shape/svg_path/glass_card/gradient_orb) keyframe motion with custom cubic-bezier [x1,y1,x2,y2], clip mask reveals, SVG stroke drawing, MotionTile, and beatReaction when no preset module fits.",
+        props_summary="{ canvasBackground {type, colors[], angleDeg?}, perspectivePx, cameraKeyframes[], layers[{id, type, zIndex, startFrame, endFrame, photoSlotId?, textSlotId?, assetSlotId?, content?, style, keyframes[], beatReaction?}] }",
+        recommended_shake="none",
+        recommended_transition="cross_fade",
+    ),
 }
 
 

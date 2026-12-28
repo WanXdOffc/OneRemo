@@ -24,3 +24,4 @@ export { Kinetic3DGridStage } from "./Kinetic3DGridStage";
 export { VhsRetroCamcorder } from "./VhsRetroCamcorder";
 export { MangaHalftonePanel } from "./MangaHalftonePanel";
 export { AudioSpectrumStage } from "./AudioSpectrumStage";
+export { FreeformMotionCanvas } from "./FreeformMotionCanvas";

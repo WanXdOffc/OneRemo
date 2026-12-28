@@ -73,6 +73,7 @@ ALL_SCENE_MODULE_LITERALS = Literal[
     "VHS_RETRO_CAMCORDER",
     "MANGA_HALFTONE_PANEL",
     "AUDIO_SPECTRUM_STAGE",
+    "FREEFORM_MOTION_CANVAS",
 ]
 
 
@@ -745,6 +746,12 @@ def bind_user_assets_and_sanitize(
             elif mod in ("SYNCED_LYRICS_VIEW", "MUSIC_PLAYER_OUTRO", "SPOTIFY_WRAPPED_CARD"):
                 if props.get("coverPhotoSlot") not in valid_photo_ids:
                     props["coverPhotoSlot"] = valid_photo_ids[0]
+            elif mod == "FREEFORM_MOTION_CANVAS":
+                for l_idx, layer in enumerate(props.get("layers") or []):
+                    if isinstance(layer, dict) and layer.get("type") == "image":
+                        psid = layer.get("photoSlotId")
+                        if psid and psid not in valid_photo_ids:
+                            layer["photoSlotId"] = valid_photo_ids[l_idx % len(valid_photo_ids)]
             elif mod == "VINYL_TURNTABLE":
                 if props.get("sleevePhotoSlot") not in valid_photo_ids:
                     props["sleevePhotoSlot"] = valid_photo_ids[0]

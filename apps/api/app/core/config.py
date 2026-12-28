@@ -51,6 +51,7 @@ class Settings(BaseSettings):
     gemini_fallback_model: str = "gemini-4-carbon"
     gemini_fallback_model_2: str = "gemini-2.5-flash"
     gemini_fallback_model_3: str = "gemini-3.8-flash"
+    gemini_embedding_model: str = "gemini-embedding-001"
 
     # Quotas & Retention
     single_template_bonus_renders: int = 5

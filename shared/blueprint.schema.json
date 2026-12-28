@@ -285,6 +285,9 @@
                     },
                     {
                         "$ref": "#/$defs/SceneAudioSpectrumStage"
+                    },
+                    {
+                        "$ref": "#/$defs/SceneFreeformMotionCanvas"
                     }
                 ]
             }
@@ -2422,6 +2425,421 @@
                                 "$ref": "#/$defs/TimedWord"
                             },
                             "default": []
+                        }
+                    }
+                }
+            }
+        },
+        "KeyframeEasing": {
+            "oneOf": [
+                {
+                    "$ref": "#/$defs/EasingPreset"
+                },
+                {
+                    "type": "array",
+                    "minItems": 4,
+                    "maxItems": 4,
+                    "items": {
+                        "type": "number"
+                    }
+                }
+            ]
+        },
+        "FreeformCanvasBackground": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "type",
+                "colors"
+            ],
+            "properties": {
+                "type": {
+                    "type": "string",
+                    "enum": [
+                        "solid",
+                        "linear_gradient",
+                        "radial_gradient"
+                    ]
+                },
+                "colors": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 4,
+                    "items": {
+                        "$ref": "#/$defs/HexColor"
+                    }
+                },
+                "angleDeg": {
+                    "type": "number",
+                    "minimum": -360,
+                    "maximum": 360,
+                    "default": 135
+                }
+            }
+        },
+        "FreeformCameraKeyframe": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "frame"
+            ],
+            "properties": {
+                "frame": {
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "x": {
+                    "type": "number"
+                },
+                "y": {
+                    "type": "number"
+                },
+                "z": {
+                    "type": "number"
+                },
+                "scale": {
+                    "type": "number",
+                    "minimum": 0.1,
+                    "maximum": 8
+                },
+                "rotate": {
+                    "type": "number"
+                },
+                "rotateX": {
+                    "type": "number"
+                },
+                "rotateY": {
+                    "type": "number"
+                },
+                "easing": {
+                    "$ref": "#/$defs/KeyframeEasing"
+                }
+            }
+        },
+        "FreeformLayerStyle": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "widthPct": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 300
+                },
+                "heightPct": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 300
+                },
+                "borderRadius": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 9999
+                },
+                "color": {
+                    "$ref": "#/$defs/HexColor"
+                },
+                "backgroundColor": {
+                    "$ref": "#/$defs/HexColor"
+                },
+                "borderColor": {
+                    "$ref": "#/$defs/HexColor"
+                },
+                "borderWidth": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 40
+                },
+                "fontFamily": {
+                    "$ref": "#/$defs/CuratedFont"
+                },
+                "fontSize": {
+                    "type": "number",
+                    "minimum": 8,
+                    "maximum": 400
+                },
+                "fontWeight": {
+                    "type": "number",
+                    "minimum": 100,
+                    "maximum": 900
+                },
+                "textAlign": {
+                    "type": "string",
+                    "enum": [
+                        "left",
+                        "center",
+                        "right"
+                    ]
+                },
+                "textShadow": {
+                    "type": "string",
+                    "maxLength": 240
+                },
+                "boxShadow": {
+                    "type": "string",
+                    "maxLength": 240
+                },
+                "backdropBlurPx": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 80
+                },
+                "blendMode": {
+                    "type": "string",
+                    "enum": [
+                        "normal",
+                        "screen",
+                        "multiply",
+                        "overlay",
+                        "difference",
+                        "plus-lighter"
+                    ]
+                },
+                "useMotionTile": {
+                    "type": "boolean"
+                },
+                "objectFit": {
+                    "type": "string",
+                    "enum": [
+                        "cover",
+                        "contain"
+                    ]
+                }
+            }
+        },
+        "FreeformLayerKeyframe": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "frame"
+            ],
+            "properties": {
+                "frame": {
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "xPct": {
+                    "type": "number"
+                },
+                "yPct": {
+                    "type": "number"
+                },
+                "scale": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 10
+                },
+                "scaleX": {
+                    "type": "number",
+                    "minimum": -10,
+                    "maximum": 10
+                },
+                "scaleY": {
+                    "type": "number",
+                    "minimum": -10,
+                    "maximum": 10
+                },
+                "rotate": {
+                    "type": "number"
+                },
+                "rotateX": {
+                    "type": "number"
+                },
+                "rotateY": {
+                    "type": "number"
+                },
+                "skewX": {
+                    "type": "number"
+                },
+                "opacity": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                },
+                "blurPx": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 120
+                },
+                "brightness": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 5
+                },
+                "letterSpacingPx": {
+                    "type": "number",
+                    "minimum": -20,
+                    "maximum": 120
+                },
+                "clipInsetTopPct": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                },
+                "clipInsetBottomPct": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                },
+                "strokeProgress": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                },
+                "easing": {
+                    "$ref": "#/$defs/KeyframeEasing"
+                }
+            }
+        },
+        "FreeformBeatReaction": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "enabled"
+            ],
+            "properties": {
+                "enabled": {
+                    "type": "boolean"
+                },
+                "scaleBoost": {
+                    "type": "number",
+                    "minimum": -0.5,
+                    "maximum": 1.5
+                },
+                "yKickPx": {
+                    "type": "number",
+                    "minimum": -200,
+                    "maximum": 200
+                },
+                "rotateKickDeg": {
+                    "type": "number",
+                    "minimum": -45,
+                    "maximum": 45
+                },
+                "blurKickPx": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 40
+                },
+                "flashBoost": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 2
+                },
+                "decayFrames": {
+                    "type": "number",
+                    "minimum": 1,
+                    "maximum": 30
+                }
+            }
+        },
+        "FreeformLayer": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "id",
+                "type",
+                "zIndex",
+                "startFrame",
+                "endFrame",
+                "keyframes"
+            ],
+            "properties": {
+                "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                },
+                "type": {
+                    "type": "string",
+                    "enum": [
+                        "image",
+                        "text",
+                        "shape",
+                        "svg_path",
+                        "glass_card",
+                        "gradient_orb"
+                    ]
+                },
+                "zIndex": {
+                    "type": "integer"
+                },
+                "startFrame": {
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "endFrame": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "photoSlotId": {
+                    "type": "string"
+                },
+                "textSlotId": {
+                    "type": "string"
+                },
+                "assetSlotId": {
+                    "type": "string"
+                },
+                "content": {
+                    "type": "string",
+                    "maxLength": 4000
+                },
+                "style": {
+                    "$ref": "#/$defs/FreeformLayerStyle",
+                    "default": {}
+                },
+                "keyframes": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/FreeformLayerKeyframe"
+                    }
+                },
+                "beatReaction": {
+                    "$ref": "#/$defs/FreeformBeatReaction"
+                }
+            }
+        },
+        "SceneFreeformMotionCanvas": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/SceneBaseProperties"
+                }
+            ],
+            "properties": {
+                "module": {
+                    "const": "FREEFORM_MOTION_CANVAS"
+                },
+                "props": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "canvasBackground",
+                        "layers"
+                    ],
+                    "properties": {
+                        "canvasBackground": {
+                            "$ref": "#/$defs/FreeformCanvasBackground"
+                        },
+                        "perspectivePx": {
+                            "type": "number",
+                            "minimum": 200,
+                            "maximum": 4000,
+                            "default": 1200
+                        },
+                        "cameraKeyframes": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/$defs/FreeformCameraKeyframe"
+                            },
+                            "default": []
+                        },
+                        "layers": {
+                            "type": "array",
+                            "minItems": 1,
+                            "maxItems": 20,
+                            "items": {
+                                "$ref": "#/$defs/FreeformLayer"
+                            }
                         }
                     }
                 }

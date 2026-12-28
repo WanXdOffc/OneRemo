@@ -765,6 +765,126 @@ class SceneAudioSpectrumStage(SceneBase):
     props: AudioSpectrumStageProps
 
 
+KeyframeEasing = Union[EasingPreset, tuple[float, float, float, float]]
+FreeformCanvasBackgroundType = Literal[
+    "solid",
+    "linear_gradient",
+    "radial_gradient",
+]
+FreeformLayerType = Literal[
+    "image",
+    "text",
+    "shape",
+    "svg_path",
+    "glass_card",
+    "gradient_orb",
+]
+FreeformBlendMode = Literal[
+    "normal",
+    "screen",
+    "multiply",
+    "overlay",
+    "difference",
+    "plus-lighter",
+]
+
+
+class FreeformCanvasBackground(StrictBlueprintModel):
+    type: FreeformCanvasBackgroundType
+    colors: list[HexColor] = Field(min_length=1, max_length=4)
+    angleDeg: float = Field(default=135.0, ge=-360.0, le=360.0)
+
+
+class FreeformCameraKeyframe(StrictBlueprintModel):
+    frame: int = Field(ge=0)
+    x: Optional[float] = None
+    y: Optional[float] = None
+    z: Optional[float] = None
+    scale: Optional[float] = Field(default=None, ge=0.1, le=8.0)
+    rotate: Optional[float] = None
+    rotateX: Optional[float] = None
+    rotateY: Optional[float] = None
+    easing: Optional[KeyframeEasing] = None
+
+
+class FreeformLayerStyle(StrictBlueprintModel):
+    widthPct: Optional[float] = Field(default=None, ge=0.0, le=300.0)
+    heightPct: Optional[float] = Field(default=None, ge=0.0, le=300.0)
+    borderRadius: Optional[float] = Field(default=None, ge=0.0, le=9999.0)
+    color: Optional[HexColor] = None
+    backgroundColor: Optional[HexColor] = None
+    borderColor: Optional[HexColor] = None
+    borderWidth: Optional[float] = Field(default=None, ge=0.0, le=40.0)
+    fontFamily: Optional[CuratedFont] = None
+    fontSize: Optional[float] = Field(default=None, ge=8.0, le=400.0)
+    fontWeight: Optional[float] = Field(default=None, ge=100.0, le=900.0)
+    textAlign: Optional[Literal["left", "center", "right"]] = None
+    textShadow: Optional[str] = Field(default=None, max_length=240)
+    boxShadow: Optional[str] = Field(default=None, max_length=240)
+    backdropBlurPx: Optional[float] = Field(default=None, ge=0.0, le=80.0)
+    blendMode: Optional[FreeformBlendMode] = None
+    useMotionTile: Optional[bool] = None
+    objectFit: Optional[Literal["cover", "contain"]] = None
+
+
+class FreeformLayerKeyframe(StrictBlueprintModel):
+    frame: int = Field(ge=0)
+    xPct: Optional[float] = None
+    yPct: Optional[float] = None
+    scale: Optional[float] = Field(default=None, ge=0.0, le=10.0)
+    scaleX: Optional[float] = Field(default=None, ge=-10.0, le=10.0)
+    scaleY: Optional[float] = Field(default=None, ge=-10.0, le=10.0)
+    rotate: Optional[float] = None
+    rotateX: Optional[float] = None
+    rotateY: Optional[float] = None
+    skewX: Optional[float] = None
+    opacity: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+    blurPx: Optional[float] = Field(default=None, ge=0.0, le=120.0)
+    brightness: Optional[float] = Field(default=None, ge=0.0, le=5.0)
+    letterSpacingPx: Optional[float] = Field(default=None, ge=-20.0, le=120.0)
+    clipInsetTopPct: Optional[float] = Field(default=None, ge=0.0, le=100.0)
+    clipInsetBottomPct: Optional[float] = Field(default=None, ge=0.0, le=100.0)
+    strokeProgress: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+    easing: Optional[KeyframeEasing] = None
+
+
+class FreeformBeatReaction(StrictBlueprintModel):
+    enabled: bool
+    scaleBoost: Optional[float] = Field(default=None, ge=-0.5, le=1.5)
+    yKickPx: Optional[float] = Field(default=None, ge=-200.0, le=200.0)
+    rotateKickDeg: Optional[float] = Field(default=None, ge=-45.0, le=45.0)
+    blurKickPx: Optional[float] = Field(default=None, ge=0.0, le=40.0)
+    flashBoost: Optional[float] = Field(default=None, ge=0.0, le=2.0)
+    decayFrames: Optional[float] = Field(default=None, ge=1.0, le=30.0)
+
+
+class FreeformLayer(StrictBlueprintModel):
+    id: str = Field(min_length=1, max_length=80)
+    type: FreeformLayerType
+    zIndex: int
+    startFrame: int = Field(ge=0)
+    endFrame: int = Field(ge=1)
+    photoSlotId: Optional[str] = None
+    textSlotId: Optional[str] = None
+    assetSlotId: Optional[str] = None
+    content: Optional[str] = Field(default=None, max_length=4000)
+    style: FreeformLayerStyle = Field(default_factory=FreeformLayerStyle)
+    keyframes: list[FreeformLayerKeyframe]
+    beatReaction: Optional[FreeformBeatReaction] = None
+
+
+class FreeformMotionCanvasProps(StrictBlueprintModel):
+    canvasBackground: FreeformCanvasBackground
+    perspectivePx: float = Field(default=1200.0, ge=200.0, le=4000.0)
+    cameraKeyframes: list[FreeformCameraKeyframe] = Field(default_factory=list)
+    layers: list[FreeformLayer] = Field(min_length=1, max_length=20)
+
+
+class SceneFreeformMotionCanvas(SceneBase):
+    module: Literal["FREEFORM_MOTION_CANVAS"]
+    props: FreeformMotionCanvasProps
+
+
 Scene = Annotated[
     Union[
         SceneDeviceCameraIntro,
@@ -793,6 +913,7 @@ Scene = Annotated[
         SceneVhsRetroCamcorder,
         SceneMangaHalftonePanel,
         SceneAudioSpectrumStage,
+        SceneFreeformMotionCanvas,
     ],
     Field(discriminator="module"),
 ]
