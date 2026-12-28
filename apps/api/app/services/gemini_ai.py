@@ -162,11 +162,20 @@ STRICT BLUEPRINT RULES:
 - version MUST be "1.0".
 - meta: width MUST be 1080 or 1920; height MUST be 1920, 1080, or 1350; fps MUST be 60; durationInFrames between 60 and 7200.
 - All hex colors MUST match ^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$.
-- fontHeading and fontBody MUST be one of: "Plus Jakarta Sans", "Inter", "Syne", "Space Grotesk", "Playfair Display", "Montserrat", "Bricolage Grotesque", "JetBrains Mono", "Instrument Serif", "Poppins".
+- fontHeading and fontBody MUST be one of 32 curated Google Fonts:
+  * Serif: "Playfair Display", "Instrument Serif", "Cormorant Garamond", "DM Serif Display", "Bodoni Moda"
+  * Clean Sans: "Plus Jakarta Sans", "Inter", "DM Sans", "Outfit", "Manrope", "Poppins"
+  * Bold Display: "Syne", "Space Grotesk", "Bricolage Grotesque", "Unbounded", "Anton", "Bebas Neue", "Oswald", "Archivo Black", "Montserrat"
+  * Handwritten/Scrapbook: "Caveat", "Reenie Beanie", "Shadows Into Light", "Homemade Apple", "Dancing Script", "Satisfy"
+  * Tech/Mono: "JetBrains Mono", "Space Mono", "Fira Code", "Orbitron", "Silkscreen", "VT323"
 - All slotId and scene id MUST match ^[a-z0-9_]+$.
 - Camera easing: linear, easeOut, easeInOut, expoOut, springSnappy, springSmooth.
-- Shake preset: none, subtle_handheld, beat_punch, heavy_bass, glitch_jitter. (For scrapbook/polaroid/sunlit/editorial calm scenes, ALWAYS use shakePreset: "none"!)
-- Transition type: cut, cross_fade, whip_pan_left, whip_pan_right, whip_zoom, slide_up, flash_white, blur_dissolve, circular_iris, warm_sunlight_flare (durationFrames 0..60).
+- Shake preset: none, subtle_handheld, dreamy_float, beat_punch, alight_bounce, heavy_bass, glitch_jitter, impact_micro, orbit_tilt. (For scrapbook/polaroid/sunlit/editorial calm scenes, use "none" or "dreamy_float"!)
+- Transition type: cut, cross_fade, whip_pan_left, whip_pan_right, whip_zoom, whip_spin, slide_up, flash_white, blur_dissolve, warm_sunlight_flare, circular_iris, film_burn, paper_fold, glitch_tear, shutter_slice (durationFrames 0..60).
+- Text animation presets: spring_pop, slide_mask_up, slide_mask_down, word_highlight, typewriter, blur_reveal, tilt_slam, char_stagger_3d, kinetic_stretch, rgb_glitch_in, highlighter_sweep, wave_bounce, fade_tracking_expand, karaoke_fill.
+- Text visual styles (`textStyle`): solid, stroke_outline, neon_bloom, paper_pill, glass_badge, editorial_shadow.
+- Optional root `globalFx`: { filmGrain, vignette, scanlines, chromaticEdge, halftoneDots, paperTexture (0..1), lightLeak [none|warm_amber|vintage_burn|prism_rainbow|cool_cyan|rose_glow], goboShadow [none|window_blinds|leaf_dapple], particles [none|floating_dust|snow_soft|bokeh_warm|confetti_minimal|embers_spark|rain_streaks] }.
+- Optional root `colorGrade`: none, warm_kodak, cool_cinema, bw_editorial, pastel_dream, cyber_neon, muted_film, sunset_golden, moody_teal.
 - Every photoSlot / textSlot / wordSlotIds / assetSlot referenced in scenes MUST exist in editableSlots!
 """
 

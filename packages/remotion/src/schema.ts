@@ -12,24 +12,55 @@ export const HexColorSchema = z
   .regex(HEX_COLOR_REGEX, "Must be a valid 6-digit or 8-digit hex color (#RRGGBB or #RRGGBBAA)");
 
 export const CuratedFontSchema = z.enum([
+  // Editorial & Luxury Serif
+  "Playfair Display",
+  "Instrument Serif",
+  "Cormorant Garamond",
+  "DM Serif Display",
+  "Bodoni Moda",
+  // Clean UI & Modern Sans
   "Plus Jakarta Sans",
   "Inter",
+  "DM Sans",
+  "Outfit",
+  "Manrope",
+  "Poppins",
+  // Bold Display, Kinetic & Promo
   "Syne",
   "Space Grotesk",
-  "Playfair Display",
-  "Montserrat",
   "Bricolage Grotesque",
+  "Unbounded",
+  "Anton",
+  "Bebas Neue",
+  "Oswald",
+  "Archivo Black",
+  "Montserrat",
+  // Handwritten, Scrapbook & Polaroid
+  "Caveat",
+  "Reenie Beanie",
+  "Shadows Into Light",
+  "Homemade Apple",
+  "Dancing Script",
+  "Satisfy",
+  // Tech, Coding, HUD & Cyber
   "JetBrains Mono",
-  "Instrument Serif",
-  "Poppins",
+  "Space Mono",
+  "Fira Code",
+  "Orbitron",
+  "Silkscreen",
+  "VT323",
 ]);
 
 export const ShakePresetSchema = z.enum([
   "none",
   "subtle_handheld",
+  "dreamy_float",
   "beat_punch",
+  "alight_bounce",
   "heavy_bass",
   "glitch_jitter",
+  "impact_micro",
+  "orbit_tilt",
 ]);
 
 export const EasingPresetSchema = z.enum([
@@ -47,21 +78,94 @@ export const TransitionTypeSchema = z.enum([
   "whip_pan_left",
   "whip_pan_right",
   "whip_zoom",
+  "whip_spin",
   "slide_up",
   "flash_white",
   "blur_dissolve",
-  "circular_iris",
   "warm_sunlight_flare",
+  "circular_iris",
+  "film_burn",
+  "paper_fold",
+  "glitch_tear",
+  "shutter_slice",
 ]);
 
 export const TextAnimationPresetSchema = z.enum([
   "spring_pop",
   "slide_mask_up",
+  "slide_mask_down",
   "word_highlight",
   "typewriter",
   "blur_reveal",
   "tilt_slam",
+  "char_stagger_3d",
+  "kinetic_stretch",
+  "rgb_glitch_in",
+  "highlighter_sweep",
+  "wave_bounce",
+  "fade_tracking_expand",
+  "karaoke_fill",
 ]);
+
+export const TextStylePresetSchema = z.enum([
+  "solid",
+  "stroke_outline",
+  "neon_bloom",
+  "paper_pill",
+  "glass_badge",
+  "editorial_shadow",
+]);
+
+export const LightLeakPresetSchema = z.enum([
+  "none",
+  "warm_amber",
+  "vintage_burn",
+  "prism_rainbow",
+  "cool_cyan",
+  "rose_glow",
+]);
+
+export const GoboShadowPresetSchema = z.enum([
+  "none",
+  "window_blinds",
+  "leaf_dapple",
+]);
+
+export const ParticlesPresetSchema = z.enum([
+  "none",
+  "floating_dust",
+  "snow_soft",
+  "bokeh_warm",
+  "confetti_minimal",
+  "embers_spark",
+  "rain_streaks",
+]);
+
+export const ColorGradePresetSchema = z.enum([
+  "none",
+  "warm_kodak",
+  "cool_cinema",
+  "bw_editorial",
+  "pastel_dream",
+  "cyber_neon",
+  "muted_film",
+  "sunset_golden",
+  "moody_teal",
+]);
+
+export const GlobalFxConfigSchema = z
+  .object({
+    filmGrain: z.number().min(0).max(1).default(0),
+    vignette: z.number().min(0).max(1).default(0),
+    scanlines: z.number().min(0).max(1).default(0),
+    chromaticEdge: z.number().min(0).max(1).default(0),
+    halftoneDots: z.number().min(0).max(1).default(0),
+    paperTexture: z.number().min(0).max(1).default(0),
+    lightLeak: LightLeakPresetSchema.default("none"),
+    goboShadow: GoboShadowPresetSchema.default("none"),
+    particles: ParticlesPresetSchema.default("none"),
+  })
+  .strict();
 
 export const AspectHintSchema = z.enum(["portrait", "square", "landscape"]);
 
@@ -261,6 +365,7 @@ export const TimedWordSchema = z
     highlight: z.boolean().default(false),
     tiltDeg: z.number().min(-25).max(25).default(0),
     animation: TextAnimationPresetSchema.default("spring_pop"),
+    textStyle: TextStylePresetSchema.default("solid"),
     showWaveform: z.boolean().default(false),
   })
   .strict();
@@ -570,6 +675,8 @@ export const MotionTemplateBlueprintSchema = z
     meta: BlueprintMetaSchema,
     theme: BlueprintThemeSchema,
     editableSlots: EditableSlotsSchema,
+    globalFx: GlobalFxConfigSchema.optional(),
+    colorGrade: ColorGradePresetSchema.optional(),
     scenes: z.array(SceneSchema).min(1).max(30),
   })
   .strict();
@@ -584,6 +691,12 @@ export type ShakePreset = z.infer<typeof ShakePresetSchema>;
 export type EasingPreset = z.infer<typeof EasingPresetSchema>;
 export type TransitionType = z.infer<typeof TransitionTypeSchema>;
 export type TextAnimationPreset = z.infer<typeof TextAnimationPresetSchema>;
+export type TextStylePreset = z.infer<typeof TextStylePresetSchema>;
+export type LightLeakPreset = z.infer<typeof LightLeakPresetSchema>;
+export type GoboShadowPreset = z.infer<typeof GoboShadowPresetSchema>;
+export type ParticlesPreset = z.infer<typeof ParticlesPresetSchema>;
+export type ColorGradePreset = z.infer<typeof ColorGradePresetSchema>;
+export type GlobalFxConfig = z.infer<typeof GlobalFxConfigSchema>;
 export type AspectHint = z.infer<typeof AspectHintSchema>;
 export type AssetSlotRole = z.infer<typeof AssetSlotRoleSchema>;
 export type BackgroundTheme = z.infer<typeof BackgroundThemeSchema>;

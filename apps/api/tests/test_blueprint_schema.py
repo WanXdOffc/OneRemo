@@ -185,3 +185,150 @@ def test_local_storage_provider_and_app_mount(tmp_path: Path) -> None:
     route_paths = {getattr(route, "path", None) for route in app.routes}
     assert "/health" in route_paths
     assert "/storage" in route_paths
+
+
+def test_expanded_core_visual_engine_schema_sync(
+    blueprint_json_schema: dict,
+) -> None:
+    """Verify all 32 fonts, 14 text animations, 6 text styles, 15 transitions, 9 shakes, globalFx & colorGrade."""
+    from typing import get_args
+    from app.schemas.blueprint import (
+        ColorGradePreset,
+        CuratedFont,
+        GoboShadowPreset,
+        LightLeakPreset,
+        ParticlesPreset,
+        ShakePreset,
+        TextAnimationPreset,
+        TextStylePreset,
+        TransitionType,
+    )
+
+    defs = blueprint_json_schema["$defs"]
+    assert list(get_args(CuratedFont)) == defs["CuratedFont"]["enum"]
+    assert len(defs["CuratedFont"]["enum"]) == 32
+    assert list(get_args(TextAnimationPreset)) == defs["TextAnimationPreset"]["enum"]
+    assert len(defs["TextAnimationPreset"]["enum"]) == 14
+    assert list(get_args(TextStylePreset)) == defs["TextStylePreset"]["enum"]
+    assert len(defs["TextStylePreset"]["enum"]) == 6
+    assert list(get_args(TransitionType)) == defs["TransitionType"]["enum"]
+    assert len(defs["TransitionType"]["enum"]) == 15
+    assert list(get_args(ShakePreset)) == defs["ShakePreset"]["enum"]
+    assert len(defs["ShakePreset"]["enum"]) == 9
+    assert list(get_args(LightLeakPreset)) == defs["LightLeakPreset"]["enum"]
+    assert list(get_args(GoboShadowPreset)) == defs["GoboShadowPreset"]["enum"]
+    assert list(get_args(ParticlesPreset)) == defs["ParticlesPreset"]["enum"]
+    assert list(get_args(ColorGradePreset)) == defs["ColorGradePreset"]["enum"]
+
+    payload = {
+        "version": "1.0",
+        "meta": {
+            "title": "Core Visual Engine Showcase",
+            "width": 1080,
+            "height": 1080,
+            "fps": 60,
+            "durationInFrames": 360,
+            "bpm": 120,
+        },
+        "theme": {
+            "lightBackground": "#F5EFE6",
+            "darkBackground": "#0E1015",
+            "primaryTextLight": "#F8F7F4",
+            "primaryTextDark": "#1B1815",
+            "accentColor": "#FF4D2D",
+            "secondaryAccent": "#4ECDC4",
+            "fontHeading": "Cormorant Garamond",
+            "fontBody": "Caveat",
+        },
+        "editableSlots": {
+            "photos": [],
+            "texts": [],
+            "assets": [],
+            "audio": None,
+        },
+        "globalFx": {
+            "filmGrain": 0.35,
+            "vignette": 0.4,
+            "scanlines": 0.1,
+            "chromaticEdge": 0.2,
+            "halftoneDots": 0.15,
+            "paperTexture": 0.25,
+            "lightLeak": "warm_amber",
+            "goboShadow": "leaf_dapple",
+            "particles": "floating_dust",
+        },
+        "colorGrade": "warm_kodak",
+        "scenes": [
+            {
+                "id": "scene_fx_1",
+                "module": "KINETIC_TYPO_SOLO",
+                "startFrame": 0,
+                "durationInFrames": 180,
+                "backgroundTheme": "dark",
+                "camera": {
+                    "zoomFrom": 1.0,
+                    "zoomTo": 1.06,
+                    "shakePreset": "alight_bounce",
+                    "easing": "expoOut",
+                },
+                "transitionOut": {
+                    "type": "film_burn",
+                    "durationFrames": 16,
+                },
+                "props": {
+                    "words": [
+                        {
+                            "text": "Cinema Engine",
+                            "atFrame": 0,
+                            "endFrame": 120,
+                            "highlight": True,
+                            "animation": "char_stagger_3d",
+                            "textStyle": "neon_bloom",
+                        },
+                        {
+                            "text": "Karaoke Fill",
+                            "atFrame": 40,
+                            "endFrame": 170,
+                            "animation": "karaoke_fill",
+                            "textStyle": "glass_badge",
+                        },
+                    ],
+                },
+            },
+            {
+                "id": "scene_fx_2",
+                "module": "SUNLIT_MINIMAL_TYPO",
+                "startFrame": 180,
+                "durationInFrames": 180,
+                "backgroundTheme": "light",
+                "camera": {
+                    "zoomFrom": 1.02,
+                    "zoomTo": 1.0,
+                    "shakePreset": "dreamy_float",
+                    "easing": "easeOut",
+                },
+                "transitionOut": {
+                    "type": "paper_fold",
+                    "durationFrames": 14,
+                },
+                "props": {
+                    "words": [
+                        {
+                            "text": "Golden hour",
+                            "atFrame": 10,
+                            "animation": "fade_tracking_expand",
+                            "textStyle": "editorial_shadow",
+                        }
+                    ],
+                },
+            },
+        ],
+    }
+
+    jsonschema.validate(instance=payload, schema=blueprint_json_schema)
+    parsed = MotionTemplateBlueprint.model_validate(payload)
+    assert parsed.colorGrade == "warm_kodak"
+    assert parsed.globalFx is not None
+    assert parsed.globalFx.lightLeak == "warm_amber"
+    assert parsed.globalFx.goboShadow == "leaf_dapple"
+    assert parsed.globalFx.particles == "floating_dust"

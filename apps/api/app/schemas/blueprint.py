@@ -18,24 +18,55 @@ HexColor = Annotated[str, StringConstraints(pattern=HEX_COLOR_PATTERN)]
 Identifier = Annotated[str, StringConstraints(pattern=IDENTIFIER_PATTERN)]
 
 CuratedFont = Literal[
+    # Editorial & Luxury Serif
+    "Playfair Display",
+    "Instrument Serif",
+    "Cormorant Garamond",
+    "DM Serif Display",
+    "Bodoni Moda",
+    # Clean UI & Modern Sans
     "Plus Jakarta Sans",
     "Inter",
+    "DM Sans",
+    "Outfit",
+    "Manrope",
+    "Poppins",
+    # Bold Display, Kinetic & Promo
     "Syne",
     "Space Grotesk",
-    "Playfair Display",
-    "Montserrat",
     "Bricolage Grotesque",
+    "Unbounded",
+    "Anton",
+    "Bebas Neue",
+    "Oswald",
+    "Archivo Black",
+    "Montserrat",
+    # Handwritten, Scrapbook & Polaroid
+    "Caveat",
+    "Reenie Beanie",
+    "Shadows Into Light",
+    "Homemade Apple",
+    "Dancing Script",
+    "Satisfy",
+    # Tech, Coding, HUD & Cyber
     "JetBrains Mono",
-    "Instrument Serif",
-    "Poppins",
+    "Space Mono",
+    "Fira Code",
+    "Orbitron",
+    "Silkscreen",
+    "VT323",
 ]
 
 ShakePreset = Literal[
     "none",
     "subtle_handheld",
+    "dreamy_float",
     "beat_punch",
+    "alight_bounce",
     "heavy_bass",
     "glitch_jitter",
+    "impact_micro",
+    "orbit_tilt",
 ]
 
 EasingPreset = Literal[
@@ -53,20 +84,79 @@ TransitionType = Literal[
     "whip_pan_left",
     "whip_pan_right",
     "whip_zoom",
+    "whip_spin",
     "slide_up",
     "flash_white",
     "blur_dissolve",
-    "circular_iris",
     "warm_sunlight_flare",
+    "circular_iris",
+    "film_burn",
+    "paper_fold",
+    "glitch_tear",
+    "shutter_slice",
 ]
 
 TextAnimationPreset = Literal[
     "spring_pop",
     "slide_mask_up",
+    "slide_mask_down",
     "word_highlight",
     "typewriter",
     "blur_reveal",
     "tilt_slam",
+    "char_stagger_3d",
+    "kinetic_stretch",
+    "rgb_glitch_in",
+    "highlighter_sweep",
+    "wave_bounce",
+    "fade_tracking_expand",
+    "karaoke_fill",
+]
+
+TextStylePreset = Literal[
+    "solid",
+    "stroke_outline",
+    "neon_bloom",
+    "paper_pill",
+    "glass_badge",
+    "editorial_shadow",
+]
+
+LightLeakPreset = Literal[
+    "none",
+    "warm_amber",
+    "vintage_burn",
+    "prism_rainbow",
+    "cool_cyan",
+    "rose_glow",
+]
+
+GoboShadowPreset = Literal[
+    "none",
+    "window_blinds",
+    "leaf_dapple",
+]
+
+ParticlesPreset = Literal[
+    "none",
+    "floating_dust",
+    "snow_soft",
+    "bokeh_warm",
+    "confetti_minimal",
+    "embers_spark",
+    "rain_streaks",
+]
+
+ColorGradePreset = Literal[
+    "none",
+    "warm_kodak",
+    "cool_cinema",
+    "bw_editorial",
+    "pastel_dream",
+    "cyber_neon",
+    "muted_film",
+    "sunset_golden",
+    "moody_teal",
 ]
 
 AspectHint = Literal["portrait", "square", "landscape"]
@@ -193,6 +283,18 @@ class TransitionConfig(StrictBlueprintModel):
     durationFrames: int = Field(ge=0, le=60)
 
 
+class GlobalFxConfig(StrictBlueprintModel):
+    filmGrain: float = Field(default=0.0, ge=0.0, le=1.0)
+    vignette: float = Field(default=0.0, ge=0.0, le=1.0)
+    scanlines: float = Field(default=0.0, ge=0.0, le=1.0)
+    chromaticEdge: float = Field(default=0.0, ge=0.0, le=1.0)
+    halftoneDots: float = Field(default=0.0, ge=0.0, le=1.0)
+    paperTexture: float = Field(default=0.0, ge=0.0, le=1.0)
+    lightLeak: LightLeakPreset = "none"
+    goboShadow: GoboShadowPreset = "none"
+    particles: ParticlesPreset = "none"
+
+
 class TimedWord(StrictBlueprintModel):
     text: str = Field(min_length=1, max_length=80)
     atFrame: int = Field(ge=0)
@@ -200,6 +302,7 @@ class TimedWord(StrictBlueprintModel):
     highlight: bool = False
     tiltDeg: float = Field(default=0, ge=-25, le=25)
     animation: TextAnimationPreset = "spring_pop"
+    textStyle: TextStylePreset = "solid"
     showWaveform: bool = False
 
 
@@ -456,4 +559,6 @@ class MotionTemplateBlueprint(StrictBlueprintModel):
     meta: BlueprintMeta
     theme: BlueprintTheme
     editableSlots: EditableSlots
+    globalFx: Optional[GlobalFxConfig] = None
+    colorGrade: Optional[ColorGradePreset] = None
     scenes: list[Scene] = Field(min_length=1, max_length=30)

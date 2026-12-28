@@ -32,17 +32,64 @@ import { cn } from "@/lib/utils";
 
 type BinTab = "media" | "texts" | "assets" | "audio" | "theme";
 
-const CURATED_FONTS: CuratedFont[] = [
-  "Plus Jakarta Sans",
-  "Space Grotesk",
-  "Syne",
-  "Bricolage Grotesque",
-  "Inter",
-  "Playfair Display",
-  "Montserrat",
-  "JetBrains Mono",
-  "Instrument Serif",
-  "Poppins",
+const CURATED_FONT_GROUPS: { label: string; fonts: CuratedFont[] }[] = [
+  {
+    label: "Editorial & Luxury Serif",
+    fonts: [
+      "Playfair Display",
+      "Instrument Serif",
+      "Cormorant Garamond",
+      "DM Serif Display",
+      "Bodoni Moda",
+    ],
+  },
+  {
+    label: "Clean UI & Modern Sans",
+    fonts: [
+      "Plus Jakarta Sans",
+      "Inter",
+      "DM Sans",
+      "Outfit",
+      "Manrope",
+      "Poppins",
+    ],
+  },
+  {
+    label: "Bold Display, Kinetic & Promo",
+    fonts: [
+      "Syne",
+      "Space Grotesk",
+      "Bricolage Grotesque",
+      "Unbounded",
+      "Anton",
+      "Bebas Neue",
+      "Oswald",
+      "Archivo Black",
+      "Montserrat",
+    ],
+  },
+  {
+    label: "Handwritten, Scrapbook & Polaroid",
+    fonts: [
+      "Caveat",
+      "Reenie Beanie",
+      "Shadows Into Light",
+      "Homemade Apple",
+      "Dancing Script",
+      "Satisfy",
+    ],
+  },
+  {
+    label: "Tech, Coding, HUD & Cyber",
+    fonts: [
+      "JetBrains Mono",
+      "Space Mono",
+      "Fira Code",
+      "Orbitron",
+      "Silkscreen",
+      "VT323",
+    ],
+  },
 ];
 
 function mapSlotRole(role: string): AssetRole {
@@ -764,10 +811,14 @@ export function MediaAssetBin({
                       }
                       className="w-full border border-[#232732] bg-[#12141A] px-2 py-1.5 text-xs text-[#ECEEF2] focus:border-[#E6FF2A]/70 focus:outline-none"
                     >
-                      {CURATED_FONTS.map((f) => (
-                        <option key={f} value={f}>
-                          {f}
-                        </option>
+                      {CURATED_FONT_GROUPS.map((group) => (
+                        <optgroup key={group.label} label={group.label}>
+                          {group.fonts.map((f) => (
+                            <option key={f} value={f}>
+                              {f}
+                            </option>
+                          ))}
+                        </optgroup>
                       ))}
                     </select>
                   </label>
@@ -786,10 +837,14 @@ export function MediaAssetBin({
                       }
                       className="w-full border border-[#232732] bg-[#12141A] px-2 py-1.5 text-xs text-[#ECEEF2] focus:border-[#E6FF2A]/70 focus:outline-none"
                     >
-                      {CURATED_FONTS.map((f) => (
-                        <option key={f} value={f}>
-                          {f}
-                        </option>
+                      {CURATED_FONT_GROUPS.map((group) => (
+                        <optgroup key={group.label} label={group.label}>
+                          {group.fonts.map((f) => (
+                            <option key={f} value={f}>
+                              {f}
+                            </option>
+                          ))}
+                        </optgroup>
                       ))}
                     </select>
                   </label>

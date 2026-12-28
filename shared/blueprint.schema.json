@@ -196,6 +196,12 @@
                 }
             }
         },
+        "globalFx": {
+            "$ref": "#/$defs/GlobalFxConfig"
+        },
+        "colorGrade": {
+            "$ref": "#/$defs/ColorGradePreset"
+        },
         "scenes": {
             "type": "array",
             "minItems": 1,
@@ -250,16 +256,38 @@
         "CuratedFont": {
             "type": "string",
             "enum": [
+                "Playfair Display",
+                "Instrument Serif",
+                "Cormorant Garamond",
+                "DM Serif Display",
+                "Bodoni Moda",
                 "Plus Jakarta Sans",
                 "Inter",
+                "DM Sans",
+                "Outfit",
+                "Manrope",
+                "Poppins",
                 "Syne",
                 "Space Grotesk",
-                "Playfair Display",
-                "Montserrat",
                 "Bricolage Grotesque",
+                "Unbounded",
+                "Anton",
+                "Bebas Neue",
+                "Oswald",
+                "Archivo Black",
+                "Montserrat",
+                "Caveat",
+                "Reenie Beanie",
+                "Shadows Into Light",
+                "Homemade Apple",
+                "Dancing Script",
+                "Satisfy",
                 "JetBrains Mono",
-                "Instrument Serif",
-                "Poppins"
+                "Space Mono",
+                "Fira Code",
+                "Orbitron",
+                "Silkscreen",
+                "VT323"
             ]
         },
         "ShakePreset": {
@@ -267,9 +295,13 @@
             "enum": [
                 "none",
                 "subtle_handheld",
+                "dreamy_float",
                 "beat_punch",
+                "alight_bounce",
                 "heavy_bass",
-                "glitch_jitter"
+                "glitch_jitter",
+                "impact_micro",
+                "orbit_tilt"
             ]
         },
         "EasingPreset": {
@@ -291,11 +323,16 @@
                 "whip_pan_left",
                 "whip_pan_right",
                 "whip_zoom",
+                "whip_spin",
                 "slide_up",
                 "flash_white",
                 "blur_dissolve",
+                "warm_sunlight_flare",
                 "circular_iris",
-                "warm_sunlight_flare"
+                "film_burn",
+                "paper_fold",
+                "glitch_tear",
+                "shutter_slice"
             ]
         },
         "TextAnimationPreset": {
@@ -303,11 +340,129 @@
             "enum": [
                 "spring_pop",
                 "slide_mask_up",
+                "slide_mask_down",
                 "word_highlight",
                 "typewriter",
                 "blur_reveal",
-                "tilt_slam"
+                "tilt_slam",
+                "char_stagger_3d",
+                "kinetic_stretch",
+                "rgb_glitch_in",
+                "highlighter_sweep",
+                "wave_bounce",
+                "fade_tracking_expand",
+                "karaoke_fill"
             ]
+        },
+        "TextStylePreset": {
+            "type": "string",
+            "enum": [
+                "solid",
+                "stroke_outline",
+                "neon_bloom",
+                "paper_pill",
+                "glass_badge",
+                "editorial_shadow"
+            ]
+        },
+        "LightLeakPreset": {
+            "type": "string",
+            "enum": [
+                "none",
+                "warm_amber",
+                "vintage_burn",
+                "prism_rainbow",
+                "cool_cyan",
+                "rose_glow"
+            ]
+        },
+        "GoboShadowPreset": {
+            "type": "string",
+            "enum": [
+                "none",
+                "window_blinds",
+                "leaf_dapple"
+            ]
+        },
+        "ParticlesPreset": {
+            "type": "string",
+            "enum": [
+                "none",
+                "floating_dust",
+                "snow_soft",
+                "bokeh_warm",
+                "confetti_minimal",
+                "embers_spark",
+                "rain_streaks"
+            ]
+        },
+        "ColorGradePreset": {
+            "type": "string",
+            "enum": [
+                "none",
+                "warm_kodak",
+                "cool_cinema",
+                "bw_editorial",
+                "pastel_dream",
+                "cyber_neon",
+                "muted_film",
+                "sunset_golden",
+                "moody_teal"
+            ]
+        },
+        "GlobalFxConfig": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "filmGrain": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 0
+                },
+                "vignette": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 0
+                },
+                "scanlines": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 0
+                },
+                "chromaticEdge": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 0
+                },
+                "halftoneDots": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 0
+                },
+                "paperTexture": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 0
+                },
+                "lightLeak": {
+                    "$ref": "#/$defs/LightLeakPreset",
+                    "default": "none"
+                },
+                "goboShadow": {
+                    "$ref": "#/$defs/GoboShadowPreset",
+                    "default": "none"
+                },
+                "particles": {
+                    "$ref": "#/$defs/ParticlesPreset",
+                    "default": "none"
+                }
+            }
         },
         "MediaSlot": {
             "type": "object",
@@ -499,6 +654,10 @@
                 "animation": {
                     "$ref": "#/$defs/TextAnimationPreset",
                     "default": "spring_pop"
+                },
+                "textStyle": {
+                    "$ref": "#/$defs/TextStylePreset",
+                    "default": "solid"
                 },
                 "showWaveform": {
                     "type": "boolean",

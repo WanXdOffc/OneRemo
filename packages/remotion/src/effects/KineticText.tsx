@@ -5,8 +5,8 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
-import type { CuratedFont, TimedWord } from "../schema";
-import { loadCuratedFont, useCuratedFont } from "./fonts";
+import type { CuratedFont, TextStylePreset, TimedWord } from "../schema";
+import { loadCuratedFont, useCuratedFont } from "../typography/fonts";
 import { EASING_EXPO_OUT } from "./physics";
 
 export { loadCuratedFont, useCuratedFont };
@@ -84,6 +84,8 @@ export interface KineticTextProps {
   accentColor: string;
   highlightTextColor?: string;
   highlightStyle?: "pill" | "text" | "glow";
+  /** Visual surface styling preset (defaults to `word.textStyle` or `"solid"`) */
+  textStyle?: TextStylePreset;
   outlineOnly?: boolean;
   chromaticAberration?: boolean;
   align?: "left" | "center" | "right";
@@ -102,6 +104,7 @@ export const KineticText: React.FC<KineticTextProps> = ({
   accentColor,
   highlightTextColor = "#FFFFFF",
   highlightStyle = "pill",
+  textStyle,
   outlineOnly = false,
   chromaticAberration = false,
   align = "center",
@@ -122,6 +125,12 @@ export const KineticText: React.FC<KineticTextProps> = ({
   }
 
   const localFrame = frame - word.atFrame;
+  const t = localFrame / Math.max(1, fps);
+  const wordDuration =
+    word.endFrame !== undefined
+      ? Math.max(16, word.endFrame - word.atFrame)
+      : 48;
+
   const exitFrames = 8;
   const exitOpacity =
     word.endFrame !== undefined && frame > word.endFrame - exitFrames
@@ -132,12 +141,16 @@ export const KineticText: React.FC<KineticTextProps> = ({
         })
       : 1;
 
-  // Smooth editorial spring for all kinetic text entrances:
-  // spring({ damping: 16, stiffness: 180 }) + simultaneous translateY + opacity (no abrupt pop!)
+  // Smooth editorial spring for kinetic text entrances (zero Math.random())
   const textSpring = spring({
     frame: localFrame,
     fps,
     config: { damping: 16, stiffness: 180 },
+  });
+  const elasticPop = spring({
+    frame: localFrame,
+    fps,
+    config: { damping: 14, stiffness: 160, mass: 0.6 },
   });
   const smoothFadeIn = interpolate(textSpring, [0, 0.72], [0, 1], {
     extrapolateLeft: "clamp",
@@ -145,24 +158,38 @@ export const KineticText: React.FC<KineticTextProps> = ({
   });
 
   let opacity = smoothFadeIn;
+  let translateX = 0;
   let translateY = 0;
-  let scale = 1;
+  let scaleX = 1;
+  let scaleY = 1;
   let rotate = word.tiltDeg;
   let blurPx = 0;
+  let dynamicLetterSpacing = letterSpacing;
   let displayText = word.text;
   let showCursor = false;
   let highlightSweep = word.highlight ? 1 : 0;
+  let highlighterSweepProgress = 0;
+  let rgbGlitchOffset = 0;
+  let karaokeProgress = 0;
 
   switch (word.animation) {
     case "spring_pop": {
-      scale = interpolate(textSpring, [0, 1], [0.88, 1]);
-      translateY = interpolate(textSpring, [0, 1], [34, 0]);
+      const s = interpolate(elasticPop, [0, 1], [0.86, 1]);
+      scaleX = s;
+      scaleY = s;
+      translateY = interpolate(elasticPop, [0, 1], [34, 0]);
       opacity = smoothFadeIn;
       break;
     }
 
     case "slide_mask_up": {
-      translateY = interpolate(textSpring, [0, 1], [fontSize * 0.95, 0]);
+      translateY = interpolate(textSpring, [0, 1], [fontSize * 0.98, 0]);
+      opacity = smoothFadeIn;
+      break;
+    }
+
+    case "slide_mask_down": {
+      translateY = interpolate(textSpring, [0, 1], [-fontSize * 0.98, 0]);
       opacity = smoothFadeIn;
       break;
     }
@@ -170,7 +197,9 @@ export const KineticText: React.FC<KineticTextProps> = ({
     case "word_highlight": {
       translateY = interpolate(textSpring, [0, 1], [24, 0]);
       opacity = smoothFadeIn;
-      scale = interpolate(textSpring, [0, 1], [0.94, 1]);
+      const s = interpolate(textSpring, [0, 1], [0.94, 1]);
+      scaleX = s;
+      scaleY = s;
       highlightSweep = textSpring;
       break;
     }
@@ -179,7 +208,7 @@ export const KineticText: React.FC<KineticTextProps> = ({
       const charsPerSecond = 28;
       const charsVisible = Math.min(
         word.text.length,
-        Math.max(1, Math.floor((localFrame / Math.max(1, fps)) * charsPerSecond))
+        Math.max(1, Math.floor(t * charsPerSecond))
       );
       displayText = word.text.slice(0, charsVisible);
       showCursor = Math.floor(localFrame / 12) % 2 === 0;
@@ -191,64 +220,320 @@ export const KineticText: React.FC<KineticTextProps> = ({
       opacity = smoothFadeIn;
       translateY = interpolate(textSpring, [0, 1], [22, 0]);
       blurPx = interpolate(textSpring, [0, 1], [14, 0]);
-      scale = interpolate(textSpring, [0, 1], [1.08, 1]);
+      const s = interpolate(textSpring, [0, 1], [1.08, 1]);
+      scaleX = s;
+      scaleY = s;
       break;
     }
 
     case "tilt_slam": {
-      scale = interpolate(textSpring, [0, 1], [1.38, 1]);
+      const s = interpolate(textSpring, [0, 1], [1.38, 1]);
+      scaleX = s;
+      scaleY = s;
       translateY = interpolate(textSpring, [0, 1], [26, 0]);
       rotate = interpolate(textSpring, [0, 1], [word.tiltDeg - 8, word.tiltDeg]);
       opacity = smoothFadeIn;
       break;
     }
+
+    case "char_stagger_3d": {
+      opacity = 1;
+      break;
+    }
+
+    case "kinetic_stretch": {
+      const stretchPhase = interpolate(localFrame, [0, 16], [0, 1], {
+        easing: EASING_EXPO_OUT,
+        extrapolateLeft: "clamp",
+        extrapolateRight: "clamp",
+      });
+      scaleX = interpolate(stretchPhase, [0, 0.45, 1], [1.42, 0.93, 1.0]);
+      scaleY = interpolate(stretchPhase, [0, 0.45, 1], [0.68, 1.08, 1.0]);
+      translateY = interpolate(elasticPop, [0, 1], [28, 0]);
+      opacity = smoothFadeIn;
+      break;
+    }
+
+    case "rgb_glitch_in": {
+      const decay = localFrame < 24 ? Math.exp(-localFrame / 5.2) : 0;
+      rgbGlitchOffset = decay * 10 * Math.sin(localFrame * 1.45 + 0.5);
+      translateX = decay * 14 * Math.cos(localFrame * 1.15);
+      const s = interpolate(textSpring, [0, 1], [1.14, 1]);
+      scaleX = s;
+      scaleY = s;
+      opacity = interpolate(localFrame, [0, 4], [0, 1], {
+        extrapolateLeft: "clamp",
+        extrapolateRight: "clamp",
+      });
+      break;
+    }
+
+    case "highlighter_sweep": {
+      translateY = interpolate(textSpring, [0, 1], [18, 0]);
+      opacity = smoothFadeIn;
+      highlighterSweepProgress = interpolate(localFrame, [4, 22], [0, 1], {
+        easing: EASING_EXPO_OUT,
+        extrapolateLeft: "clamp",
+        extrapolateRight: "clamp",
+      });
+      break;
+    }
+
+    case "wave_bounce": {
+      opacity = 1;
+      break;
+    }
+
+    case "fade_tracking_expand": {
+      const p = interpolate(localFrame, [0, 28], [0, 1], {
+        easing: EASING_EXPO_OUT,
+        extrapolateLeft: "clamp",
+        extrapolateRight: "clamp",
+      });
+      opacity = p;
+      const trackEm = interpolate(p, [0, 1], [0.22, 0.01]);
+      dynamicLetterSpacing = `${trackEm.toFixed(3)}em`;
+      const s = interpolate(p, [0, 1], [0.92, 1.0]);
+      scaleX = s;
+      scaleY = s;
+      break;
+    }
+
+    case "karaoke_fill": {
+      opacity = smoothFadeIn;
+      translateY = interpolate(textSpring, [0, 1], [14, 0]);
+      karaokeProgress = interpolate(
+        localFrame,
+        [2, Math.max(12, Math.round(wordDuration * 0.78))],
+        [0, 100],
+        {
+          easing: EASING_EXPO_OUT,
+          extrapolateLeft: "clamp",
+          extrapolateRight: "clamp",
+        }
+      );
+      break;
+    }
   }
 
+  const effectiveStyle: TextStylePreset = outlineOnly
+    ? "stroke_outline"
+    : textStyle ?? word.textStyle ?? "solid";
+
   const finalOpacity = opacity * exitOpacity;
-  const usePill =
+  const useAccentPill =
+    effectiveStyle === "solid" &&
     highlightStyle === "pill" &&
     (word.highlight || word.animation === "word_highlight");
+  const usePaperPill = effectiveStyle === "paper_pill";
+  const useGlassBadge = effectiveStyle === "glass_badge";
+  const useStrokeOutline = effectiveStyle === "stroke_outline";
+  const useNeonBloom =
+    effectiveStyle === "neon_bloom" || highlightStyle === "glow";
+  const useEditorialShadow = effectiveStyle === "editorial_shadow";
+
   const useColoredText =
+    !useStrokeOutline &&
+    !usePaperPill &&
+    !useGlassBadge &&
     (highlightStyle === "text" || highlightStyle === "glow") &&
     (word.highlight || word.animation === "word_highlight");
 
-  const resolvedColor = outlineOnly
+  const resolvedColor = useStrokeOutline
     ? "transparent"
-    : usePill
-      ? highlightTextColor
-      : useColoredText
-        ? accentColor
-        : textColor;
+    : usePaperPill
+      ? "#2B241E"
+      : useAccentPill
+        ? highlightTextColor
+        : useColoredText
+          ? accentColor
+          : textColor;
 
-  const glowShadow =
-    highlightStyle === "glow"
-      ? `0 0 28px ${word.highlight ? accentColor : textColor}AA, 0 0 64px ${word.highlight ? accentColor : textColor}44`
-      : chromaticAberration
-        ? `-4px 0 0 rgba(255,40,80,0.85), 4px 0 0 rgba(0,235,255,0.85), 0 0 24px ${textColor}66`
-        : undefined;
+  let computedShadow: string | undefined;
+  if (Math.abs(rgbGlitchOffset) > 0.35) {
+    const off = rgbGlitchOffset.toFixed(1);
+    const negOff = (-rgbGlitchOffset).toFixed(1);
+    computedShadow = `${off}px 0 0 rgba(255, 36, 78, 0.92), ${negOff}px 0 0 rgba(0, 232, 255, 0.92)`;
+  } else if (useNeonBloom) {
+    const glowColor = word.highlight ? accentColor : textColor;
+    computedShadow = `0 0 12px ${glowColor}DD, 0 0 32px ${glowColor}88, 0 0 68px ${glowColor}44`;
+  } else if (chromaticAberration) {
+    computedShadow = `-4px 0 0 rgba(255,40,80,0.85), 4px 0 0 rgba(0,235,255,0.85), 0 0 24px ${textColor}66`;
+  } else if (useEditorialShadow) {
+    computedShadow =
+      "0 6px 24px rgba(0, 0, 0, 0.36), 0 2px 4px rgba(0, 0, 0, 0.24)";
+  }
+
+  const renderGlyphs = () => {
+    if (word.animation === "char_stagger_3d") {
+      return (
+        <span
+          style={{
+            display: "inline-flex",
+            flexWrap: "wrap",
+            justifyContent:
+              align === "left"
+                ? "flex-start"
+                : align === "right"
+                  ? "flex-end"
+                  : "center",
+            perspective: 720,
+          }}
+        >
+          {Array.from(displayText).map((ch, idx) => {
+            const delay = idx * 2;
+            const charSpring = spring({
+              frame: Math.max(0, localFrame - delay),
+              fps,
+              config: { damping: 14, stiffness: 175, mass: 0.58 },
+            });
+            const rotX = interpolate(charSpring, [0, 1], [-82, 0]);
+            const charY = interpolate(charSpring, [0, 1], [28, 0]);
+            const charOpacity = interpolate(charSpring, [0, 0.6], [0, 1], {
+              extrapolateLeft: "clamp",
+              extrapolateRight: "clamp",
+            });
+            return (
+              <span
+                key={idx}
+                style={{
+                  display: "inline-block",
+                  whiteSpace: "pre",
+                  transformOrigin: "center bottom",
+                  transform: `translate3d(0, ${charY.toFixed(1)}px, 0) rotateX(${rotX.toFixed(1)}deg)`,
+                  opacity: charOpacity,
+                  willChange: "transform, opacity",
+                }}
+              >
+                {ch}
+              </span>
+            );
+          })}
+        </span>
+      );
+    }
+
+    if (word.animation === "wave_bounce") {
+      return (
+        <span
+          style={{
+            display: "inline-flex",
+            flexWrap: "wrap",
+            justifyContent:
+              align === "left"
+                ? "flex-start"
+                : align === "right"
+                  ? "flex-end"
+                  : "center",
+          }}
+        >
+          {Array.from(displayText).map((ch, idx) => {
+            const delay = idx * 2;
+            const cSpring = spring({
+              frame: Math.max(0, localFrame - delay),
+              fps,
+              config: { damping: 13, stiffness: 170, mass: 0.55 },
+            });
+            const enterY = interpolate(cSpring, [0, 1], [34, 0]);
+            const waveY = Math.sin(t * 4.8 - idx * 0.55) * 6.5 * cSpring;
+            const cOpacity = interpolate(cSpring, [0, 0.6], [0, 1], {
+              extrapolateLeft: "clamp",
+              extrapolateRight: "clamp",
+            });
+            return (
+              <span
+                key={idx}
+                style={{
+                  display: "inline-block",
+                  whiteSpace: "pre",
+                  transform: `translate3d(0, ${(enterY + waveY).toFixed(1)}px, 0)`,
+                  opacity: cOpacity,
+                  willChange: "transform, opacity",
+                }}
+              >
+                {ch}
+              </span>
+            );
+          })}
+        </span>
+      );
+    }
+
+    if (word.animation === "karaoke_fill") {
+      return (
+        <span style={{ position: "relative", display: "inline-block" }}>
+          <span style={{ opacity: 0.34 }}>{displayText}</span>
+          <span
+            style={{
+              position: "absolute",
+              inset: 0,
+              color: accentColor,
+              clipPath: `inset(0 ${(100 - karaokeProgress).toFixed(2)}% 0 0)`,
+              WebkitClipPath: `inset(0 ${(100 - karaokeProgress).toFixed(2)}% 0 0)`,
+              willChange: "clip-path",
+            }}
+          >
+            {displayText}
+          </span>
+        </span>
+      );
+    }
+
+    return displayText;
+  };
+
+  const containerPadding = usePaperPill
+    ? "14px 32px"
+    : useGlassBadge
+      ? "12px 28px"
+      : useAccentPill
+        ? "6px 24px 10px 24px"
+        : "2px 6px";
+
+  const surfaceExtras: React.CSSProperties = usePaperPill
+    ? {
+        backgroundColor: "#FBF8F1",
+        borderRadius: 999,
+        border: "1px solid rgba(58, 46, 34, 0.14)",
+        boxShadow:
+          "0 14px 30px rgba(30, 20, 10, 0.18), 0 2px 6px rgba(30, 20, 10, 0.08)",
+      }
+    : useGlassBadge
+      ? {
+          backgroundColor: "rgba(255, 255, 255, 0.14)",
+          backdropFilter: "blur(14px)",
+          WebkitBackdropFilter: "blur(14px)",
+          borderRadius: 20,
+          border: "1px solid rgba(255, 255, 255, 0.28)",
+          boxShadow: "0 12px 32px rgba(0, 0, 0, 0.24)",
+        }
+      : {};
 
   const content = (
     <span
       style={{
         position: "relative",
         display: "inline-block",
-        padding: usePill ? "6px 24px 10px 24px" : "2px 6px",
+        padding: containerPadding,
         color: resolvedColor,
-        WebkitTextStroke: outlineOnly ? `3px ${textColor}` : undefined,
+        WebkitTextStroke: useStrokeOutline
+          ? `${Math.max(2, Math.round(fontSize * 0.032))}px ${word.highlight ? accentColor : textColor}`
+          : undefined,
         fontFamily,
         fontSize,
         fontWeight,
-        letterSpacing,
+        letterSpacing: dynamicLetterSpacing,
         lineHeight,
         textAlign: align,
-        textShadow: glowShadow,
-        transform: `translate3d(0, ${translateY.toFixed(1)}px, 0) scale(${scale.toFixed(4)}) rotate(${rotate.toFixed(2)}deg)`,
+        textShadow: computedShadow,
+        transform: `translate3d(${translateX.toFixed(1)}px, ${translateY.toFixed(1)}px, 0) scale(${scaleX.toFixed(4)}, ${scaleY.toFixed(4)}) rotate(${rotate.toFixed(2)}deg)`,
         opacity: finalOpacity,
         filter: blurPx > 0.25 ? `blur(${blurPx.toFixed(1)}px)` : undefined,
         willChange: "transform, opacity",
+        ...surfaceExtras,
       }}
     >
-      {usePill && (
+      {useAccentPill && (
         <span
           style={{
             position: "absolute",
@@ -263,7 +548,28 @@ export const KineticText: React.FC<KineticTextProps> = ({
           }}
         />
       )}
-      {displayText}
+
+      {word.animation === "highlighter_sweep" && (
+        <span
+          style={{
+            position: "absolute",
+            left: -8,
+            right: -8,
+            bottom: "8%",
+            height: "46%",
+            backgroundColor: accentColor,
+            opacity: 0.72,
+            borderRadius: 6,
+            transformOrigin: "left center",
+            transform: `skewX(-8deg) scaleX(${highlighterSweepProgress.toFixed(4)})`,
+            zIndex: -1,
+            willChange: "transform",
+          }}
+        />
+      )}
+
+      {renderGlyphs()}
+
       {showCursor && (
         <span
           style={{
@@ -279,6 +585,9 @@ export const KineticText: React.FC<KineticTextProps> = ({
       )}
     </span>
   );
+
+  const isMasked =
+    word.animation === "slide_mask_up" || word.animation === "slide_mask_down";
 
   return (
     <div
@@ -302,7 +611,7 @@ export const KineticText: React.FC<KineticTextProps> = ({
           <AudioWaveform color={accentColor} />
         </div>
       )}
-      {word.animation === "slide_mask_up" ? (
+      {isMasked ? (
         <div style={{ overflow: "hidden", padding: "6px 12px" }}>{content}</div>
       ) : (
         content
@@ -325,6 +634,7 @@ export interface ActiveWordsRendererProps {
   accentColor: string;
   highlightTextColor?: string;
   highlightStyle?: "pill" | "text" | "glow";
+  textStyle?: TextStylePreset;
   waveformPosition?: "top" | "inline";
   align?: "left" | "center" | "right";
   gap?: number;
@@ -340,6 +650,7 @@ export const ActiveWordsRenderer: React.FC<ActiveWordsRendererProps> = ({
   accentColor,
   highlightTextColor = "#FFFFFF",
   highlightStyle = "text",
+  textStyle,
   waveformPosition = "top",
   align = "center",
   gap = 22,
@@ -381,6 +692,7 @@ export const ActiveWordsRenderer: React.FC<ActiveWordsRendererProps> = ({
           accentColor={accentColor}
           highlightTextColor={highlightTextColor}
           highlightStyle={highlightStyle}
+          textStyle={textStyle}
           waveformPosition={waveformPosition}
           align={align}
         />

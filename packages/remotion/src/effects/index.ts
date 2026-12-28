@@ -13,9 +13,19 @@ export {
 export { MotionTile, type MotionTileProps } from "./MotionTile";
 export { CameraRig, computeEasedProgress, type CameraRigProps } from "./CameraRig";
 export {
+  GlobalOverlayLayer,
+  type GlobalOverlayLayerProps,
+} from "./GlobalOverlayLayer";
+export {
   TransitionWrapper,
   type TransitionWrapperProps,
 } from "./TransitionWrapper";
+export {
+  ALL_CURATED_FONTS,
+  CURATED_FONT_GROUPS,
+  type FontCategoryGroup,
+  type FontCategoryId,
+} from "../typography/fonts";
 export {
   ActiveWordsRenderer,
   AudioWaveform,

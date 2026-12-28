@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef } from "react";
 import { AbsoluteFill, Audio, Sequence, useVideoConfig } from "remotion";
 import { CameraRig } from "./effects/CameraRig";
+import { GlobalOverlayLayer } from "./effects/GlobalOverlayLayer";
 import { useCuratedFont } from "./effects/KineticText";
 import { clampTransitionOverlap } from "./effects/physics";
 import { TransitionWrapper } from "./effects/TransitionWrapper";
@@ -159,78 +160,83 @@ export const MasterComposition: React.FC<MasterCompositionProps> = ({
         />
       )}
 
-      {sortedScenes.map((scene, idx) => {
-        const prevScene = idx > 0 ? sortedScenes[idx - 1] : undefined;
-        const hasNextScene = idx < sortedScenes.length - 1;
+      <GlobalOverlayLayer
+        globalFx={blueprint.globalFx}
+        colorGrade={blueprint.colorGrade}
+      >
+        {sortedScenes.map((scene, idx) => {
+          const prevScene = idx > 0 ? sortedScenes[idx - 1] : undefined;
+          const hasNextScene = idx < sortedScenes.length - 1;
 
-        const transitionIn =
-          prevScene && prevScene.transitionOut.type !== "cut"
-            ? {
-                type: prevScene.transitionOut.type,
-                durationFrames: clampTransitionOverlap(
-                  prevScene.transitionOut.durationFrames
-                ),
-              }
-            : undefined;
+          const transitionIn =
+            prevScene && prevScene.transitionOut.type !== "cut"
+              ? {
+                  type: prevScene.transitionOut.type,
+                  durationFrames: clampTransitionOverlap(
+                    prevScene.transitionOut.durationFrames
+                  ),
+                }
+              : undefined;
 
-        // Rule 4: Extend outgoing scene by 10–18 overlap frames so outgoing & incoming
-        // scenes physically overlap simultaneously during the whip/dissolve transition.
-        const overlapOut =
-          hasNextScene && scene.transitionOut.type !== "cut"
-            ? clampTransitionOverlap(scene.transitionOut.durationFrames)
-            : 0;
+          // Rule 4: Extend outgoing scene by 10–18 overlap frames so outgoing & incoming
+          // scenes physically overlap simultaneously during the whip/dissolve transition.
+          const overlapOut =
+            hasNextScene && scene.transitionOut.type !== "cut"
+              ? clampTransitionOverlap(scene.transitionOut.durationFrames)
+              : 0;
 
-        const effectiveTransitionOut =
-          overlapOut > 0
-            ? {
-                type: scene.transitionOut.type,
-                durationFrames: overlapOut,
-              }
-            : { type: "cut" as const, durationFrames: 0 };
+          const effectiveTransitionOut =
+            overlapOut > 0
+              ? {
+                  type: scene.transitionOut.type,
+                  durationFrames: overlapOut,
+                }
+              : { type: "cut" as const, durationFrames: 0 };
 
-        const mountedDuration = scene.durationInFrames + overlapOut;
+          const mountedDuration = scene.durationInFrames + overlapOut;
 
-        const colors = resolveSceneColors(
-          mergedTheme,
-          scene.backgroundTheme,
-          scene.customBackground
-        );
+          const colors = resolveSceneColors(
+            mergedTheme,
+            scene.backgroundTheme,
+            scene.customBackground
+          );
 
-        const context: SceneRenderContext = {
-          theme: mergedTheme,
-          slots: resolvedSlots,
-          sceneDurationInFrames: scene.durationInFrames,
-          sceneStartFrame: scene.startFrame,
-          beatFrames: blueprint.meta.beatFrames,
-          backgroundColor: colors.backgroundColor,
-          foregroundColor: colors.foregroundColor,
-          isDarkSurface: colors.isDarkSurface,
-        };
+          const context: SceneRenderContext = {
+            theme: mergedTheme,
+            slots: resolvedSlots,
+            sceneDurationInFrames: scene.durationInFrames,
+            sceneStartFrame: scene.startFrame,
+            beatFrames: blueprint.meta.beatFrames,
+            backgroundColor: colors.backgroundColor,
+            foregroundColor: colors.foregroundColor,
+            isDarkSurface: colors.isDarkSurface,
+          };
 
-        return (
-          <Sequence
-            key={scene.id}
-            name={`${scene.id} (${scene.module})`}
-            from={scene.startFrame}
-            durationInFrames={mountedDuration}
-          >
-            <TransitionWrapper
+          return (
+            <Sequence
+              key={scene.id}
+              name={`${scene.id} (${scene.module})`}
+              from={scene.startFrame}
               durationInFrames={mountedDuration}
-              transitionIn={transitionIn}
-              transitionOut={effectiveTransitionOut}
             >
-              <CameraRig
-                camera={scene.camera}
-                durationInFrames={scene.durationInFrames}
-                sceneStartFrame={scene.startFrame}
-                beatFrames={blueprint.meta.beatFrames}
+              <TransitionWrapper
+                durationInFrames={mountedDuration}
+                transitionIn={transitionIn}
+                transitionOut={effectiveTransitionOut}
               >
-                {renderSceneModule(scene, context)}
-              </CameraRig>
-            </TransitionWrapper>
-          </Sequence>
-        );
-      })}
+                <CameraRig
+                  camera={scene.camera}
+                  durationInFrames={scene.durationInFrames}
+                  sceneStartFrame={scene.startFrame}
+                  beatFrames={blueprint.meta.beatFrames}
+                >
+                  {renderSceneModule(scene, context)}
+                </CameraRig>
+              </TransitionWrapper>
+            </Sequence>
+          );
+        })}
+      </GlobalOverlayLayer>
     </AbsoluteFill>
   );
 };

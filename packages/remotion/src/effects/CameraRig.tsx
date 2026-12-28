@@ -101,6 +101,15 @@ function computeShake(
       return { x, y, rot, scaleBoost: 0.025 };
     }
 
+    case "dreamy_float": {
+      // Ethereal slow floating drift ideal for scrapbook / polaroid / poetic scenes
+      const x = Math.sin(t * 0.72) * 11 + Math.cos(t * 1.15 + 0.8) * 4.5;
+      const y = Math.cos(t * 0.62 + 0.4) * 12 + Math.sin(t * 0.95) * 4.0;
+      const rot = Math.sin(t * 0.48) * 0.95;
+      const breathe = (Math.sin(t * 0.85) * 0.5 + 0.5) * 0.025;
+      return { x, y, rot, scaleBoost: 0.03 + breathe };
+    }
+
     case "beat_punch": {
       const beat = computeBeatPhysics(globalFrame, fps, beatFrames);
       const step = beat.beatIndex % 4;
@@ -111,6 +120,25 @@ function computeShake(
       const y = (step === 2 ? 20 : -14) * beat.impact + microY;
       const rot = beat.swing * 2.1 * dir + Math.sin(t * 1.5) * 0.4;
       const scaleBoost = (step === 0 ? 0.095 : 0.06) * beat.impact + 0.02;
+      return { x, y, rot, scaleBoost };
+    }
+
+    case "alight_bounce": {
+      // Alight Motion signature 4-step beat rebound: crisp attack + elastic rebound + alternating tilt
+      const beat = computeBeatPhysics(globalFrame, fps, beatFrames);
+      const step = beat.beatIndex % 4;
+      const dir = step % 2 === 0 ? 1 : -1;
+      const rebound = Math.exp(-beat.dt / 5.2) * Math.cos(beat.dt * 0.42);
+      const x =
+        (step === 1 ? -34 : step === 3 ? 34 : 16 * dir) * beat.impact +
+        Math.sin(t * 1.9) * 5;
+      const y =
+        (step === 2 ? 30 : -18) * rebound + Math.cos(t * 1.6) * 4.5;
+      const rot = 3.6 * dir * rebound + Math.sin(t * 1.3) * 0.55;
+      const scaleBoost =
+        (step === 0 ? 0.13 : step === 2 ? -0.025 + 0.11 * beat.impact : 0.075) *
+          beat.impact +
+        0.03;
       return { x, y, rot, scaleBoost };
     }
 
@@ -136,6 +164,27 @@ function computeShake(
       const y = Math.cos(beat.dt * 0.7) * beat.impact * 10;
       const rot = fastWave * 1.6 * dir;
       const scaleBoost = 0.055 * beat.impact + 0.03;
+      return { x, y, rot, scaleBoost };
+    }
+
+    case "impact_micro": {
+      // Crisp, tight micro-recoil right on beat that settles cleanly within ~8 frames
+      const beat = computeBeatPhysics(globalFrame, fps, beatFrames);
+      const sharpDecay = beat.dt <= 12 ? Math.exp(-beat.dt / 2.4) : 0;
+      const dir = beat.beatIndex % 2 === 0 ? 1 : -1;
+      const x = Math.sin(beat.dt * 1.3) * 9 * sharpDecay * dir;
+      const y = -10 * sharpDecay;
+      const rot = 0.85 * sharpDecay * dir;
+      const scaleBoost = 0.045 * sharpDecay + 0.015;
+      return { x, y, rot, scaleBoost };
+    }
+
+    case "orbit_tilt": {
+      // Continuous smooth orbital camera drift + gentle pendulum tilt
+      const x = Math.sin(t * 0.9) * 18;
+      const y = Math.cos(t * 0.9) * 14;
+      const rot = Math.sin(t * 0.65) * 2.2;
+      const scaleBoost = 0.055 + Math.sin(t * 0.9) * 0.015;
       return { x, y, rot, scaleBoost };
     }
   }
