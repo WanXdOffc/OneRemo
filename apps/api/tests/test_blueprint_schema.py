@@ -739,3 +739,60 @@ def test_pack_b_seven_modules_validate_in_json_schema_and_pydantic(
         "MANGA_HALFTONE_PANEL",
         "AUDIO_SPECTRUM_STAGE",
     ]
+
+
+def test_catalog_registry_and_ai_director_sync(blueprint_json_schema: dict) -> None:
+    """Verify catalog_registry.py is 100% synced with JSON Schema & Pydantic v2."""
+    from app.services.catalog_registry import (
+        ALL_COLOR_GRADES,
+        ALL_CURATED_FONTS,
+        ALL_SCENE_MODULES,
+        ALL_SHAKE_PRESETS,
+        ALL_TEXT_ANIMATIONS,
+        ALL_TRANSITIONS,
+        SCENE_MODULE_REGISTRY,
+        build_director_catalog_prompt,
+        build_style_rulebook_prompt,
+        get_catalog_stats,
+        normalize_color_grade,
+        normalize_curated_font,
+        normalize_shake_preset,
+        normalize_transition_type,
+    )
+
+    stats = get_catalog_stats()
+    assert stats["scene_modules"] == 26
+    assert stats["curated_fonts"] == 32
+    assert stats["transitions"] == 15
+    assert stats["text_animations"] == 14
+    assert stats["text_styles"] == 6
+    assert stats["shake_presets"] == 9
+    assert stats["post_fx_sliders"] == 6
+    assert stats["color_grades"] == 9
+
+    # Every Pydantic scene module must have rich metadata registered in SCENE_MODULE_REGISTRY
+    assert set(ALL_SCENE_MODULES) == set(SCENE_MODULE_REGISTRY.keys())
+    assert len(blueprint_json_schema["properties"]["scenes"]["items"]["oneOf"]) == len(
+        ALL_SCENE_MODULES
+    )
+    assert list(ALL_CURATED_FONTS) == blueprint_json_schema["$defs"]["CuratedFont"]["enum"]
+    assert list(ALL_TRANSITIONS) == blueprint_json_schema["$defs"]["TransitionType"]["enum"]
+    assert list(ALL_TEXT_ANIMATIONS) == blueprint_json_schema["$defs"]["TextAnimationPreset"]["enum"]
+    assert list(ALL_SHAKE_PRESETS) == blueprint_json_schema["$defs"]["ShakePreset"]["enum"]
+    assert list(ALL_COLOR_GRADES) == blueprint_json_schema["$defs"]["ColorGradePreset"]["enum"]
+
+    # Prompt builders include all 26 modules & rulebook sections
+    catalog_prompt = build_director_catalog_prompt()
+    for mod in ALL_SCENE_MODULES:
+        assert mod in catalog_prompt
+    rulebook = build_style_rulebook_prompt()
+    assert "STYLE-TO-BUILDING-BLOCKS" in rulebook
+    assert "IOS_CHAT_NOTIFICATION" in rulebook
+    assert "JJ_MULTICAM_VELOCITY" in rulebook
+
+    # Deterministic normalizers
+    assert normalize_curated_font("playfair display") == "Playfair Display"
+    assert normalize_curated_font("NonExistentFont", "Syne") == "Syne"
+    assert normalize_transition_type("warm-sunlight-flare") == "warm_sunlight_flare"
+    assert normalize_shake_preset("alight-bounce") == "alight_bounce"
+    assert normalize_color_grade("WARM_KODAK") == "warm_kodak"

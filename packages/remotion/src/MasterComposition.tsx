@@ -7,6 +7,7 @@ import { clampTransitionOverlap } from "./effects/physics";
 import { TransitionWrapper } from "./effects/TransitionWrapper";
 import type {
   BlueprintTheme,
+  GlobalFxConfig,
   MotionTemplateBlueprint,
   Scene,
 } from "./schema";
@@ -180,10 +181,41 @@ export const MasterComposition: React.FC<MasterCompositionProps> = ({
     };
   }, [resolvedAudioUrl]);
 
-  const sortedScenes = useMemo(
-    () => [...blueprint.scenes].sort((a, b) => a.startFrame - b.startFrame),
-    [blueprint.scenes]
-  );
+  const mergedGlobalFx: GlobalFxConfig | undefined = useMemo(() => {
+    if (!blueprint.globalFx && !customProps?.globalFx) return undefined;
+    return {
+      filmGrain: 0,
+      vignette: 0,
+      scanlines: 0,
+      chromaticEdge: 0,
+      halftoneDots: 0,
+      paperTexture: 0,
+      lightLeak: "none",
+      goboShadow: "none",
+      particles: "none",
+      ...(blueprint.globalFx ?? {}),
+      ...(customProps?.globalFx ?? {}),
+    };
+  }, [blueprint.globalFx, customProps?.globalFx]);
+
+  const mergedColorGrade = customProps?.colorGrade ?? blueprint.colorGrade;
+
+  const sortedScenes = useMemo(() => {
+    const overrides = customProps?.sceneOverrides;
+    return [...blueprint.scenes]
+      .sort((a, b) => a.startFrame - b.startFrame)
+      .map((scene) => {
+        const ov = overrides?.[scene.id];
+        if (!ov) return scene;
+        return {
+          ...scene,
+          camera: ov.camera ? { ...scene.camera, ...ov.camera } : scene.camera,
+          transitionOut: ov.transitionOut
+            ? { ...scene.transitionOut, ...ov.transitionOut }
+            : scene.transitionOut,
+        };
+      });
+  }, [blueprint.scenes, customProps?.sceneOverrides]);
 
   return (
     <AbsoluteFill
@@ -203,8 +235,8 @@ export const MasterComposition: React.FC<MasterCompositionProps> = ({
       )}
 
       <GlobalOverlayLayer
-        globalFx={blueprint.globalFx}
-        colorGrade={blueprint.colorGrade}
+        globalFx={mergedGlobalFx}
+        colorGrade={mergedColorGrade}
       >
         {sortedScenes.map((scene, idx) => {
           const prevScene = idx > 0 ? sortedScenes[idx - 1] : undefined;

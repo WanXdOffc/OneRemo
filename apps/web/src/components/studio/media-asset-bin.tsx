@@ -3,8 +3,13 @@
 import React, { useState } from "react";
 import type {
   BlueprintTheme,
+  ColorGradePreset,
   CuratedFont,
+  GlobalFxConfig,
+  GoboShadowPreset,
+  LightLeakPreset,
   MotionTemplateBlueprint,
+  ParticlesPreset,
 } from "@oneremo/remotion/schema";
 import type { CustomBlueprintProps } from "@oneremo/remotion/slots";
 import {
@@ -17,12 +22,14 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   RotateCcw,
+  SlidersHorizontal,
   Type,
   Upload,
   Volume2,
   VolumeX,
 } from "lucide-react";
 import { api, type AssetRole } from "@/lib/api";
+import { CuratedFontPicker } from "./curated-font-picker";
 import {
   findJumpFrameForSlot,
   getFriendlyFileName,
@@ -30,66 +37,63 @@ import {
 } from "./studio-helpers";
 import { cn } from "@/lib/utils";
 
-type BinTab = "media" | "texts" | "assets" | "audio" | "theme";
+type BinTab = "media" | "texts" | "assets" | "audio" | "theme" | "fx";
 
-const CURATED_FONT_GROUPS: { label: string; fonts: CuratedFont[] }[] = [
-  {
-    label: "Editorial & Luxury Serif",
-    fonts: [
-      "Playfair Display",
-      "Instrument Serif",
-      "Cormorant Garamond",
-      "DM Serif Display",
-      "Bodoni Moda",
-    ],
-  },
-  {
-    label: "Clean UI & Modern Sans",
-    fonts: [
-      "Plus Jakarta Sans",
-      "Inter",
-      "DM Sans",
-      "Outfit",
-      "Manrope",
-      "Poppins",
-    ],
-  },
-  {
-    label: "Bold Display, Kinetic & Promo",
-    fonts: [
-      "Syne",
-      "Space Grotesk",
-      "Bricolage Grotesque",
-      "Unbounded",
-      "Anton",
-      "Bebas Neue",
-      "Oswald",
-      "Archivo Black",
-      "Montserrat",
-    ],
-  },
-  {
-    label: "Handwritten, Scrapbook & Polaroid",
-    fonts: [
-      "Caveat",
-      "Reenie Beanie",
-      "Shadows Into Light",
-      "Homemade Apple",
-      "Dancing Script",
-      "Satisfy",
-    ],
-  },
-  {
-    label: "Tech, Coding, HUD & Cyber",
-    fonts: [
-      "JetBrains Mono",
-      "Space Mono",
-      "Fira Code",
-      "Orbitron",
-      "Silkscreen",
-      "VT323",
-    ],
-  },
+const COLOR_GRADE_OPTIONS: { value: ColorGradePreset; label: string }[] = [
+  { value: "none", label: "None (Original)" },
+  { value: "warm_kodak", label: "Warm Kodak 35mm" },
+  { value: "cool_cinema", label: "Cool Cinema" },
+  { value: "bw_editorial", label: "B&W Editorial" },
+  { value: "pastel_dream", label: "Pastel Dream" },
+  { value: "cyber_neon", label: "Cyber Neon" },
+  { value: "muted_film", label: "Muted Film" },
+  { value: "sunset_golden", label: "Sunset Golden" },
+  { value: "moody_teal", label: "Moody Teal" },
+];
+
+const LIGHT_LEAK_OPTIONS: { value: LightLeakPreset; label: string }[] = [
+  { value: "none", label: "None" },
+  { value: "warm_amber", label: "Warm Amber" },
+  { value: "vintage_burn", label: "Vintage Burn" },
+  { value: "prism_rainbow", label: "Prism Rainbow" },
+  { value: "cool_cyan", label: "Cool Cyan" },
+  { value: "rose_glow", label: "Rose Glow" },
+];
+
+const GOBO_SHADOW_OPTIONS: { value: GoboShadowPreset; label: string }[] = [
+  { value: "none", label: "None" },
+  { value: "window_blinds", label: "Window Blinds" },
+  { value: "leaf_dapple", label: "Leaf Dapple" },
+];
+
+const PARTICLES_OPTIONS: { value: ParticlesPreset; label: string }[] = [
+  { value: "none", label: "None" },
+  { value: "floating_dust", label: "Floating Dust" },
+  { value: "snow_soft", label: "Snow Soft" },
+  { value: "bokeh_warm", label: "Bokeh Warm" },
+  { value: "confetti_minimal", label: "Confetti Minimal" },
+  { value: "embers_spark", label: "Embers Spark" },
+  { value: "rain_streaks", label: "Rain Streaks" },
+];
+
+const POST_FX_SLIDERS: {
+  key: keyof Pick<
+    GlobalFxConfig,
+    | "filmGrain"
+    | "vignette"
+    | "scanlines"
+    | "chromaticEdge"
+    | "halftoneDots"
+    | "paperTexture"
+  >;
+  label: string;
+}[] = [
+  { key: "filmGrain", label: "Film Grain" },
+  { key: "vignette", label: "Vignette" },
+  { key: "scanlines", label: "Scanlines" },
+  { key: "chromaticEdge", label: "Chromatic Edge" },
+  { key: "halftoneDots", label: "Halftone" },
+  { key: "paperTexture", label: "Paper Texture" },
 ];
 
 function mapSlotRole(role: string): AssetRole {
@@ -139,6 +143,43 @@ export function MediaAssetBin({
   const mergedTheme: BlueprintTheme = {
     ...blueprint.theme,
     ...(customProps.theme ?? {}),
+  };
+
+  const mergedGlobalFx: GlobalFxConfig = {
+    filmGrain: 0,
+    vignette: 0,
+    scanlines: 0,
+    chromaticEdge: 0,
+    halftoneDots: 0,
+    paperTexture: 0,
+    lightLeak: "none",
+    goboShadow: "none",
+    particles: "none",
+    ...(blueprint.globalFx ?? {}),
+    ...(customProps.globalFx ?? {}),
+  };
+
+  const mergedColorGrade: ColorGradePreset =
+    customProps.colorGrade ?? blueprint.colorGrade ?? "none";
+
+  const updateGlobalFxField = <K extends keyof GlobalFxConfig>(
+    field: K,
+    val: GlobalFxConfig[K]
+  ) => {
+    onChange({
+      ...customProps,
+      globalFx: {
+        ...(customProps.globalFx ?? {}),
+        [field]: val,
+      },
+    });
+  };
+
+  const updateColorGrade = (grade: ColorGradePreset) => {
+    onChange({
+      ...customProps,
+      colorGrade: grade,
+    });
   };
 
   const uploadAndBind = async (
@@ -204,6 +245,7 @@ export function MediaAssetBin({
     { id: "assets", label: "Aset / Device", icon: Layers },
     { id: "audio", label: "Audio", icon: Music },
     { id: "theme", label: "Tema & Warna", icon: Palette },
+    { id: "fx", label: "FX & Look", icon: SlidersHorizontal },
   ];
 
   const currentAudioDisabled = customProps.audio === null;
@@ -286,7 +328,9 @@ export function MediaAssetBin({
                       ? audio
                         ? "1"
                         : "0"
-                      : "THEME"}
+                      : tab === "fx"
+                        ? "FX"
+                        : "THEME"}
             </span>
           </div>
 
@@ -796,58 +840,170 @@ export function MediaAssetBin({
                   ))}
                 </div>
 
-                <div className="space-y-2 border-t border-[#232732] pt-2.5">
+                <div className="space-y-2.5 border-t border-[#232732] pt-2.5">
+                  <CuratedFontPicker
+                    label="Heading Font"
+                    value={mergedTheme.fontHeading}
+                    onChange={(font: CuratedFont) =>
+                      updateThemeField("fontHeading", font)
+                    }
+                  />
+
+                  <CuratedFontPicker
+                    label="Body / Lyrics Font"
+                    value={mergedTheme.fontBody}
+                    onChange={(font: CuratedFont) =>
+                      updateThemeField("fontBody", font)
+                    }
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* TAB: FX & LOOK (Global Post-FX Sliders + Color Grade / Light Leak / Gobo / Particles) */}
+            {tab === "fx" && (
+              <div className="space-y-3 border border-[#232732] bg-[#0B0C0F] p-3">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-[#7C8394]">
+                    Look &amp; Atmosphere
+                  </span>
+                  {(customProps.globalFx !== undefined ||
+                    customProps.colorGrade !== undefined) && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onChange({
+                          ...customProps,
+                          globalFx: undefined,
+                          colorGrade: undefined,
+                        })
+                      }
+                      className="inline-flex items-center gap-1 font-mono text-[9px] uppercase text-[#7C8394] hover:text-white"
+                    >
+                      <RotateCcw className="h-2.5 w-2.5" />
+                      Reset
+                    </button>
+                  )}
+                </div>
+
+                {/* Dropdown Look Controls */}
+                <div className="space-y-2">
                   <label className="block space-y-1">
                     <span className="font-mono text-[9px] uppercase text-[#7C8394]">
-                      Heading Font
+                      Color Grade
                     </span>
                     <select
-                      value={mergedTheme.fontHeading}
+                      value={mergedColorGrade}
                       onChange={(e) =>
-                        updateThemeField(
-                          "fontHeading",
-                          e.target.value as CuratedFont
-                        )
+                        updateColorGrade(e.target.value as ColorGradePreset)
                       }
                       className="w-full border border-[#232732] bg-[#12141A] px-2 py-1.5 text-xs text-[#ECEEF2] focus:border-[#E6FF2A]/70 focus:outline-none"
                     >
-                      {CURATED_FONT_GROUPS.map((group) => (
-                        <optgroup key={group.label} label={group.label}>
-                          {group.fonts.map((f) => (
-                            <option key={f} value={f}>
-                              {f}
-                            </option>
-                          ))}
-                        </optgroup>
+                      {COLOR_GRADE_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
                       ))}
                     </select>
                   </label>
 
                   <label className="block space-y-1">
                     <span className="font-mono text-[9px] uppercase text-[#7C8394]">
-                      Body / Lyrics Font
+                      Light Leak
                     </span>
                     <select
-                      value={mergedTheme.fontBody}
+                      value={mergedGlobalFx.lightLeak}
                       onChange={(e) =>
-                        updateThemeField(
-                          "fontBody",
-                          e.target.value as CuratedFont
+                        updateGlobalFxField(
+                          "lightLeak",
+                          e.target.value as LightLeakPreset
                         )
                       }
                       className="w-full border border-[#232732] bg-[#12141A] px-2 py-1.5 text-xs text-[#ECEEF2] focus:border-[#E6FF2A]/70 focus:outline-none"
                     >
-                      {CURATED_FONT_GROUPS.map((group) => (
-                        <optgroup key={group.label} label={group.label}>
-                          {group.fonts.map((f) => (
-                            <option key={f} value={f}>
-                              {f}
-                            </option>
-                          ))}
-                        </optgroup>
+                      {LIGHT_LEAK_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
                       ))}
                     </select>
                   </label>
+
+                  <label className="block space-y-1">
+                    <span className="font-mono text-[9px] uppercase text-[#7C8394]">
+                      Gobo Shadow
+                    </span>
+                    <select
+                      value={mergedGlobalFx.goboShadow}
+                      onChange={(e) =>
+                        updateGlobalFxField(
+                          "goboShadow",
+                          e.target.value as GoboShadowPreset
+                        )
+                      }
+                      className="w-full border border-[#232732] bg-[#12141A] px-2 py-1.5 text-xs text-[#ECEEF2] focus:border-[#E6FF2A]/70 focus:outline-none"
+                    >
+                      {GOBO_SHADOW_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="block space-y-1">
+                    <span className="font-mono text-[9px] uppercase text-[#7C8394]">
+                      Particles
+                    </span>
+                    <select
+                      value={mergedGlobalFx.particles}
+                      onChange={(e) =>
+                        updateGlobalFxField(
+                          "particles",
+                          e.target.value as ParticlesPreset
+                        )
+                      }
+                      className="w-full border border-[#232732] bg-[#12141A] px-2 py-1.5 text-xs text-[#ECEEF2] focus:border-[#E6FF2A]/70 focus:outline-none"
+                    >
+                      {PARTICLES_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+
+                {/* Global Post-FX Sliders */}
+                <div className="space-y-2.5 border-t border-[#232732] pt-3">
+                  <span className="block font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-[#7C8394]">
+                    Global Post-FX
+                  </span>
+
+                  {POST_FX_SLIDERS.map(({ key, label }) => {
+                    const val = mergedGlobalFx[key] ?? 0;
+                    return (
+                      <label key={key} className="block space-y-1">
+                        <span className="flex items-center justify-between text-[11px] text-[#7C8394]">
+                          <span>{label}</span>
+                          <span className="font-mono-tabular text-[10px] text-[#ECEEF2]">
+                            {Math.round(val * 100)}%
+                          </span>
+                        </span>
+                        <input
+                          type="range"
+                          min={0}
+                          max={1}
+                          step={0.02}
+                          value={val}
+                          onChange={(e) =>
+                            updateGlobalFxField(key, Number(e.target.value))
+                          }
+                          className="w-full accent-[#E6FF2A]"
+                        />
+                      </label>
+                    );
+                  })}
                 </div>
               </div>
             )}

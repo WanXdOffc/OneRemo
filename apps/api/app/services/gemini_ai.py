@@ -12,6 +12,24 @@ from pydantic import BaseModel, Field, ValidationError
 from app.core.config import REPO_ROOT, settings
 from app.schemas.blueprint import MotionTemplateBlueprint
 from app.services.audio_analyzer import MediaAnalysisResult
+from app.services.catalog_registry import (
+    ALL_COLOR_GRADES,
+    ALL_CURATED_FONTS,
+    ALL_GOBO_SHADOWS,
+    ALL_LIGHT_LEAKS,
+    ALL_PARTICLES,
+    ALL_SCENE_MODULES,
+    ALL_SHAKE_PRESETS,
+    ALL_TEXT_ANIMATIONS,
+    ALL_TEXT_STYLES,
+    ALL_TRANSITIONS,
+    build_director_catalog_prompt,
+    build_style_rulebook_prompt,
+    normalize_color_grade,
+    normalize_curated_font,
+    normalize_shake_preset,
+    normalize_transition_type,
+)
 from app.services.tiktok_scraper import compress_video_for_gemini
 
 EXAMPLES_DIR = REPO_ROOT / "shared" / "examples"
@@ -102,11 +120,22 @@ class VisionObservation(BaseModel):
         "VSCODE_MACRO",
         "KINETIC_LYRICS_3D",
         "MINIMAL_TYPOGRAPHY",
+        "CHAT_UI_STORY",
+        "ANALOG_FILM_VHS",
+        "EDITORIAL_PRINT_NOTES",
+        "CELEBRATION_GREETING",
+        "MANGA_COMIC",
+        "MUSIC_WRAPPED_SPECTRUM",
         "MIXED_MOTION",
     ]
     colorPalette: VisionColorPalette
     scenesObserved: list[ObservedScene] = Field(min_length=1, max_length=15)
     onScreenTexts: list[ObservedText] = Field(default_factory=list)
+    visualElements: list[str] = Field(default_factory=list)
+    observedFontStyle: str = Field(default="modern editorial", max_length=160)
+    recommendedFontHeading: Optional[str] = Field(default=None, max_length=80)
+    recommendedFontBody: Optional[str] = Field(default=None, max_length=80)
+    recommendedColorGrade: Optional[str] = Field(default=None, max_length=60)
     moodSummary: str = Field(default="", max_length=400)
 
 
@@ -136,94 +165,11 @@ class StoryboardDraft(BaseModel):
 
 
 # =============================================================================
-# Complete 12-Module Scene Catalog
+# Complete 26-Module Catalog & Style-to-Building-Blocks Rulebook (Auto-Synced)
 # =============================================================================
 
-SCENE_CATALOG_SUMMARY = """
-Available Remotion Scene Modules (60fps, physics-driven, pick ONLY modules that genuinely match the reference visual style):
-
-A. AESTHETIC SCRAPBOOK / POLAROID / POETIC MOTION MODULES:
-1. SCRAPBOOK_COLLAGE_JOURNEY: Warm textured paper/linen/kraft 2D virtual canvas (2200x2200) with sequential lyric stops connected by an animated hand-drawn SVG curve, soft paper pill tags, vintage cutouts/washi tape, optional mini pinned photos, smooth camera glide stop-to-stop + zoom-out finale.
-   props: { paperStyle [warm_cream|linen_beige|vintage_kraft|charcoal_paper], photoSlots[], stickerAssetSlots[], wordSlotIds?[], lineColor (#hex), pillBgColor (#hex), pillTextColor (#hex), showZoomOutFinale (bool), words[{text, atFrame, endFrame?, highlight, tiltDeg, animation, showWaveform}] }
-2. POLAROID_TABLE_SHOWCASE: Warm wood/linen/dark desk gallery with 1–6 realistic white-bordered Polaroid photo cards (staggered spring entrance, gentle float, slow calm zoom-out, NO harsh shake), optional classic Center Frame (centerPhotoSlot or centerTitleSlot + centerSubtitleSlot), animated warm window sunlight glare.
-   props: { surfaceStyle [wood_warm|linen_light|dark_desk], photoSlots[1..6], centerPhotoSlot?, centerTitleSlot?, centerSubtitleSlot?, polaroidCaptions[], sunlightIntensity (0..1) }
-3. SUNLIT_MINIMAL_TYPO: Serene wall/paper outro or poetic lyrics scene with drifting diagonal window blinds shadow (gobo blur) + warm sunlight tint + centered refined Serif typography entering with soft defocus-to-sharp blur reveal and slow continuous zoom-out.
-   props: { surfaceStyle [warm_wall|cream_paper|soft_charcoal], blindsAngleDeg (-45..45), sunlightTint (#hex), textSlot?, wordSlotIds?[], words[] }
-
-B. EDITORIAL / PHONE / VINYL / LYRICS MODULES:
-4. DEVICE_CAMERA_INTRO: 3D smartphone camera lenses intro zooming into lens.
-   props: { deviceAssetSlot, lensGlint, zoomIntoLensAtEnd, words[min 1] }
-5. PHONE_MOCKUP_STAGE: Tilted smartphone stage with Dynamic Island + photo slot + timed words.
-   props: { deviceAssetSlot?, photoSlot, showDynamicIsland, initialTiltDeg, slideDownAtFrame?, words[] }
-6. SYNCED_LYRICS_VIEW: Apple Music / Spotify synced lyrics scroll.
-   props: { coverPhotoSlot, songTitleSlot, tiltDeg, lines[{text, startFrame, endFrame, isFocusLine}] }
-7. VINYL_TURNTABLE: Spinning vinyl record + album sleeve + timed words.
-   props: { sleevePhotoSlot, centerLabelPhotoSlot, songTitleSlot, showTonearm, spinRpm, accentUnderline, words[] }
-8. RIBBON_PATH_TYPOGRAPHY: Flowing SVG ribbon wave curves + flying paper plane + timed words.
-   props: { ribbonStyle [dual_edge_waves|diagonal_flow|minimal_lines], pathAssetSlot?, flightCues?[], words[min 1] }
-9. MUSIC_PLAYER_OUTRO: Tilted frosted glass music player outro card.
-   props: { deviceAssetSlot?, coverPhotoSlot, songTitleSlot, subtitleSlot, playerTintColor?, tiltDeg, displayElapsed, displayRemaining }
-
-C. HIGH-ENERGY / VELOCITY / 3D TYPO / CODE MODULES:
-10. PHOTO_VELOCITY_CUT: Beat-synced Jedag-Jedug (JJ) photo showcase with 3x3 mirrored MotionTile & Alight Motion beat punches. ONLY use this if the reference video or user prompt is genuinely Jedag-Jedug / fast beat velocity cuts!
-    props: { photoSlots[min 1], cutFrames[min 1], flashOnCut, directionalBlur, overlayCaptionSlot?, secondaryCaptionSlot?, centerStickerAssetSlot?, watermarkSlot?, captionStyle [badge|tiktok_bars|tiktok_pills], jjStyle [capcut_sway|timur_flip|classic], introFlash, flipBeatStep, captionHideAtFrame?, dropStartFrame?, outroStartFrame?, outroBgColor, stickerLines? }
-11. KINETIC_TYPO_SOLO: High-impact 3D kinetic typography with 3D perspective floor grid, red 3x3 tiles, RGB chromatic glitch, ticker rings, radar outro.
-    props: { layout [center_stack|staggered_diagonal|big_hook], logoAssetSlot?, visualStyle [editorial|neon_3d_grid|red_tiles|rgb_glitch_grid|ticker_rings|glow_particles|strobe_bw|radar_outro], tickerText, hudLabel, echoSubtitle, showBottomWaveform, words[min 1] }
-12. CODE_EDITOR_WINDOW: 3D macro VS Code typing editor with cursor-follow spring tracking & terminal output.
-    props: { fileName, language, codeSnippet, theme [dark|monokai|dracula], typingSpeed, highlightLines[], showTerminalOutput, terminalText, tiltDeg, cameraMode [window|macro_follow], breadcrumb, errorTokens[], lineStartFrames?[] }
-
-D. UI STORYTELLING, ANALOG FILM, PRINT & GREETING MODULES (PACK A):
-13. IOS_CHAT_NOTIFICATION: Blurred background + bouncing typing indicator (`...` 20f prior) + glassmorphism chat bubbles/lockscreen notifications popping with spring & auto-scrolling upward.
-    props: { bgPhotoSlot?, headerTitleSlot, style [imessage|whatsapp_dark|ios_lockscreen_notif], messages[{sender, text, textSlotId?, atFrame, isMe, timeLabel}] }
-14. FILM_STRIP_ROLL: Authentic 35mm analog film strip (sprocket holes, `01A` monospace edge codes) gliding & pausing softly on each photo with slow zoom + celluloid sheen.
-    props: { photoSlots[min 1], orientation [vertical|horizontal], filmStockLabel, words[], stopDurationFrames }
-15. NEWSPAPER_MAGAZINE_COLLAGE: Editorial newspaper/magazine print layout with masthead, thin column rules, giant serif headline, SVG brush highlighter sweep, and monochrome-to-color photo reveal.
-    props: { mastheadSlot, issueDateSlot, headlineSlot, photoSlots[min 1], words[], highlightColor (#hex), paperTone [newsprint_warm|editorial_white|dark_zine] }
-16. NOTES_STORY_TYPING: Apple Notes / lined journal typing with blinking caret, hand-drawn SVG circle/underline/highlight emphasis, and optional mini taped photo.
-    props: { dateHeaderSlot, titleSlot, photoSlot?, paperStyle [apple_notes_light|apple_notes_dark|lined_journal], lines[{text, textSlotId?, startFrame, endFrame, emphasis [none|circle_handdrawn|underline_handdrawn|highlight]}] }
-17. SPOTIFY_WRAPPED_CARD: Fluid animated mesh gradient + 3D beveled glass card with diagonal specular sheen, animated stat count-up/progress bar, and bold Wrapped typography.
-    props: { coverPhotoSlot, titleSlot, subtitleSlot, statNumberSlot?, statLabelSlot?, gradientColors[2..4], tiltDeg, words[] }
-18. CELEBRATION_GREETING_STAGE: Versatile special-occasion greeting (holiday/birthday/anniversary/promo) with arch/oval/rounded/stamp photo frame, masked display title, and minimalist architectural vector ornaments.
-    props: { badgeTopSlot, mainTitleSlot, subtitleSlot, photoSlots[1..4], frameShape [arch|oval|rounded_card|stamp_scallop], mood [warm_festive|minimal_luxury|pastel_playful] }
-19. GLASS_ALBUM_SHOWCASE: 3D tilted frosted glass album card over adaptive photo-blurred color backdrop, micro-waveform, slowly rotating corner sticker/badge, and synced lyrics/quotes.
-    props: { photoSlot, titleSlot, artistOrTagSlot, stickerAssetSlot?, words[], showWaveform }
-
-E. ADVANCED JEDAG-JEDUG / VELOCITY, 3D KINETIC & VIRAL MOTION MODULES (PACK B):
-20. JJ_MULTICAM_VELOCITY: Modular Alight Motion JJ velocity cut with 4 choreography patterns (`alight_4step`, `whip_bounce`, `pendulum_swing`, `zoom_pump`), 3x3 mirrored MotionTile, velocity-driven directional blur, peak exposure flash, RGB chromatic split on beat, and optional kinetic lyrics overlay.
-    props: { photoSlots[min 1], cutFrames[min 1], choreography [alight_4step|whip_bounce|pendulum_swing|zoom_pump], flashIntensity (0..1), rgbSplitOnBeat (bool), blurIntensity (0..1), words[] }
-21. SPLIT_SCREEN_BENTO_BEAT: Crisp multi-panel split/bento layout (2–4 photos) whose panel proportions elastically breathe & expand on `beatFrames` via spring physics + internal photo MotionTile zoom.
-    props: { photoSlots[2..4], layout [split_vertical_2|split_horizontal_2|trio_asym|bento_4], animateOnBeat (bool), gapPx (0..40), words[] }
-22. THREE_D_CARD_CAROUSEL: 3D `perspective: 1200px` photo card stage (`curved_arc`, `stacked_deck`, `tilted_fan`) with sharp front card, depth-blurred angled neighbors, elastic 3D swipe-flip switching, and slow camera orbit.
-    props: { photoSlots[2..6], arrangement [curved_arc|stacked_deck|tilted_fan], switchEveryFrames (15..300), switchFrames?[], words[] }
-23. KINETIC_3D_GRID_STAGE: Modular high-impact 3D kinetic typography stage with moving 3D perspective floor grid (`cyber_blue`, `aggressive_red`, `mono_obsidian`, `acid_lime`), optional 3D 3x3 red tiles, layered neon bloom text, fast background marquee ticker, RGB horizontal scanline glitch frames, and monospace micro-HUD.
-    props: { gridMood [cyber_blue|aggressive_red|mono_obsidian|acid_lime], showFloorGrid (bool), showRedTiles3D (bool), marqueeText?, hudCode?, rgbGlitchFrames[], words[min 1] }
-24. VHS_RETRO_CAMCORDER: Retro handycam viewfinder (`REC ●` blink, live running timecode, battery & zoom bar, corner dateStamp), deterministic horizontal VHS tracking glitch band, soft RGB fringe, and organic handheld drift + beat micro-bump.
-    props: { photoSlots[min 1], cutFrames[min 1], dateStamp, camLabel, showRecBlink (bool), trackingGlitchIntensity (0..1), words[] }
-25. MANGA_HALFTONE_PANEL: Bold angled comic/manga panels (1–3 photos) with thick ink frames, radial halftone dot overlay, beat-pulsing SVG radial action speedlines, and bold impact typography (`Anton`).
-    props: { photoSlots[1..3], panelAngleDeg (-25..25), accentColor (#hex), showSpeedlines (bool), words[] }
-26. AUDIO_SPECTRUM_STAGE: Music/lyric/outro stage with deterministic 60fps audio spectrum visualizer (`circular_radar`, `mirror_bars`, `minimal_wave`, `orbit_rings`) synced to `beatFrames`, optional circular cover photo pulsing on beat, track title, and kinetic lyrics.
-    props: { centerPhotoSlot?, titleSlot?, visualizerType [circular_radar|mirror_bars|minimal_wave|orbit_rings], accentColor (#hex), words[] }
-
-STRICT BLUEPRINT RULES:
-- version MUST be "1.0".
-- meta: width MUST be 1080 or 1920; height MUST be 1920, 1080, or 1350; fps MUST be 60; durationInFrames between 60 and 7200.
-- All hex colors MUST match ^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$.
-- fontHeading and fontBody MUST be one of 32 curated Google Fonts:
-  * Serif: "Playfair Display", "Instrument Serif", "Cormorant Garamond", "DM Serif Display", "Bodoni Moda"
-  * Clean Sans: "Plus Jakarta Sans", "Inter", "DM Sans", "Outfit", "Manrope", "Poppins"
-  * Bold Display: "Syne", "Space Grotesk", "Bricolage Grotesque", "Unbounded", "Anton", "Bebas Neue", "Oswald", "Archivo Black", "Montserrat"
-  * Handwritten/Scrapbook: "Caveat", "Reenie Beanie", "Shadows Into Light", "Homemade Apple", "Dancing Script", "Satisfy"
-  * Tech/Mono: "JetBrains Mono", "Space Mono", "Fira Code", "Orbitron", "Silkscreen", "VT323"
-- All slotId and scene id MUST match ^[a-z0-9_]+$.
-- Camera easing: linear, easeOut, easeInOut, expoOut, springSnappy, springSmooth.
-- Shake preset: none, subtle_handheld, dreamy_float, beat_punch, alight_bounce, heavy_bass, glitch_jitter, impact_micro, orbit_tilt. (For scrapbook/polaroid/sunlit/editorial calm scenes, use "none" or "dreamy_float"!)
-- Transition type: cut, cross_fade, whip_pan_left, whip_pan_right, whip_zoom, whip_spin, slide_up, flash_white, blur_dissolve, warm_sunlight_flare, circular_iris, film_burn, paper_fold, glitch_tear, shutter_slice (durationFrames 0..60).
-- Text animation presets: spring_pop, slide_mask_up, slide_mask_down, word_highlight, typewriter, blur_reveal, tilt_slam, char_stagger_3d, kinetic_stretch, rgb_glitch_in, highlighter_sweep, wave_bounce, fade_tracking_expand, karaoke_fill.
-- Text visual styles (`textStyle`): solid, stroke_outline, neon_bloom, paper_pill, glass_badge, editorial_shadow.
-- Optional root `globalFx`: { filmGrain, vignette, scanlines, chromaticEdge, halftoneDots, paperTexture (0..1), lightLeak [none|warm_amber|vintage_burn|prism_rainbow|cool_cyan|rose_glow], goboShadow [none|window_blinds|leaf_dapple], particles [none|floating_dust|snow_soft|bokeh_warm|confetti_minimal|embers_spark|rain_streaks] }.
-- Optional root `colorGrade`: none, warm_kodak, cool_cinema, bw_editorial, pastel_dream, cyber_neon, muted_film, sunset_golden, moody_teal.
-- Every photoSlot / textSlot / wordSlotIds / assetSlot referenced in scenes MUST exist in editableSlots!
-"""
+SCENE_CATALOG_SUMMARY = build_director_catalog_prompt()
+STYLE_RULEBOOK = build_style_rulebook_prompt()
 
 
 def _has_real_gemini_key() -> bool:
@@ -524,6 +470,60 @@ def _sanitize_hex_color(value: Optional[str], fallback: str) -> str:
     return fallback
 
 
+def _pre_normalize_raw_blueprint(raw_in: dict[str, Any]) -> dict[str, Any]:
+    """Deterministically normalize fonts, transitions, shake presets, colorGrade, globalFx enums, and slot/scene IDs before strict Pydantic validation."""
+    if not isinstance(raw_in, dict):
+        return raw_in
+
+    theme = raw_in.get("theme")
+    if isinstance(theme, dict):
+        theme["fontHeading"] = normalize_curated_font(
+            theme.get("fontHeading"), "Playfair Display"
+        )
+        theme["fontBody"] = normalize_curated_font(
+            theme.get("fontBody"), "DM Sans"
+        )
+
+    if "colorGrade" in raw_in:
+        raw_in["colorGrade"] = normalize_color_grade(raw_in.get("colorGrade"))
+
+    gfx = raw_in.get("globalFx")
+    if isinstance(gfx, dict):
+        if "lightLeak" in gfx and gfx["lightLeak"] not in ALL_LIGHT_LEAKS:
+            gfx["lightLeak"] = "none"
+        if "goboShadow" in gfx and gfx["goboShadow"] not in ALL_GOBO_SHADOWS:
+            gfx["goboShadow"] = "none"
+        if "particles" in gfx and gfx["particles"] not in ALL_PARTICLES:
+            gfx["particles"] = "none"
+
+    scenes = raw_in.get("scenes")
+    if isinstance(scenes, list):
+        for idx, sc in enumerate(scenes):
+            if not isinstance(sc, dict):
+                continue
+            raw_id = str(sc.get("id") or f"scene_{idx + 1}")
+            sc["id"] = re.sub(r"[^a-z0-9_]", "_", raw_id.lower()).strip("_") or f"scene_{idx + 1}"
+
+            cam = sc.get("camera")
+            if isinstance(cam, dict) and "shakePreset" in cam:
+                cam["shakePreset"] = normalize_shake_preset(cam.get("shakePreset"), "none")
+
+            tr = sc.get("transitionOut")
+            if isinstance(tr, dict) and "type" in tr:
+                tr["type"] = normalize_transition_type(tr.get("type"), "cross_fade")
+
+            props = sc.get("props")
+            if isinstance(props, dict) and isinstance(props.get("words"), list):
+                for w in props["words"]:
+                    if isinstance(w, dict):
+                        if "animation" in w and w["animation"] not in ALL_TEXT_ANIMATIONS:
+                            w["animation"] = "spring_pop"
+                        if "textStyle" in w and w["textStyle"] not in ALL_TEXT_STYLES:
+                            w["textStyle"] = "solid"
+
+    return raw_in
+
+
 def bind_user_assets_and_sanitize(
     blueprint_data: dict[str, Any],
     user_assets: list[dict[str, Any]],
@@ -534,7 +534,7 @@ def bind_user_assets_and_sanitize(
     observation: Optional[VisionObservation] = None,
 ) -> MotionTemplateBlueprint:
     """Validate blueprint, enforce exact target resolution, bind user assets & permanent audio, and sync editable text slots."""
-    raw_in = _strip_nulls(blueprint_data)
+    raw_in = _pre_normalize_raw_blueprint(_strip_nulls(blueprint_data))
 
     # Enforce exact canvas aspect ratio from ffprobe before strict validation
     if analysis is not None and isinstance(raw_in.get("meta"), dict):
@@ -706,10 +706,43 @@ def bind_user_assets_and_sanitize(
             elif mod == "PHOTO_VELOCITY_CUT":
                 cur = [p for p in (props.get("photoSlots") or []) if p in valid_photo_ids]
                 props["photoSlots"] = cur or [valid_photo_ids[0]]
-            elif mod == "PHONE_MOCKUP_STAGE":
+            elif mod in (
+                "JJ_MULTICAM_VELOCITY",
+                "FILM_STRIP_ROLL",
+                "NEWSPAPER_MAGAZINE_COLLAGE",
+                "VHS_RETRO_CAMCORDER",
+            ):
+                cur = [p for p in (props.get("photoSlots") or []) if p in valid_photo_ids]
+                if len(photos_assets) > len(cur):
+                    cur = valid_photo_ids[:6]
+                props["photoSlots"] = cur or [valid_photo_ids[0]]
+            elif mod == "SPLIT_SCREEN_BENTO_BEAT":
+                cur = [p for p in (props.get("photoSlots") or []) if p in valid_photo_ids]
+                while len(cur) < 2:
+                    cur.append(valid_photo_ids[len(cur) % len(valid_photo_ids)])
+                props["photoSlots"] = cur[:4]
+            elif mod == "THREE_D_CARD_CAROUSEL":
+                cur = [p for p in (props.get("photoSlots") or []) if p in valid_photo_ids]
+                while len(cur) < 2:
+                    cur.append(valid_photo_ids[len(cur) % len(valid_photo_ids)])
+                props["photoSlots"] = cur[:6]
+            elif mod == "MANGA_HALFTONE_PANEL":
+                cur = [p for p in (props.get("photoSlots") or []) if p in valid_photo_ids]
+                props["photoSlots"] = (cur or valid_photo_ids)[:3]
+            elif mod == "CELEBRATION_GREETING_STAGE":
+                cur = [p for p in (props.get("photoSlots") or []) if p in valid_photo_ids]
+                props["photoSlots"] = (cur or valid_photo_ids)[:4]
+            elif mod in ("PHONE_MOCKUP_STAGE", "GLASS_ALBUM_SHOWCASE"):
                 if props.get("photoSlot") not in valid_photo_ids:
                     props["photoSlot"] = valid_photo_ids[0]
-            elif mod in ("SYNCED_LYRICS_VIEW", "MUSIC_PLAYER_OUTRO"):
+            elif mod in ("IOS_CHAT_NOTIFICATION", "NOTES_STORY_TYPING"):
+                key_name = "bgPhotoSlot" if mod == "IOS_CHAT_NOTIFICATION" else "photoSlot"
+                if props.get(key_name) and props[key_name] not in valid_photo_ids:
+                    props[key_name] = valid_photo_ids[0]
+            elif mod == "AUDIO_SPECTRUM_STAGE":
+                if props.get("centerPhotoSlot") and props["centerPhotoSlot"] not in valid_photo_ids:
+                    props["centerPhotoSlot"] = valid_photo_ids[0]
+            elif mod in ("SYNCED_LYRICS_VIEW", "MUSIC_PLAYER_OUTRO", "SPOTIFY_WRAPPED_CARD"):
                 if props.get("coverPhotoSlot") not in valid_photo_ids:
                     props["coverPhotoSlot"] = valid_photo_ids[0]
             elif mod == "VINYL_TURNTABLE":
@@ -904,36 +937,46 @@ def _run_vision_pass_1(
 TONTON video referensi ini dari detik 0.0 sampai akhir ({dur_sec:.2f} detik) dan DENGARKAN audio/liriknya dengan teliti!
 JANGAN menebak-nebak — laporkan HANYA apa yang BENAR-BENAR kamu lihat di layar dan dengar di audio.
 
-Tugasmu (PASS 1 — Observasi Visual & Lirik Murni):
+Tugasmu (PASS 1 — Observasi Visual, Mood, Tempo, Elemen Visual, Gaya Font & Lirik Murni):
 1. Tentukan `primaryStyle` yang PALING AKURAT sesuai isi video:
-   - `SCRAPBOOK_COLLAGE`: gaya kolase kertas/scrapbook, jalur garis tipis, tag pil kata/lirik, papan foto Polaroid di meja kayu, atau outro puitis cahaya jendela.
-   - `EDITORIAL_PHONE_VINYL`: gaya editorial modern dengan kamera HP, mockup HP, layar lirik musik, piringan vinyl, atau pita gelombang.
-   - `JJ_VELOCITY`: HANYA jika video benar-benar bergaya Jedag-Jedug TikTok dengan hentakan zoom/shake keras berulang mengikuti bass drop!
+   - `SCRAPBOOK_COLLAGE`: kolase kertas/scrapbook, jalur garis tipis, tag pil kata/lirik, papan foto Polaroid di meja kayu, atau outro puitis cahaya jendela.
+   - `CHAT_UI_STORY`: gelembung chat iMessage / WhatsApp / notifikasi lockscreen HP + storytelling teks.
+   - `ANALOG_FILM_VHS`: gulungan pita film analog 35mm, viewfinder kamera handycam VHS (`REC`, timestamp, tracking glitch).
+   - `EDITORIAL_PRINT_NOTES`: koran/majalah editorial, coretan stabilo, atau Apple Notes / jurnal ketikan.
+   - `CELEBRATION_GREETING`: ucapan liburan, ulang tahun, anniversary, bingkai arch/oval/perangko estetik.
+   - `EDITORIAL_PHONE_VINYL`: kamera HP, mockup HP, layar lirik musik, piringan vinyl, pita gelombang.
+   - `MUSIC_WRAPPED_SPECTRUM`: kartu Spotify Wrapped gradient 3D, kartu album frosted glass, atau panggung visualisasi audio spectrum.
+   - `JJ_VELOCITY`: HANYA jika video benar-benar bergaya Jedag-Jedug / Velocity Cut cepat dengan hentakan beat/bento/carousel keras!
+   - `MANGA_COMIC`: panel komik/manga miring, halftone dots, speedlines aksi.
    - `VSCODE_MACRO`: tampilan mengetik kode editor / terminal.
-   - `KINETIC_LYRICS_3D`: tipografi kinetik 3D gelap/neon/glitch agresif.
+   - `KINETIC_LYRICS_3D`: tipografi kinetik 3D gelap/neon/grid perspektif/glitch agresif.
    - `MINIMAL_TYPOGRAPHY`: teks puitis/minimalis tenang di atas latar tekstur/cahaya.
-   - `MIXED_MOTION`: kombinasi multi-babak motion graphics (misalnya scrapbook -> polaroid -> minimal serif).
-2. Catat `colorPalette` (hex #RRGGBB) warna dominan latar, teks utama, dan aksen yang benar-benar muncul.
-3. Pecah video menjadi `scenesObserved[]` yang akurat dari detik 0 sampai {dur_sec:.2f}s (`startSec`, `endSec`, `visualDescription`, `cameraMotion`, `backgroundTexture`, `photoCountInScene`, dan `suggestedModule` dari 12 modul yang tersedia).
-   - Gunakan `SCRAPBOOK_COLLAGE_JOURNEY` untuk babak kolase kertas/garis perjalanan teks.
-   - Gunakan `POLAROID_TABLE_SHOWCASE` untuk babak foto-foto Polaroid / bingkai foto di atas meja.
-   - Gunakan `SUNLIT_MINIMAL_TYPO` untuk babak outro/lirik minimalis dengan bayangan cahaya jendela & font serif tenang.
-   - JANGAN menyarankan `PHOTO_VELOCITY_CUT` kecuali babaknya benar-benar Jedag-Jedug keras!
-4. Transkripsikan LENGKAP semua `onScreenTexts[]` yang tampil di layar ATAU dinyanyikan dalam lirik beserta estimasi `startSec`, `endSec`, dan `styleHint` (`pill_tag`, `serif_center`, `kinetic_bold`, `code_line`, `caption_bar`, `lyric_line`).
+   - `MIXED_MOTION`: kombinasi multi-babak motion graphics lintas gaya.
+2. Catat `colorPalette` (hex #RRGGBB), `visualElements[]` (daftar elemen nyata seperti `ios_chat`, `film_strip`, `polaroid`, `newspaper`, `apple_notes`, `wrapped_card`, `greeting_arch`, `glass_album`, `jj_velocity`, `bento_split`, `3d_carousel`, `3d_grid`, `vhs_hud`, `manga_panel`, `audio_spectrum`, `vscode`, `scrapbook`), `observedFontStyle`, serta sarankan `recommendedFontHeading` & `recommendedFontBody` (dari 32 Curated Fonts) dan `recommendedColorGrade`.
+3. Pecah video menjadi `scenesObserved[]` yang akurat dari detik 0 sampai {dur_sec:.2f}s (`startSec`, `endSec`, `visualDescription`, `cameraMotion`, `backgroundTexture`, `photoCountInScene`, dan `suggestedModule` dari seluruh 26 modul yang tersedia).
+   - JANGAN menyarankan `PHOTO_VELOCITY_CUT` atau `JJ_MULTICAM_VELOCITY` kecuali babaknya benar-benar Jedag-Jedug / velocity beat drop!
+4. Transkripsikan VERBATIM LENGKAP semua `onScreenTexts[]` yang tampil di layar ATAU dinyanyikan dalam lirik beserta estimasi `startSec`, `endSec`, dan `styleHint`.
+
+{STYLE_RULEBOOK}
 
 {SCENE_CATALOG_SUMMARY}
 
 Kembalikan HANYA 1 objek JSON valid dengan struktur persis berikut (tanpa markdown fence):
 {{
-  "primaryStyle": "SCRAPBOOK_COLLAGE | EDITORIAL_PHONE_VINYL | JJ_VELOCITY | VSCODE_MACRO | KINETIC_LYRICS_3D | MINIMAL_TYPOGRAPHY | MIXED_MOTION",
+  "primaryStyle": "SCRAPBOOK_COLLAGE | CHAT_UI_STORY | ANALOG_FILM_VHS | EDITORIAL_PRINT_NOTES | CELEBRATION_GREETING | EDITORIAL_PHONE_VINYL | MUSIC_WRAPPED_SPECTRUM | JJ_VELOCITY | MANGA_COMIC | VSCODE_MACRO | KINETIC_LYRICS_3D | MINIMAL_TYPOGRAPHY | MIXED_MOTION",
   "colorPalette": {{ "background": "#RRGGBB", "primaryText": "#RRGGBB", "accent": "#RRGGBB", "secondaryAccent": "#RRGGBB" }},
+  "visualElements": ["element_1", "element_2"],
+  "observedFontStyle": "serif editorial / bold display / handwritten / monospace hud",
+  "recommendedFontHeading": "Nama Font dari 32 Curated Fonts",
+  "recommendedFontBody": "Nama Font dari 32 Curated Fonts",
+  "recommendedColorGrade": "warm_kodak | cool_cinema | bw_editorial | pastel_dream | cyber_neon | muted_film | sunset_golden | moody_teal | none",
   "scenesObserved": [
     {{
       "startSec": 0.0,
       "endSec": 5.5,
       "visualDescription": "deskripsi singkat visual babak ini",
-      "cameraMotion": "smooth glide / slow zoom-out / static",
-      "backgroundTexture": "warm paper / wood table / sunlit wall / dark grid",
+      "cameraMotion": "smooth glide / slow zoom-out / beat velocity",
+      "backgroundTexture": "warm paper / wood table / dark 3d grid / vhs tape",
       "photoCountInScene": 0,
       "suggestedModule": "SCRAPBOOK_COLLAGE_JOURNEY"
     }}
@@ -941,7 +984,7 @@ Kembalikan HANYA 1 objek JSON valid dengan struktur persis berikut (tanpa markdo
   "onScreenTexts": [
     {{ "text": "kata atau lirik persis", "startSec": 0.5, "endSec": 2.0, "styleHint": "pill_tag | serif_center | kinetic_bold | code_line | caption_bar | lyric_line" }}
   ],
-  "moodSummary": "ringkasan 1-2 kalimat gaya & mood video referensi"
+  "moodSummary": "ringkasan 1-2 kalimat gaya, tempo, dan mood video referensi"
 }}
 """.strip()
 
@@ -1104,10 +1147,10 @@ ATURAN SLOT TEKS & LIRIK WAJIB:
         )
 
         pass2_instruction = f"""
-Kamu adalah Senior Motion Graphics Architect untuk OneRemo (Remotion 60fps).
-Tugasmu (PASS 2 — Sintesis Blueprint JSON Presisi): ubah hasil Observasi Pass 1 + data audio/scene menjadi 1 objek JSON valid yang 100% mematuhi MotionTemplateBlueprint JSON Schema.
+Kamu adalah **AI Motion Director** untuk OneRemo Motion Engine (Remotion 60fps, 26 Scene Modules, 32 Curated Fonts, 15 Transitions, Global Post-FX & Color Grading).
+Tugasmu (PASS 2 — Sintesis Blueprint JSON Presisi): rakit 1 Blueprint JSON multi-scene valid yang 100% mematuhi MotionTemplateBlueprint JSON Schema.
 
-DATA OBSERVASI PASS 1 (IKUTI GAYA VISUAL, PALET WARNA, JUMLAH BABAK, MODUL, & LIRIK INI!):
+DATA OBSERVASI PASS 1 (IKUTI GAYA VISUAL, PALET WARNA, FONT, COLOR GRADE, JUMLAH BABAK, MODUL, & LIRIK INI!):
 {observation_block}
 
 DATA ANALISIS AUDIO & VIDEO (FFmpeg + PySceneDetect + librosa):
@@ -1120,17 +1163,18 @@ INSTRUKSI / MODIFIKASI SPESIFIK USER:
 - Aset Upload User (WAJIB dipakai & dibagi merata ke slot foto/aset scene!): {json.dumps(assets_payload, ensure_ascii=False)}
 - URL Audio Permanen Referensi: {reference_audio_url or "null"}
 
-ATURAN UTAMA PASS 2:
+ATURAN UTAMA MOTION DIRECTOR (PASS 2):
 1. Dimensi kanvas WAJIB persis `width: {target_w}`, `height: {target_h}`, `fps: 60`, `durationInFrames: {total_frames}`.
-2. JANGAN memaksa `PHOTO_VELOCITY_CUT` / Jedag-Jedug jika `primaryStyle` bukan `JJ_VELOCITY`!
-   - Jika Pass 1 mendeteksi `SCRAPBOOK_COLLAGE` atau `MIXED_MOTION`, gunakan kombinasi akurat dari `SCRAPBOOK_COLLAGE_JOURNEY`, `POLAROID_TABLE_SHOWCASE`, dan `SUNLIT_MINIMAL_TYPO` (dengan `transitionOut.type: "warm_sunlight_flare"`, `durationFrames: 18`, dan `camera.shakePreset: "none"`!).
-   - Jika Pass 1 mendeteksi `EDITORIAL_PHONE_VINYL`, gunakan modul editorial (`DEVICE_CAMERA_INTRO`, `PHONE_MOCKUP_STAGE`, `SYNCED_LYRICS_VIEW`, `VINYL_TURNTABLE`, `RIBBON_PATH_TYPOGRAPHY`, `MUSIC_PLAYER_OUTRO`).
-   - Jika Pass 1 mendeteksi `MINIMAL_TYPOGRAPHY`, gunakan `SUNLIT_MINIMAL_TYPO` / `RIBBON_PATH_TYPOGRAPHY`.
-3. Semua scene WAJIB berurutan rapat mulai `startFrame: 0` hingga menutupi total durasi `{total_frames}` frame tanpa celah.
-4. Ikuti palet warna dari `VisionObservation.colorPalette` (konversi ke `#RRGGBB` valid).
-5. Semua foto yang diunggah user (`HERO_PHOTO`) WAJIB terdaftar di `editableSlots.photos` dan dipakai di scene yang menampilkan foto (seperti `POLAROID_TABLE_SHOWCASE` / `SCRAPBOOK_COLLAGE_JOURNEY` / `PHONE_MOCKUP_STAGE`).
+2. Rakit multi-scene menggunakan kombinasi modul PALING COCOK dari seluruh **26 Scene Modules** mengikuti Style-to-Building-Blocks Rulebook di bawah — JANGAN memaksa `PHOTO_VELOCITY_CUT` kecuali benar-benar JJ/Velocity!
+3. **Tipografi Terkurasi (WAJIB):** Pilih pasangan `theme.fontHeading` dan `theme.fontBody` yang selaras dari **32 Curated Fonts** sesuai gaya (JANGAN selalu memakai `"Plus Jakarta Sans"`!).
+4. **Atmosfer & Look (WAJIB):** Atur `colorGrade`, `globalFx` (`filmGrain`, `vignette`, `scanlines`, `chromaticEdge`, `halftoneDots`, `paperTexture`, `lightLeak`, `goboShadow`, `particles`), dan `transitionOut` (dari 15 transisi) yang paling mendekati atmosfer video referensi / prompt user.
+5. Semua scene WAJIB berurutan rapat mulai `startFrame: 0` hingga menutupi total durasi `{total_frames}` frame tanpa celah.
+6. Ikuti palet warna dari `VisionObservation.colorPalette` (konversi ke `#RRGGBB` valid).
+7. Semua foto yang diunggah user (`HERO_PHOTO`) WAJIB terdaftar di `editableSlots.photos` dan dipakai di scene yang menampilkan foto.
 {jj_specific_note}
 {text_rule}
+{STYLE_RULEBOOK}
+
 {SCENE_CATALOG_SUMMARY}
 
 GOLDEN EXAMPLE PALING RELEVAN:

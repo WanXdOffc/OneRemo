@@ -2,7 +2,11 @@ import { staticFile } from "remotion";
 import type {
   BackgroundTheme,
   BlueprintTheme,
+  CameraConfig,
+  ColorGradePreset,
+  GlobalFxConfig,
   MotionTemplateBlueprint,
+  TransitionConfig,
 } from "../schema";
 
 export interface CustomAudioOverride {
@@ -11,12 +15,20 @@ export interface CustomAudioOverride {
   volume?: number;
 }
 
+export interface SceneMotionOverride {
+  transitionOut?: Partial<TransitionConfig>;
+  camera?: Partial<CameraConfig>;
+}
+
 export interface CustomBlueprintProps {
   photos?: Record<string, string>;
   texts?: Record<string, string>;
   assets?: Record<string, string>;
   audio?: CustomAudioOverride | null;
   theme?: Partial<BlueprintTheme>;
+  globalFx?: Partial<GlobalFxConfig>;
+  colorGrade?: ColorGradePreset;
+  sceneOverrides?: Record<string, SceneMotionOverride>;
 }
 
 export interface ResolvedEditableSlots {

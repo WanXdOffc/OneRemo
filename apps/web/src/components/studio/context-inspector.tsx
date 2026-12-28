@@ -6,10 +6,13 @@ import type {
   CuratedFont,
   MotionTemplateBlueprint,
   Scene,
+  ShakePreset,
+  TransitionType,
 } from "@oneremo/remotion/schema";
 import type { CustomBlueprintProps } from "@oneremo/remotion/slots";
 import {
   Crosshair,
+  Film,
   Image as ImageIcon,
   Layers,
   Loader2,
@@ -20,70 +23,41 @@ import {
 } from "lucide-react";
 import { api, type AssetRole } from "@/lib/api";
 import { formatDurationSeconds, formatTimecode } from "@/lib/format";
+import { CuratedFontPicker } from "./curated-font-picker";
 import {
   getFriendlySlotLabel,
   getModuleDisplayMeta,
   getSlotsForScene,
 } from "./studio-helpers";
 
-const CURATED_FONT_GROUPS: { label: string; fonts: CuratedFont[] }[] = [
-  {
-    label: "Editorial & Luxury Serif",
-    fonts: [
-      "Playfair Display",
-      "Instrument Serif",
-      "Cormorant Garamond",
-      "DM Serif Display",
-      "Bodoni Moda",
-    ],
-  },
-  {
-    label: "Clean UI & Modern Sans",
-    fonts: [
-      "Plus Jakarta Sans",
-      "Inter",
-      "DM Sans",
-      "Outfit",
-      "Manrope",
-      "Poppins",
-    ],
-  },
-  {
-    label: "Bold Display, Kinetic & Promo",
-    fonts: [
-      "Syne",
-      "Space Grotesk",
-      "Bricolage Grotesque",
-      "Unbounded",
-      "Anton",
-      "Bebas Neue",
-      "Oswald",
-      "Archivo Black",
-      "Montserrat",
-    ],
-  },
-  {
-    label: "Handwritten, Scrapbook & Polaroid",
-    fonts: [
-      "Caveat",
-      "Reenie Beanie",
-      "Shadows Into Light",
-      "Homemade Apple",
-      "Dancing Script",
-      "Satisfy",
-    ],
-  },
-  {
-    label: "Tech, Coding, HUD & Cyber",
-    fonts: [
-      "JetBrains Mono",
-      "Space Mono",
-      "Fira Code",
-      "Orbitron",
-      "Silkscreen",
-      "VT323",
-    ],
-  },
+const TRANSITION_OPTIONS: { value: TransitionType; label: string }[] = [
+  { value: "cut", label: "Cut (Instant)" },
+  { value: "cross_fade", label: "Cross Fade" },
+  { value: "whip_pan_left", label: "Whip Pan Left" },
+  { value: "whip_pan_right", label: "Whip Pan Right" },
+  { value: "whip_zoom", label: "Whip Zoom" },
+  { value: "whip_spin", label: "Whip Spin" },
+  { value: "slide_up", label: "Slide Up" },
+  { value: "flash_white", label: "Flash White" },
+  { value: "blur_dissolve", label: "Blur Dissolve" },
+  { value: "warm_sunlight_flare", label: "Warm Sunlight Flare" },
+  { value: "circular_iris", label: "Circular Iris" },
+  { value: "film_burn", label: "Film Burn" },
+  { value: "paper_fold", label: "Paper Fold" },
+  { value: "glitch_tear", label: "Glitch Tear" },
+  { value: "shutter_slice", label: "Shutter Slice" },
+];
+
+const SHAKE_PRESET_OPTIONS: { value: ShakePreset; label: string }[] = [
+  { value: "none", label: "None (Locked)" },
+  { value: "subtle_handheld", label: "Subtle Handheld" },
+  { value: "dreamy_float", label: "Dreamy Float" },
+  { value: "beat_punch", label: "Beat Punch" },
+  { value: "alight_bounce", label: "Alight Bounce" },
+  { value: "heavy_bass", label: "Heavy Bass" },
+  { value: "glitch_jitter", label: "Glitch Jitter" },
+  { value: "impact_micro", label: "Impact Micro" },
+  { value: "orbit_tilt", label: "Orbit Tilt" },
 ];
 
 function mapRole(role: string): AssetRole {
@@ -181,6 +155,73 @@ export function ContextInspector({
     });
   };
 
+  const sceneOverride = scene ? customProps.sceneOverrides?.[scene.id] : undefined;
+  const effectiveShake: ShakePreset =
+    sceneOverride?.camera?.shakePreset ?? scene?.camera.shakePreset ?? "none";
+  const effectiveTransitionType: TransitionType =
+    sceneOverride?.transitionOut?.type ?? scene?.transitionOut.type ?? "cut";
+  const effectiveTransitionDuration: number =
+    sceneOverride?.transitionOut?.durationFrames ??
+    scene?.transitionOut.durationFrames ??
+    12;
+
+  const updateSceneMotion = (patch: {
+    shakePreset?: ShakePreset;
+    transitionType?: TransitionType;
+    transitionDuration?: number;
+  }) => {
+    if (!scene) return;
+    const prevAll = customProps.sceneOverrides ?? {};
+    const prevScene = prevAll[scene.id] ?? {};
+    const nextCamera =
+      patch.shakePreset !== undefined
+        ? { ...(prevScene.camera ?? {}), shakePreset: patch.shakePreset }
+        : prevScene.camera;
+    const nextTransition =
+      patch.transitionType !== undefined || patch.transitionDuration !== undefined
+        ? {
+            ...(prevScene.transitionOut ?? {}),
+            ...(patch.transitionType !== undefined
+              ? {
+                  type: patch.transitionType,
+                  durationFrames:
+                    patch.transitionType === "cut"
+                      ? 0
+                      : Math.max(
+                          10,
+                          patch.transitionDuration ?? effectiveTransitionDuration ?? 14
+                        ),
+                }
+              : {}),
+            ...(patch.transitionDuration !== undefined
+              ? { durationFrames: patch.transitionDuration }
+              : {}),
+          }
+        : prevScene.transitionOut;
+
+    onChange({
+      ...customProps,
+      sceneOverrides: {
+        ...prevAll,
+        [scene.id]: {
+          ...prevScene,
+          ...(nextCamera ? { camera: nextCamera } : {}),
+          ...(nextTransition ? { transitionOut: nextTransition } : {}),
+        },
+      },
+    });
+  };
+
+  const resetSceneMotion = () => {
+    if (!scene || !customProps.sceneOverrides?.[scene.id]) return;
+    const nextAll = { ...customProps.sceneOverrides };
+    delete nextAll[scene.id];
+    onChange({
+      ...customProps,
+      sceneOverrides: Object.keys(nextAll).length > 0 ? nextAll : undefined,
+    });
+  };
+
   // Extract inline lyrics lines preview if SYNCED_LYRICS_VIEW is selected
   const syncedLyricsLines =
     scene?.module === "SYNCED_LYRICS_VIEW" ? scene.props.lines : null;
@@ -259,9 +300,95 @@ export function ContextInspector({
             </div>
 
             <div className="mt-2 flex items-center justify-between font-mono text-[10px] text-[#7C8394]">
-              <span>CAM: {scene.camera.easing}</span>
-              <span>OUT: {scene.transitionOut.type}</span>
+              <span>SHAKE: {effectiveShake}</span>
+              <span>OUT: {effectiveTransitionType}</span>
             </div>
+          </div>
+        )}
+
+        {/* 1b. Per-Scene Motion & Transition Controls */}
+        {scene && (
+          <div className="space-y-2.5 border border-[#232732] bg-[#0B0C0F] p-2.5">
+            <div className="flex items-center justify-between">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#7C8394]">
+                <Film className="h-3 w-3 text-[#E6FF2A]" />
+                Motion &amp; Transisi Scene
+              </span>
+              {sceneOverride && (
+                <button
+                  type="button"
+                  onClick={resetSceneMotion}
+                  className="inline-flex items-center gap-1 font-mono text-[9px] uppercase text-[#7C8394] hover:text-white"
+                >
+                  <RotateCcw className="h-2.5 w-2.5" />
+                  Reset
+                </button>
+              )}
+            </div>
+
+            <label className="block space-y-1">
+              <span className="font-mono text-[9px] uppercase text-[#7C8394]">
+                Camera Shake Preset
+              </span>
+              <select
+                value={effectiveShake}
+                onChange={(e) =>
+                  updateSceneMotion({ shakePreset: e.target.value as ShakePreset })
+                }
+                className="w-full border border-[#232732] bg-[#12141A] px-2 py-1.5 text-[11px] text-[#ECEEF2] focus:border-[#E6FF2A]/70 focus:outline-none"
+              >
+                {SHAKE_PRESET_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="block space-y-1">
+              <span className="font-mono text-[9px] uppercase text-[#7C8394]">
+                Transition Out
+              </span>
+              <select
+                value={effectiveTransitionType}
+                onChange={(e) =>
+                  updateSceneMotion({
+                    transitionType: e.target.value as TransitionType,
+                  })
+                }
+                className="w-full border border-[#232732] bg-[#12141A] px-2 py-1.5 text-[11px] text-[#ECEEF2] focus:border-[#E6FF2A]/70 focus:outline-none"
+              >
+                {TRANSITION_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            {effectiveTransitionType !== "cut" && (
+              <label className="block space-y-1">
+                <span className="flex items-center justify-between font-mono text-[9px] uppercase text-[#7C8394]">
+                  <span>Durasi Overlap</span>
+                  <span className="font-mono-tabular text-[#ECEEF2]">
+                    {effectiveTransitionDuration}f
+                  </span>
+                </span>
+                <input
+                  type="range"
+                  min={10}
+                  max={30}
+                  step={2}
+                  value={Math.max(10, Math.min(30, effectiveTransitionDuration))}
+                  onChange={(e) =>
+                    updateSceneMotion({
+                      transitionDuration: Number(e.target.value),
+                    })
+                  }
+                  className="w-full accent-[#E6FF2A]"
+                />
+              </label>
+            )}
           </div>
         )}
 
@@ -537,43 +664,23 @@ export function ContextInspector({
             ))}
           </div>
 
-          <div className="grid grid-cols-2 gap-1.5">
-            <select
+          <div className="space-y-2">
+            <CuratedFontPicker
+              compact
+              label="Heading Font"
               value={mergedTheme.fontHeading}
-              onChange={(e) =>
-                updateThemeField("fontHeading", e.target.value as CuratedFont)
+              onChange={(font: CuratedFont) =>
+                updateThemeField("fontHeading", font)
               }
-              aria-label="Heading font"
-              className="border border-[#232732] bg-[#0B0C0F] px-2 py-1 text-[11px] text-[#ECEEF2] focus:border-[#E6FF2A]/70 focus:outline-none"
-            >
-              {CURATED_FONT_GROUPS.map((group) => (
-                <optgroup key={group.label} label={group.label}>
-                  {group.fonts.map((f) => (
-                    <option key={f} value={f}>
-                      {f}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-            <select
+            />
+            <CuratedFontPicker
+              compact
+              label="Body / Lyrics Font"
               value={mergedTheme.fontBody}
-              onChange={(e) =>
-                updateThemeField("fontBody", e.target.value as CuratedFont)
+              onChange={(font: CuratedFont) =>
+                updateThemeField("fontBody", font)
               }
-              aria-label="Body font"
-              className="border border-[#232732] bg-[#0B0C0F] px-2 py-1 text-[11px] text-[#ECEEF2] focus:border-[#E6FF2A]/70 focus:outline-none"
-            >
-              {CURATED_FONT_GROUPS.map((group) => (
-                <optgroup key={group.label} label={group.label}>
-                  {group.fonts.map((f) => (
-                    <option key={f} value={f}>
-                      {f}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
+            />
           </div>
         </div>
       </div>

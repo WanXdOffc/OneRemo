@@ -1,11 +1,12 @@
 import React from "react";
-import { Composition, type CalculateMetadataFunction } from "remotion";
+import { Composition, Folder, type CalculateMetadataFunction } from "remotion";
 import jedagJedugRaw from "../../../shared/examples/jedag-jedug.golden.json";
 import jjTimurRaw from "../../../shared/examples/jj-timur-su-panas.golden.json";
 import lirikVideoRaw from "../../../shared/examples/lirik-video.golden.json";
 import lirikVscodeRaw from "../../../shared/examples/lirik-vscode.golden.json";
 import negoroAnginRaw from "../../../shared/examples/negoro-angin.golden.json";
 import scrapbookPolaroidRaw from "../../../shared/examples/scrapbook-polaroid-motion.golden.json";
+import { SCENE_MODULES_LAB } from "./lab/sceneModulesLab";
 import {
   MasterComposition,
   type MasterCompositionProps,
@@ -125,6 +126,24 @@ export const RemotionRoot: React.FC = () => {
           blueprint: negoroAnginBlueprint,
         } satisfies MasterCompositionProps}
       />
+
+      <Folder name="Scene-Modules-Lab">
+        {SCENE_MODULES_LAB.map((entry) => (
+          <Composition
+            key={entry.id}
+            id={entry.id}
+            component={MasterComposition}
+            durationInFrames={entry.blueprint.meta.durationInFrames}
+            fps={entry.blueprint.meta.fps}
+            width={entry.blueprint.meta.width}
+            height={entry.blueprint.meta.height}
+            calculateMetadata={calculateBlueprintMetadata}
+            defaultProps={{
+              blueprint: entry.blueprint,
+            } satisfies MasterCompositionProps}
+          />
+        ))}
+      </Folder>
     </>
   );
 };

@@ -1,0 +1,555 @@
+"""
+OneRemo Motion Engine — Canonical AI Director Catalog Registry.
+
+Auto-synced against `app.schemas.blueprint` (Pydantic v2) & `shared/blueprint.schema.json`.
+Provides structured metadata for all 26 Scene Modules, 32 Curated Fonts, 15 Transitions,
+14 Text Animations, 6 Text Styles, 9 Camera Shake Presets, Global Post-FX, and Color Grades,
+plus the Style-to-Building-Blocks Rulebook used by Pass 1 & Pass 2 of `gemini_ai.py`.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any, get_args
+
+from app.schemas.blueprint import (
+    ColorGradePreset,
+    CuratedFont,
+    GoboShadowPreset,
+    LightLeakPreset,
+    ParticlesPreset,
+    Scene,
+    ShakePreset,
+    TextAnimationPreset,
+    TextStylePreset,
+    TransitionType,
+)
+
+
+def _extract_scene_module_names() -> tuple[str, ...]:
+    """Extract every literal `module` name directly from the Pydantic `Scene` union."""
+    union_args = get_args(Scene)
+    # Unwrap Annotated[Union[...], Field(discriminator="module")]
+    if union_args:
+        inner = get_args(union_args[0])
+        if inner:
+            union_args = inner
+    names: list[str] = []
+    for model_cls in union_args:
+        fields = getattr(model_cls, "model_fields", None)
+        if fields and "module" in fields:
+            mod_args = get_args(fields["module"].annotation)
+            if mod_args:
+                names.append(str(mod_args[0]))
+    return tuple(names)
+
+
+ALL_SCENE_MODULES: tuple[str, ...] = _extract_scene_module_names()
+ALL_CURATED_FONTS: tuple[str, ...] = tuple(get_args(CuratedFont))
+ALL_TRANSITIONS: tuple[str, ...] = tuple(get_args(TransitionType))
+ALL_TEXT_ANIMATIONS: tuple[str, ...] = tuple(get_args(TextAnimationPreset))
+ALL_TEXT_STYLES: tuple[str, ...] = tuple(get_args(TextStylePreset))
+ALL_SHAKE_PRESETS: tuple[str, ...] = tuple(get_args(ShakePreset))
+ALL_LIGHT_LEAKS: tuple[str, ...] = tuple(get_args(LightLeakPreset))
+ALL_GOBO_SHADOWS: tuple[str, ...] = tuple(get_args(GoboShadowPreset))
+ALL_PARTICLES: tuple[str, ...] = tuple(get_args(ParticlesPreset))
+ALL_COLOR_GRADES: tuple[str, ...] = tuple(get_args(ColorGradePreset))
+
+GLOBAL_POST_FX_SLIDERS: tuple[str, ...] = (
+    "filmGrain",
+    "vignette",
+    "scanlines",
+    "chromaticEdge",
+    "halftoneDots",
+    "paperTexture",
+)
+
+
+@dataclass(frozen=True)
+class SceneModuleSpec:
+    module: str
+    group: str
+    best_for: str
+    props_summary: str
+    recommended_shake: str
+    recommended_transition: str
+
+
+SCENE_MODULE_REGISTRY: dict[str, SceneModuleSpec] = {
+    # --- A. Aesthetic Scrapbook / Polaroid / Poetic Motion ---
+    "SCRAPBOOK_COLLAGE_JOURNEY": SceneModuleSpec(
+        module="SCRAPBOOK_COLLAGE_JOURNEY",
+        group="Aesthetic & Storytelling",
+        best_for="Paper/linen scrapbook canvas with connected SVG curve journey, paper pill lyric tags, vintage cutouts, and zoom-out finale.",
+        props_summary="{ paperStyle [warm_cream|linen_beige|vintage_kraft|charcoal_paper], photoSlots[], stickerAssetSlots[], wordSlotIds?[], lineColor, pillBgColor, pillTextColor, showZoomOutFinale, words[min 1] }",
+        recommended_shake="none",
+        recommended_transition="warm_sunlight_flare",
+    ),
+    "POLAROID_TABLE_SHOWCASE": SceneModuleSpec(
+        module="POLAROID_TABLE_SHOWCASE",
+        group="Aesthetic & Storytelling",
+        best_for="Warm wood/linen/dark desk with 1–6 staggered Polaroid cards, optional center frame, and sunlit window glare.",
+        props_summary="{ surfaceStyle [wood_warm|linen_light|dark_desk], photoSlots[1..6], centerPhotoSlot?, centerTitleSlot?, centerSubtitleSlot?, polaroidCaptions[], sunlightIntensity }",
+        recommended_shake="dreamy_float",
+        recommended_transition="warm_sunlight_flare",
+    ),
+    "SUNLIT_MINIMAL_TYPO": SceneModuleSpec(
+        module="SUNLIT_MINIMAL_TYPO",
+        group="Aesthetic & Storytelling",
+        best_for="Serene sunlit wall/paper poetic lyrics or quiet outro with drifting diagonal window blinds gobo shadow and serif defocus reveal.",
+        props_summary="{ surfaceStyle [warm_wall|cream_paper|soft_charcoal], blindsAngleDeg, sunlightTint, textSlot?, wordSlotIds?[], words[] }",
+        recommended_shake="none",
+        recommended_transition="blur_dissolve",
+    ),
+    # --- B. Editorial / Phone / Vinyl / Lyrics ---
+    "DEVICE_CAMERA_INTRO": SceneModuleSpec(
+        module="DEVICE_CAMERA_INTRO",
+        group="Editorial, Phone & Music",
+        best_for="3D smartphone camera lenses intro zooming aggressively into the lens to launch a showcase.",
+        props_summary="{ deviceAssetSlot, lensGlint, zoomIntoLensAtEnd, words[min 1] }",
+        recommended_shake="subtle_handheld",
+        recommended_transition="whip_zoom",
+    ),
+    "PHONE_MOCKUP_STAGE": SceneModuleSpec(
+        module="PHONE_MOCKUP_STAGE",
+        group="Editorial, Phone & Music",
+        best_for="Tilted smartphone frame with Dynamic Island displaying a hero photo + kinetic captions.",
+        props_summary="{ deviceAssetSlot?, photoSlot, showDynamicIsland, initialTiltDeg, slideDownAtFrame?, words[] }",
+        recommended_shake="dreamy_float",
+        recommended_transition="slide_up",
+    ),
+    "SYNCED_LYRICS_VIEW": SceneModuleSpec(
+        module="SYNCED_LYRICS_VIEW",
+        group="Editorial, Phone & Music",
+        best_for="Apple Music / Spotify style scrolling synced lyrics view with album cover & song title.",
+        props_summary="{ coverPhotoSlot, songTitleSlot, tiltDeg, lines[{text, startFrame, endFrame, isFocusLine}] }",
+        recommended_shake="dreamy_float",
+        recommended_transition="cross_fade",
+    ),
+    "VINYL_TURNTABLE": SceneModuleSpec(
+        module="VINYL_TURNTABLE",
+        group="Editorial, Phone & Music",
+        best_for="Spinning vinyl LP turntable with album sleeve, center label photo, tonearm, and lyric hooks.",
+        props_summary="{ sleevePhotoSlot, centerLabelPhotoSlot, songTitleSlot, showTonearm, spinRpm, accentUnderline, words[] }",
+        recommended_shake="subtle_handheld",
+        recommended_transition="circular_iris",
+    ),
+    "RIBBON_PATH_TYPOGRAPHY": SceneModuleSpec(
+        module="RIBBON_PATH_TYPOGRAPHY",
+        group="Editorial, Phone & Music",
+        best_for="Flowing gradient SVG ribbon waves + paper plane flying along Bezier curve with clean editorial lyrics.",
+        props_summary="{ ribbonStyle [dual_edge_waves|diagonal_flow|minimal_lines], pathAssetSlot?, flightCues?[], words[min 1] }",
+        recommended_shake="none",
+        recommended_transition="cross_fade",
+    ),
+    "MUSIC_PLAYER_OUTRO": SceneModuleSpec(
+        module="MUSIC_PLAYER_OUTRO",
+        group="Editorial, Phone & Music",
+        best_for="Tilted frosted-glass music player card outro showing cover art, song title, subtitle, and progress bar.",
+        props_summary="{ deviceAssetSlot?, coverPhotoSlot, songTitleSlot, subtitleSlot, playerTintColor?, tiltDeg, displayElapsed, displayRemaining }",
+        recommended_shake="dreamy_float",
+        recommended_transition="blur_dissolve",
+    ),
+    # --- C. Core High-Energy / Code / Kinetic ---
+    "PHOTO_VELOCITY_CUT": SceneModuleSpec(
+        module="PHOTO_VELOCITY_CUT",
+        group="Jedag-Jedug & Velocity",
+        best_for="Classic TikTok Jedag-Jedug (JJ) beat-drop photo cuts with optional TikTok caption bars/pills, watermark, and outro flash.",
+        props_summary="{ photoSlots[min 1], cutFrames[min 1], flashOnCut, directionalBlur, overlayCaptionSlot?, secondaryCaptionSlot?, centerStickerAssetSlot?, watermarkSlot?, captionStyle, jjStyle, introFlash, flipBeatStep, captionHideAtFrame?, dropStartFrame?, outroStartFrame?, outroBgColor, stickerLines? }",
+        recommended_shake="none",
+        recommended_transition="whip_zoom",
+    ),
+    "KINETIC_TYPO_SOLO": SceneModuleSpec(
+        module="KINETIC_TYPO_SOLO",
+        group="3D Kinetic & Code",
+        best_for="High-impact kinetic typography scenes (editorial, neon 3D grid, red tiles, RGB glitch, ticker rings, glow particles, radar outro).",
+        props_summary="{ layout [center_stack|staggered_diagonal|big_hook], logoAssetSlot?, visualStyle, tickerText, hudLabel, echoSubtitle, showBottomWaveform, words[min 1] }",
+        recommended_shake="impact_micro",
+        recommended_transition="whip_pan_left",
+    ),
+    "CODE_EDITOR_WINDOW": SceneModuleSpec(
+        module="CODE_EDITOR_WINDOW",
+        group="3D Kinetic & Code",
+        best_for="3D macro VS Code typing editor with cursor-follow spring camera, neon syntax highlighting, error underlines, and optional terminal.",
+        props_summary="{ fileName, language, codeSnippet, theme [dark|monokai|dracula], typingSpeed, highlightLines[], showTerminalOutput, terminalText, tiltDeg, cameraMode [window|macro_follow], breadcrumb, errorTokens[], lineStartFrames?[] }",
+        recommended_shake="none",
+        recommended_transition="blur_dissolve",
+    ),
+    # --- D. Pack A — UI Storytelling, Analog Film, Print & Greeting ---
+    "IOS_CHAT_NOTIFICATION": SceneModuleSpec(
+        module="IOS_CHAT_NOTIFICATION",
+        group="UI, Film & Print (Pack A)",
+        best_for="iMessage, WhatsApp Dark, or iOS Lockscreen notification storytelling with bouncing typing indicator & glass bubbles.",
+        props_summary="{ bgPhotoSlot?, headerTitleSlot, style [imessage|whatsapp_dark|ios_lockscreen_notif], messages[{sender, text, textSlotId?, atFrame, isMe, timeLabel}] }",
+        recommended_shake="dreamy_float",
+        recommended_transition="slide_up",
+    ),
+    "FILM_STRIP_ROLL": SceneModuleSpec(
+        module="FILM_STRIP_ROLL",
+        group="UI, Film & Print (Pack A)",
+        best_for="Authentic 35mm analog film strip with sprocket holes & edge codes gliding and pausing softly on each photo.",
+        props_summary="{ photoSlots[min 1], orientation [vertical|horizontal], filmStockLabel, words[], stopDurationFrames }",
+        recommended_shake="subtle_handheld",
+        recommended_transition="film_burn",
+    ),
+    "NEWSPAPER_MAGAZINE_COLLAGE": SceneModuleSpec(
+        module="NEWSPAPER_MAGAZINE_COLLAGE",
+        group="UI, Film & Print (Pack A)",
+        best_for="Editorial newspaper/zine layout with masthead, giant serif headline, SVG brush highlighter sweep, and mono-to-color photo reveal.",
+        props_summary="{ mastheadSlot, issueDateSlot, headlineSlot, photoSlots[min 1], words[], highlightColor, paperTone [newsprint_warm|editorial_white|dark_zine] }",
+        recommended_shake="dreamy_float",
+        recommended_transition="paper_fold",
+    ),
+    "NOTES_STORY_TYPING": SceneModuleSpec(
+        module="NOTES_STORY_TYPING",
+        group="UI, Film & Print (Pack A)",
+        best_for="Apple Notes / lined journal storytelling with smooth typing caret, hand-drawn SVG circles/underlines, and taped mini photo.",
+        props_summary="{ dateHeaderSlot, titleSlot, photoSlot?, paperStyle [apple_notes_light|apple_notes_dark|lined_journal], lines[{text, textSlotId?, startFrame, endFrame, emphasis}] }",
+        recommended_shake="none",
+        recommended_transition="paper_fold",
+    ),
+    "SPOTIFY_WRAPPED_CARD": SceneModuleSpec(
+        module="SPOTIFY_WRAPPED_CARD",
+        group="UI, Film & Print (Pack A)",
+        best_for="Fluid animated mesh gradient + 3D beveled glass Wrapped card with diagonal specular sheen and animated stat count-up.",
+        props_summary="{ coverPhotoSlot, titleSlot, subtitleSlot, statNumberSlot?, statLabelSlot?, gradientColors[2..4], tiltDeg, words[] }",
+        recommended_shake="orbit_tilt",
+        recommended_transition="whip_spin",
+    ),
+    "CELEBRATION_GREETING_STAGE": SceneModuleSpec(
+        module="CELEBRATION_GREETING_STAGE",
+        group="UI, Film & Print (Pack A)",
+        best_for="Holiday, birthday, anniversary, or luxury promo greeting with arch/oval/stamp photo frame and minimalist architectural ornaments.",
+        props_summary="{ badgeTopSlot, mainTitleSlot, subtitleSlot, photoSlots[1..4], frameShape [arch|oval|rounded_card|stamp_scallop], mood [warm_festive|minimal_luxury|pastel_playful] }",
+        recommended_shake="dreamy_float",
+        recommended_transition="warm_sunlight_flare",
+    ),
+    "GLASS_ALBUM_SHOWCASE": SceneModuleSpec(
+        module="GLASS_ALBUM_SHOWCASE",
+        group="UI, Film & Print (Pack A)",
+        best_for="3D tilted frosted glass album/photo card over adaptive blurred backdrop with micro-waveform and rotating corner badge.",
+        props_summary="{ photoSlot, titleSlot, artistOrTagSlot, stickerAssetSlot?, words[], showWaveform }",
+        recommended_shake="orbit_tilt",
+        recommended_transition="blur_dissolve",
+    ),
+    # --- E. Pack B — Advanced Velocity, 3D Kinetic & Viral Motion ---
+    "JJ_MULTICAM_VELOCITY": SceneModuleSpec(
+        module="JJ_MULTICAM_VELOCITY",
+        group="Jedag-Jedug & Viral Motion (Pack B)",
+        best_for="Next-gen Alight Motion JJ velocity with 4 choreography patterns (alight_4step/whip_bounce/pendulum_swing/zoom_pump), MotionTile, velocity blur, and RGB split on beat.",
+        props_summary="{ photoSlots[min 1], cutFrames[min 1], choreography [alight_4step|whip_bounce|pendulum_swing|zoom_pump], flashIntensity, rgbSplitOnBeat, blurIntensity, words[] }",
+        recommended_shake="none",
+        recommended_transition="whip_zoom",
+    ),
+    "SPLIT_SCREEN_BENTO_BEAT": SceneModuleSpec(
+        module="SPLIT_SCREEN_BENTO_BEAT",
+        group="Jedag-Jedug & Viral Motion (Pack B)",
+        best_for="Multi-panel split screen / bento grid (2–4 photos) whose cells elastically resize and breathe in sync with beatFrames.",
+        props_summary="{ photoSlots[2..4], layout [split_vertical_2|split_horizontal_2|trio_asym|bento_4], animateOnBeat, gapPx, words[] }",
+        recommended_shake="none",
+        recommended_transition="shutter_slice",
+    ),
+    "THREE_D_CARD_CAROUSEL": SceneModuleSpec(
+        module="THREE_D_CARD_CAROUSEL",
+        group="Jedag-Jedug & Viral Motion (Pack B)",
+        best_for="3D perspective photo card showcase (curved_arc / stacked_deck / tilted_fan) with depth-blurred neighbors and elastic swipe-flip.",
+        props_summary="{ photoSlots[2..6], arrangement [curved_arc|stacked_deck|tilted_fan], switchEveryFrames, switchFrames?[], words[] }",
+        recommended_shake="dreamy_float",
+        recommended_transition="whip_spin",
+    ),
+    "KINETIC_3D_GRID_STAGE": SceneModuleSpec(
+        module="KINETIC_3D_GRID_STAGE",
+        group="Jedag-Jedug & Viral Motion (Pack B)",
+        best_for="Modular 3D perspective floor grid (cyber_blue / aggressive_red / mono_obsidian / acid_lime), 3D red tiles, marquee ticker, RGB glitch frames, and HUD code.",
+        props_summary="{ gridMood [cyber_blue|aggressive_red|mono_obsidian|acid_lime], showFloorGrid, showRedTiles3D, marqueeText?, hudCode?, rgbGlitchFrames[], words[min 1] }",
+        recommended_shake="impact_micro",
+        recommended_transition="glitch_tear",
+    ),
+    "VHS_RETRO_CAMCORDER": SceneModuleSpec(
+        module="VHS_RETRO_CAMCORDER",
+        group="Jedag-Jedug & Viral Motion (Pack B)",
+        best_for="90s handycam viewfinder (blinking REC, running timecode, battery/zoom bar, dateStamp) with horizontal VHS tracking glitch & handheld drift.",
+        props_summary="{ photoSlots[min 1], cutFrames[min 1], dateStamp, camLabel, showRecBlink, trackingGlitchIntensity, words[] }",
+        recommended_shake="none",
+        recommended_transition="film_burn",
+    ),
+    "MANGA_HALFTONE_PANEL": SceneModuleSpec(
+        module="MANGA_HALFTONE_PANEL",
+        group="Jedag-Jedug & Viral Motion (Pack B)",
+        best_for="Angled comic/manga panels (1–3 photos) with thick ink frames, halftone dot overlay, beat-pulsing radial action speedlines, and impact typography.",
+        props_summary="{ photoSlots[1..3], panelAngleDeg, accentColor, showSpeedlines, words[] }",
+        recommended_shake="none",
+        recommended_transition="shutter_slice",
+    ),
+    "AUDIO_SPECTRUM_STAGE": SceneModuleSpec(
+        module="AUDIO_SPECTRUM_STAGE",
+        group="Jedag-Jedug & Viral Motion (Pack B)",
+        best_for="Beat-reactive 60fps audio spectrum stage (circular_radar / mirror_bars / minimal_wave / orbit_rings) with optional cover disc & track title.",
+        props_summary="{ centerPhotoSlot?, titleSlot?, visualizerType [circular_radar|mirror_bars|minimal_wave|orbit_rings], accentColor, words[] }",
+        recommended_shake="dreamy_float",
+        recommended_transition="circular_iris",
+    ),
+}
+
+
+CURATED_FONT_GROUPS: dict[str, dict[str, Any]] = {
+    "Editorial & Luxury Serif": {
+        "fonts": [
+            "Playfair Display",
+            "Instrument Serif",
+            "Cormorant Garamond",
+            "DM Serif Display",
+            "Bodoni Moda",
+        ],
+        "vibe": "Poetic, romantic, sunlit minimalism, luxury greeting, newspaper/editorial headlines.",
+        "pair_with": "DM Sans / Plus Jakarta Sans / Caveat",
+    },
+    "Clean UI & Modern Sans": {
+        "fonts": [
+            "Plus Jakarta Sans",
+            "Inter",
+            "DM Sans",
+            "Outfit",
+            "Manrope",
+            "Poppins",
+        ],
+        "vibe": "Apple/iOS chat UI, music player cards, clean subtitles, modern storytelling.",
+        "pair_with": "Playfair Display / Syne / Space Grotesk",
+    },
+    "Bold Display, Kinetic & Promo": {
+        "fonts": [
+            "Syne",
+            "Space Grotesk",
+            "Bricolage Grotesque",
+            "Unbounded",
+            "Anton",
+            "Bebas Neue",
+            "Oswald",
+            "Archivo Black",
+            "Montserrat",
+        ],
+        "vibe": "Jedag-Jedug hooks, Manga/AMV impact, Spotify Wrapped, aggressive 3D kinetic lyrics, bold bento promos.",
+        "pair_with": "JetBrains Mono / Inter / Space Mono",
+    },
+    "Handwritten, Scrapbook & Polaroid": {
+        "fonts": [
+            "Caveat",
+            "Reenie Beanie",
+            "Shadows Into Light",
+            "Homemade Apple",
+            "Dancing Script",
+            "Satisfy",
+        ],
+        "vibe": "Scrapbook collage notes, Polaroid captions, personal diary/Apple Notes accents, warm analog film captions.",
+        "pair_with": "Cormorant Garamond / Instrument Serif / DM Sans",
+    },
+    "Tech, Coding, HUD & Cyber": {
+        "fonts": [
+            "JetBrains Mono",
+            "Space Mono",
+            "Fira Code",
+            "Orbitron",
+            "Silkscreen",
+            "VT323",
+        ],
+        "vibe": "VS Code 3D macro, VHS camcorder HUD, cyberpunk 3D grid, audio spectrum telemetry.",
+        "pair_with": "Unbounded / Archivo Black / Space Grotesk",
+    },
+}
+
+
+TRANSITION_DESCRIPTIONS: dict[str, str] = {
+    "cut": "Hard instant cut (zero overlap) for abrupt rhythmic switches.",
+    "cross_fade": "Smooth opacity dissolve for calm lyrical/editorial continuity.",
+    "whip_pan_left": "Fast horizontal whip-pan left with directional motion blur.",
+    "whip_pan_right": "Fast horizontal whip-pan right with directional motion blur.",
+    "whip_zoom": "High-velocity zoom punch transition (signature for JJ drops & lens entries).",
+    "whip_spin": "Elastic rotational spin transition (great for 3D carousels & Wrapped cards).",
+    "slide_up": "Clean vertical slide-up reveal (great for iOS chat / phone UI flows).",
+    "flash_white": "Bright exposure white flash peak fading cleanly into next scene.",
+    "blur_dissolve": "Soft optical defocus-to-sharp cross dissolve for dreamy/code transitions.",
+    "warm_sunlight_flare": "Golden warm light leak flare (signature for scrapbook, polaroid, celebration).",
+    "circular_iris": "Expanding radial iris wipe (signature for Vinyl Turntable & Audio Spectrum).",
+    "film_burn": "Analog 35mm warm amber light-burn splice (signature for Film Strip & VHS).",
+    "paper_fold": "Tactile 3D paper crease/fold transition (signature for Newspaper & Notes).",
+    "glitch_tear": "Horizontal RGB scanline tear (signature for Kinetic 3D Grid & cyber/AMV).",
+    "shutter_slice": "Crisp diagonal/vertical shutter slice (signature for Bento Beat & Manga Panel).",
+}
+
+
+STYLE_TO_BUILDING_BLOCKS_RULEBOOK = """
+=== STYLE-TO-BUILDING-BLOCKS MOTION DIRECTOR RULEBOOK ===
+NEVER lazily default every video to `PHOTO_VELOCITY_CUT` or `Plus Jakarta Sans`! Match the reference video's true visual DNA or user prompt to the exact building blocks below:
+
+1. SCRAPBOOK / POLAROID / POETIC ESTETIK:
+   - Modules: `SCRAPBOOK_COLLAGE_JOURNEY` -> `POLAROID_TABLE_SHOWCASE` -> `SUNLIT_MINIMAL_TYPO`
+   - Fonts: heading `"Cormorant Garamond"` or `"Instrument Serif"`, body `"Caveat"` or `"DM Sans"`
+   - FX & Look: `colorGrade: "warm_kodak"` or `"pastel_dream"`, `globalFx: { paperTexture: 0.25, filmGrain: 0.16, lightLeak: "warm_amber", goboShadow: "window_blinds" }`
+   - Transitions & Shake: `warm_sunlight_flare` / `blur_dissolve`, shake `"none"` or `"dreamy_float"`
+
+2. CHAT STORY / DM / LATE NIGHT CONFESSION:
+   - Modules: `IOS_CHAT_NOTIFICATION` -> `NOTES_STORY_TYPING` -> `GLASS_ALBUM_SHOWCASE` (or `MUSIC_PLAYER_OUTRO`)
+   - Fonts: heading `"Plus Jakarta Sans"` or `"Instrument Serif"`, body `"Inter"`
+   - FX & Look: `colorGrade: "cool_cinema"` or `"moody_teal"`, `globalFx: { vignette: 0.28, filmGrain: 0.12 }`
+   - Transitions & Shake: `slide_up` / `blur_dissolve`, shake `"dreamy_float"` or `"none"`
+
+3. ANALOG 35MM FILM / NOSTALGIA / TRAVEL REEL:
+   - Modules: `FILM_STRIP_ROLL` + `VHS_RETRO_CAMCORDER` + `POLAROID_TABLE_SHOWCASE`
+   - Fonts: heading `"Playfair Display"` or `"VT323"`, body `"Caveat"` or `"Space Mono"`
+   - FX & Look: `colorGrade: "warm_kodak"` or `"muted_film"`, `globalFx: { filmGrain: 0.34, vignette: 0.32, lightLeak: "vintage_burn" }`
+   - Transitions & Shake: `film_burn`, shake `"subtle_handheld"`
+
+4. EDITORIAL PRINT / MAGAZINE / STORYTELLING ZINE:
+   - Modules: `NEWSPAPER_MAGAZINE_COLLAGE` + `NOTES_STORY_TYPING` + `RIBBON_PATH_TYPOGRAPHY`
+   - Fonts: heading `"Playfair Display"` or `"Bodoni Moda"`, body `"DM Sans"` or `"Reenie Beanie"`
+   - FX & Look: `colorGrade: "bw_editorial"` or `"muted_film"`, `globalFx: { paperTexture: 0.32, filmGrain: 0.18 }`
+   - Transitions & Shake: `paper_fold`, shake `"none"` or `"dreamy_float"`
+
+5. JEDAG-JEDUG (JJ) / ALIGHT MOTION VELOCITY / BASS DROP (ONLY when genuinely JJ/velocity!):
+   - Modules: Calm intro scene before `dropFrame` (e.g. `PHOTO_VELOCITY_CUT` with `shakePreset: "none"`, or `THREE_D_CARD_CAROUSEL` / `VHS_RETRO_CAMCORDER`) -> Beat drop using `JJ_MULTICAM_VELOCITY` (or `PHOTO_VELOCITY_CUT`) + `SPLIT_SCREEN_BENTO_BEAT` + `AUDIO_SPECTRUM_STAGE` outro
+   - Fonts: heading `"Unbounded"` or `"Anton"` or `"Syne"`, body `"Space Grotesk"` or `"JetBrains Mono"`
+   - FX & Look: `colorGrade: "cyber_neon"` or `"cool_cinema"`, `globalFx: { chromaticEdge: 0.22, vignette: 0.35 }`
+   - Transitions & Shake: `whip_zoom` / `whip_spin` / `shutter_slice`, shake `"alight_bounce"` / `"beat_punch"` (or `"none"` inside `JJ_MULTICAM_VELOCITY` since it runs its own 4-step Alight Motion physics)
+
+6. 3D KINETIC LYRICS / AGGRESSIVE EDIT / AMV / MANGA:
+   - Modules: `KINETIC_3D_GRID_STAGE` + `MANGA_HALFTONE_PANEL` + `KINETIC_TYPO_SOLO` + `AUDIO_SPECTRUM_STAGE`
+   - Fonts: heading `"Anton"` or `"Archivo Black"` or `"Bebas Neue"`, body `"JetBrains Mono"` or `"Orbitron"`
+   - FX & Look: `colorGrade: "cyber_neon"` or `"bw_editorial"`, `globalFx: { scanlines: 0.16, halftoneDots: 0.12, vignette: 0.35 }`
+   - Transitions & Shake: `glitch_tear` / `shutter_slice` / `whip_pan_left`, shake `"impact_micro"` or `"heavy_bass"`
+
+7. SPOTIFY WRAPPED / MUSIC SHOWCASE / PHONE & VINYL:
+   - Modules: `DEVICE_CAMERA_INTRO` -> `PHONE_MOCKUP_STAGE` -> `SYNCED_LYRICS_VIEW` -> `VINYL_TURNTABLE` -> `SPOTIFY_WRAPPED_CARD` / `GLASS_ALBUM_SHOWCASE` / `MUSIC_PLAYER_OUTRO`
+   - Fonts: heading `"Bricolage Grotesque"` or `"Outfit"` or `"Syne"`, body `"Manrope"` or `"DM Sans"`
+   - FX & Look: `colorGrade: "cool_cinema"` or `"none"`, `globalFx: { lightLeak: "prism_rainbow", particles: "floating_dust" }`
+   - Transitions & Shake: `whip_zoom` / `circular_iris` / `whip_spin`, shake `"orbit_tilt"` or `"dreamy_float"`
+
+8. CELEBRATION / HOLIDAY / BIRTHDAY / ANNIVERSARY / LUXURY PROMO:
+   - Modules: `CELEBRATION_GREETING_STAGE` + `POLAROID_TABLE_SHOWCASE` + `SUNLIT_MINIMAL_TYPO`
+   - Fonts: heading `"Bodoni Moda"` or `"DM Serif Display"`, body `"Dancing Script"` or `"Plus Jakarta Sans"`
+   - FX & Look: `colorGrade: "sunset_golden"` or `"pastel_dream"`, `globalFx: { particles: "bokeh_warm" or "snow_soft", lightLeak: "rose_glow", vignette: 0.22 }`
+   - Transitions & Shake: `warm_sunlight_flare` / `cross_fade`, shake `"dreamy_float"`
+
+9. CODING / DEVELOPER / LYRICS IN VS CODE:
+   - Modules: `CODE_EDITOR_WINDOW` (`cameraMode: "macro_follow"`) + `KINETIC_3D_GRID_STAGE` + `AUDIO_SPECTRUM_STAGE`
+   - Fonts: heading `"JetBrains Mono"` or `"Fira Code"`, body `"Space Mono"`
+   - FX & Look: `colorGrade: "moody_teal"` or `"cool_cinema"`, `globalFx: { scanlines: 0.12, vignette: 0.42 }`
+   - Transitions & Shake: `blur_dissolve` / `glitch_tear`, shake `"none"`
+""".strip()
+
+
+def get_catalog_stats() -> dict[str, int]:
+    """Return canonical counts synced directly with Pydantic blueprint types."""
+    return {
+        "scene_modules": len(ALL_SCENE_MODULES),
+        "curated_fonts": len(ALL_CURATED_FONTS),
+        "transitions": len(ALL_TRANSITIONS),
+        "text_animations": len(ALL_TEXT_ANIMATIONS),
+        "text_styles": len(ALL_TEXT_STYLES),
+        "shake_presets": len(ALL_SHAKE_PRESETS),
+        "post_fx_sliders": len(GLOBAL_POST_FX_SLIDERS),
+        "light_leaks": len(ALL_LIGHT_LEAKS),
+        "gobo_shadows": len(ALL_GOBO_SHADOWS),
+        "particles": len(ALL_PARTICLES),
+        "color_grades": len(ALL_COLOR_GRADES),
+    }
+
+
+def build_director_catalog_prompt() -> str:
+    """Render the complete 26-module, 32-font, 15-transition, and Global FX catalog for Gemini."""
+    grouped: dict[str, list[SceneModuleSpec]] = {}
+    for mod_name in ALL_SCENE_MODULES:
+        spec = SCENE_MODULE_REGISTRY.get(mod_name)
+        if spec is None:
+            continue
+        grouped.setdefault(spec.group, []).append(spec)
+
+    lines: list[str] = [
+        f"Available OneRemo Motion Engine Catalog ({len(ALL_SCENE_MODULES)} Scene Modules, {len(ALL_CURATED_FONTS)} Curated Fonts, {len(ALL_TRANSITIONS)} Transitions, {len(ALL_TEXT_ANIMATIONS)} Text Animations, {len(ALL_COLOR_GRADES)} Color Grades, 60fps):"
+    ]
+
+    idx = 1
+    for group_name, specs in grouped.items():
+        lines.append(f"\n[{group_name}]")
+        for s in specs:
+            lines.append(
+                f"{idx}. {s.module}: {s.best_for}\n"
+                f"   props: {s.props_summary}\n"
+                f"   defaults: shake={s.recommended_shake}, transitionOut={s.recommended_transition}"
+            )
+            idx += 1
+
+    lines.append("\n[32 CURATED GOOGLE FONTS — Pick cohesive heading+body pairs!]")
+    for grp, info in CURATED_FONT_GROUPS.items():
+        font_list = ", ".join(f'"{f}"' for f in info["fonts"])
+        lines.append(f"- {grp}: {font_list} | Vibe: {info['vibe']}")
+
+    lines.append("\n[15 TRANSITION TYPES (durationFrames 10..24 when not 'cut')]")
+    for t_name in ALL_TRANSITIONS:
+        desc = TRANSITION_DESCRIPTIONS.get(t_name, t_name)
+        lines.append(f"- {t_name}: {desc}")
+
+    lines.append(
+        "\n[TEXT ANIMATIONS & STYLES]\n"
+        f"- animation ({len(ALL_TEXT_ANIMATIONS)}): {', '.join(ALL_TEXT_ANIMATIONS)}\n"
+        f"- textStyle ({len(ALL_TEXT_STYLES)}): {', '.join(ALL_TEXT_STYLES)}"
+    )
+
+    lines.append(
+        "\n[CAMERA & GLOBAL POST-FX]\n"
+        f"- camera.easing: linear, easeOut, easeInOut, expoOut, springSnappy, springSmooth\n"
+        f"- camera.shakePreset ({len(ALL_SHAKE_PRESETS)}): {', '.join(ALL_SHAKE_PRESETS)}\n"
+        f"- globalFx sliders (0.0..1.0): {', '.join(GLOBAL_POST_FX_SLIDERS)}\n"
+        f"- globalFx.lightLeak: {', '.join(ALL_LIGHT_LEAKS)}\n"
+        f"- globalFx.goboShadow: {', '.join(ALL_GOBO_SHADOWS)}\n"
+        f"- globalFx.particles: {', '.join(ALL_PARTICLES)}\n"
+        f"- colorGrade ({len(ALL_COLOR_GRADES)}): {', '.join(ALL_COLOR_GRADES)}"
+    )
+
+    lines.append(
+        "\nSTRICT BLUEPRINT CONSTRAINTS:\n"
+        '- version MUST be "1.0".\n'
+        "- meta: width in {1080, 1920}, height in {1920, 1080, 1350}, fps MUST be 60, durationInFrames 60..7200.\n"
+        "- All hex colors MUST match ^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$.\n"
+        "- All slotId and scene id MUST match ^[a-z0-9_]+$.\n"
+        "- Every photoSlot / textSlot / wordSlotIds / assetSlot referenced in scenes MUST exist in editableSlots."
+    )
+    return "\n".join(lines)
+
+
+def build_style_rulebook_prompt() -> str:
+    return STYLE_TO_BUILDING_BLOCKS_RULEBOOK
+
+
+def normalize_curated_font(value: Any, fallback: str = "Plus Jakarta Sans") -> str:
+    if isinstance(value, str):
+        stripped = value.strip()
+        if stripped in ALL_CURATED_FONTS:
+            return stripped
+        lower_map = {f.lower(): f for f in ALL_CURATED_FONTS}
+        if stripped.lower() in lower_map:
+            return lower_map[stripped.lower()]
+    return fallback
+
+
+def normalize_transition_type(value: Any, fallback: str = "cross_fade") -> str:
+    if isinstance(value, str):
+        cleaned = value.strip().lower().replace("-", "_").replace(" ", "_")
+        if cleaned in ALL_TRANSITIONS:
+            return cleaned
+    return fallback
+
+
+def normalize_shake_preset(value: Any, fallback: str = "none") -> str:
+    if isinstance(value, str):
+        cleaned = value.strip().lower().replace("-", "_").replace(" ", "_")
+        if cleaned in ALL_SHAKE_PRESETS:
+            return cleaned
+    return fallback
+
+
+def normalize_color_grade(value: Any) -> str:
+    if isinstance(value, str):
+        cleaned = value.strip().lower().replace("-", "_").replace(" ", "_")
+        if cleaned in ALL_COLOR_GRADES:
+            return cleaned
+    return "none"
