@@ -112,9 +112,19 @@ class UserAssetResponse(ORMModel):
     original_name: str
     storage_key: str
     public_url: str
+    cutout_url: Optional[str] = None
     width: Optional[int] = None
     height: Optional[int] = None
     created_at: datetime
+
+
+class RembgResponse(BaseModel):
+    cutout_url: str
+    storage_key: str
+    engine: str
+    width: Optional[int] = None
+    height: Optional[int] = None
+    asset_id: Optional[UUID] = None
 
 
 # -----------------------------------------------------------------------------

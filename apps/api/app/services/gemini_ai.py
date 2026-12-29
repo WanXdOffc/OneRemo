@@ -13,6 +13,7 @@ from app.core.config import REPO_ROOT, settings
 from app.schemas.blueprint import MotionTemplateBlueprint
 from app.services.audio_analyzer import MediaAnalysisResult
 from app.services.catalog_registry import (
+    ALL_BORDER_FRAME_STYLES,
     ALL_COLOR_GRADES,
     ALL_CURATED_FONTS,
     ALL_GOBO_SHADOWS,
@@ -20,6 +21,7 @@ from app.services.catalog_registry import (
     ALL_PARTICLES,
     ALL_SCENE_MODULES,
     ALL_SHAKE_PRESETS,
+    ALL_STOP_MOTION_FPS,
     ALL_TEXT_ANIMATIONS,
     ALL_TEXT_STYLES,
     ALL_TRANSITIONS,
@@ -29,6 +31,10 @@ from app.services.catalog_registry import (
     normalize_curated_font,
     normalize_shake_preset,
     normalize_transition_type,
+)
+from app.services.skill_loader import (
+    compose_pass2_skills_block,
+    get_pass1_deconstruction_skill_block,
 )
 from app.services.tiktok_scraper import compress_video_for_gemini
 
@@ -74,6 +80,12 @@ ALL_SCENE_MODULE_LITERALS = Literal[
     "MANGA_HALFTONE_PANEL",
     "AUDIO_SPECTRUM_STAGE",
     "FREEFORM_MOTION_CANVAS",
+    "NOTEBOOK_STAMP_COLLAGE",
+    "PUZZLE_DUO_STAGE",
+    "POPART_SPEECH_STARBURST",
+    "AIRMAIL_AIRPLANE_REVEAL",
+    "DUOTONE_VINYL_CUTOUT",
+    "POSTAGE_STAMP_LETTER_FINALE",
 ]
 
 
@@ -115,6 +127,7 @@ class ObservedText(BaseModel):
 
 class VisionObservation(BaseModel):
     primaryStyle: Literal[
+        "PAPER_CRAFT_POPART",
         "SCRAPBOOK_COLLAGE",
         "EDITORIAL_PHONE_VINYL",
         "JJ_VELOCITY",
@@ -133,6 +146,25 @@ class VisionObservation(BaseModel):
     scenesObserved: list[ObservedScene] = Field(min_length=1, max_length=15)
     onScreenTexts: list[ObservedText] = Field(default_factory=list)
     visualElements: list[str] = Field(default_factory=list)
+    usesSubjectCutouts: bool = Field(default=False)
+    hasStopMotionFeel: bool = Field(default=False)
+    detectedGraphicElements: list[str] = Field(default_factory=list)
+    motionGrammar: str = Field(default="smooth 60fps editorial motion", max_length=320)
+    pacingProfile: Literal[
+        "slow_poetic",
+        "building_contrast",
+        "rhythmic_editorial",
+        "high_energy_cuts",
+        "mixed_dynamic",
+    ] = "rhythmic_editorial"
+    visualDensity: Literal[
+        "minimal",
+        "balanced",
+        "rich_collage",
+        "kinetic_dense",
+    ] = "balanced"
+    freeformOpportunities: list[str] = Field(default_factory=list)
+    requiredSkills: list[str] = Field(default_factory=list)
     observedFontStyle: str = Field(default="modern editorial", max_length=160)
     recommendedFontHeading: Optional[str] = Field(default=None, max_length=80)
     recommendedFontBody: Optional[str] = Field(default=None, max_length=80)
@@ -498,6 +530,10 @@ def _pre_normalize_raw_blueprint(raw_in: dict[str, Any]) -> dict[str, Any]:
             gfx["goboShadow"] = "none"
         if "particles" in gfx and gfx["particles"] not in ALL_PARTICLES:
             gfx["particles"] = "none"
+        if "borderFrameStyle" in gfx and gfx["borderFrameStyle"] not in ALL_BORDER_FRAME_STYLES:
+            gfx["borderFrameStyle"] = "none"
+        if "stopMotionFps" in gfx and gfx["stopMotionFps"] not in ALL_STOP_MOTION_FPS:
+            gfx["stopMotionFps"] = 60
 
     scenes = raw_in.get("scenes")
     if isinstance(scenes, list):
@@ -667,6 +703,8 @@ def bind_user_assets_and_sanitize(
     for idx, slot in enumerate(photo_slots):
         if idx < len(photos_assets):
             slot["defaultUrl"] = photos_assets[idx]["public_url"]
+            if photos_assets[idx].get("cutout_url"):
+                slot["cutoutUrl"] = photos_assets[idx]["cutout_url"]
         elif not _is_valid_media_url(slot.get("defaultUrl", "")):
             slot["defaultUrl"] = photo_fallbacks[idx % len(photo_fallbacks)]
 
@@ -677,14 +715,15 @@ def bind_user_assets_and_sanitize(
             while slot_id in existing_ids:
                 slot_id += "_u"
             existing_ids.add(slot_id)
-            photo_slots.append(
-                {
-                    "slotId": slot_id,
-                    "label": photos_assets[idx].get("original_name") or f"Foto {idx + 1}",
-                    "defaultUrl": photos_assets[idx]["public_url"],
-                    "aspectHint": aspect_hint,
-                }
-            )
+            new_slot: dict[str, Any] = {
+                "slotId": slot_id,
+                "label": photos_assets[idx].get("original_name") or f"Foto {idx + 1}",
+                "defaultUrl": photos_assets[idx]["public_url"],
+                "aspectHint": aspect_hint,
+            }
+            if photos_assets[idx].get("cutout_url"):
+                new_slot["cutoutUrl"] = photos_assets[idx]["cutout_url"]
+            photo_slots.append(new_slot)
     raw["editableSlots"]["photos"] = photo_slots
 
     # Ensure every photoSlot referenced by scenes exists in editableSlots.photos, and distribute uploaded user photos
@@ -735,9 +774,28 @@ def bind_user_assets_and_sanitize(
             elif mod == "CELEBRATION_GREETING_STAGE":
                 cur = [p for p in (props.get("photoSlots") or []) if p in valid_photo_ids]
                 props["photoSlots"] = (cur or valid_photo_ids)[:4]
-            elif mod in ("PHONE_MOCKUP_STAGE", "GLASS_ALBUM_SHOWCASE"):
+            elif mod in (
+                "PHONE_MOCKUP_STAGE",
+                "GLASS_ALBUM_SHOWCASE",
+                "NOTEBOOK_STAMP_COLLAGE",
+                "POPART_SPEECH_STARBURST",
+                "AIRMAIL_AIRPLANE_REVEAL",
+                "DUOTONE_VINYL_CUTOUT",
+            ):
                 if props.get("photoSlot") not in valid_photo_ids:
                     props["photoSlot"] = valid_photo_ids[0]
+            elif mod == "PUZZLE_DUO_STAGE":
+                if props.get("photoSlotA") not in valid_photo_ids:
+                    props["photoSlotA"] = valid_photo_ids[0]
+                if props.get("photoSlotB") not in valid_photo_ids:
+                    props["photoSlotB"] = valid_photo_ids[min(1, len(valid_photo_ids) - 1)]
+            elif mod == "POSTAGE_STAMP_LETTER_FINALE":
+                if props.get("mainPhotoSlot") not in valid_photo_ids:
+                    props["mainPhotoSlot"] = valid_photo_ids[0]
+                cur_pol = [p for p in (props.get("polaroidPhotoSlots") or []) if p in valid_photo_ids]
+                if len(photos_assets) > len(cur_pol):
+                    cur_pol = valid_photo_ids[:6]
+                props["polaroidPhotoSlots"] = cur_pol or valid_photo_ids[:4]
             elif mod in ("IOS_CHAT_NOTIFICATION", "NOTES_STORY_TYPING"):
                 key_name = "bgPhotoSlot" if mod == "IOS_CHAT_NOTIFICATION" else "photoSlot"
                 if props.get(key_name) and props[key_name] not in valid_photo_ids:
@@ -941,46 +999,49 @@ def _run_vision_pass_1(
         analysis.target_dimensions if analysis is not None else (1080, 1920, "9:16")
     )
     dur_sec = analysis.duration_sec if analysis is not None else 15.0
+    deconstruction_skill = get_pass1_deconstruction_skill_block()
 
     pass1_prompt = f"""
 TONTON video referensi ini dari detik 0.0 sampai akhir ({dur_sec:.2f} detik) dan DENGARKAN audio/liriknya dengan teliti!
-JANGAN menebak-nebak — laporkan HANYA apa yang BENAR-BENAR kamu lihat di layar dan dengar di audio.
+JANGAN menebak-nebak dan JANGAN memaksa video masuk ke satu kotak genre sempit — laporkan HANYA apa yang BENAR-BENAR kamu lihat di layar dan dengar di audio.
 
-Tugasmu (PASS 1 — Observasi Visual, Mood, Tempo, Elemen Visual, Gaya Font & Lirik Murni):
-1. Tentukan `primaryStyle` yang PALING AKURAT sesuai isi video:
-   - `SCRAPBOOK_COLLAGE`: kolase kertas/scrapbook, jalur garis tipis, tag pil kata/lirik, papan foto Polaroid di meja kayu, atau outro puitis cahaya jendela.
-   - `CHAT_UI_STORY`: gelembung chat iMessage / WhatsApp / notifikasi lockscreen HP + storytelling teks.
-   - `ANALOG_FILM_VHS`: gulungan pita film analog 35mm, viewfinder kamera handycam VHS (`REC`, timestamp, tracking glitch).
-   - `EDITORIAL_PRINT_NOTES`: koran/majalah editorial, coretan stabilo, atau Apple Notes / jurnal ketikan.
-   - `CELEBRATION_GREETING`: ucapan liburan, ulang tahun, anniversary, bingkai arch/oval/perangko estetik.
-   - `EDITORIAL_PHONE_VINYL`: kamera HP, mockup HP, layar lirik musik, piringan vinyl, pita gelombang.
-   - `MUSIC_WRAPPED_SPECTRUM`: kartu Spotify Wrapped gradient 3D, kartu album frosted glass, atau panggung visualisasi audio spectrum.
-   - `JJ_VELOCITY`: HANYA jika video benar-benar bergaya Jedag-Jedug / Velocity Cut cepat dengan hentakan beat/bento/carousel keras!
-   - `MANGA_COMIC`: panel komik/manga miring, halftone dots, speedlines aksi.
-   - `VSCODE_MACRO`: tampilan mengetik kode editor / terminal.
-   - `KINETIC_LYRICS_3D`: tipografi kinetik 3D gelap/neon/grid perspektif/glitch agresif.
-   - `MINIMAL_TYPOGRAPHY`: teks puitis/minimalis tenang di atas latar tekstur/cahaya.
-   - `MIXED_MOTION`: kombinasi multi-babak motion graphics lintas gaya.
-2. Catat `colorPalette` (hex #RRGGBB), `visualElements[]` (daftar elemen nyata seperti `ios_chat`, `film_strip`, `polaroid`, `newspaper`, `apple_notes`, `wrapped_card`, `greeting_arch`, `glass_album`, `jj_velocity`, `bento_split`, `3d_carousel`, `3d_grid`, `vhs_hud`, `manga_panel`, `audio_spectrum`, `vscode`, `scrapbook`), `observedFontStyle`, serta sarankan `recommendedFontHeading` & `recommendedFontBody` (dari 32 Curated Fonts) dan `recommendedColorGrade`.
-3. Pecah video menjadi `scenesObserved[]` yang akurat dari detik 0 sampai {dur_sec:.2f}s (`startSec`, `endSec`, `visualDescription`, `cameraMotion`, `backgroundTexture`, `photoCountInScene`, dan `suggestedModule` dari seluruh 27 modul yang tersedia termasuk `FREEFORM_MOTION_CANVAS`).
+{deconstruction_skill}
+
+Tugasmu (PASS 1 — Dekonstruksi Forensik Bebas-Genre: Motion Grammar, Pacing, Density, Cutout, Stop-Motion, Freeform Opportunities, Required Skills & Lirik Verbatim):
+1. Tentukan `primaryStyle` yang paling dekat (hanya sebagai petunjuk kasar, BUKAN kotak kaku), lalu wajib isi parameter dekonstruksi objektif:
+   - `motionGrammar`: deskripsi konkret kurva gerak & fisika yang benar-benar terlihat (misal `"snappy zoom-in with slow drift"`, `"15fps collage stop-motion with slamming stamps"`, `"continuous 3D camera glide"`).
+   - `pacingProfile`: `"slow_poetic" | "building_contrast" | "rhythmic_editorial" | "high_energy_cuts" | "mixed_dynamic"`.
+   - `visualDensity`: `"minimal" | "balanced" | "rich_collage" | "kinetic_dense"`.
+   - `freeformOpportunities[]`: babak mana saja yang sebaiknya dibangun kustom menggunakan `FREEFORM_MOTION_CANVAS` agar jauh lebih akurat & orisinal daripada memaksa modul preset.
+   - `requiredSkills[]`: pilih **4 sampai 6 ID skill** paling relevan dari daftar 11 Dynamic Skills Tier 2–4 di atas (JANGAN masukkan `01/02/03/15`).
+2. Deteksi eksplisit sinyal Mixed-Media / Paper-Craft:
+   - `usesSubjectCutouts`: `true` jika subjek manusia/objek di video dipotong tanpa latar (stiker cutout / white outline / duotone shadow echo).
+   - `hasStopMotionFeel`: `true` jika gerak/boil animasi terasa patah-patah estetik ala stop-motion kertas (~12–15fps).
+   - `detectedGraphicElements`: daftar elemen grafis yang benar-benar terlihat (misal `["rubber_stamp", "comic_bubble", "puzzle", "paper_airplane", "postage_stamp", "sunburst", "notebook_paper", "pencil_scribble", "ransom_tape", "vinyl_cutout", "pop_flowers", "megaphone", "airmail_letter"]`).
+3. Catat `colorPalette` (hex #RRGGBB), `visualElements[]`, `observedFontStyle`, serta sarankan `recommendedFontHeading` & `recommendedFontBody` (dari {len(ALL_CURATED_FONTS)} Curated Fonts) dan `recommendedColorGrade`.
+4. Pecah video menjadi `scenesObserved[]` yang akurat dari detik 0 sampai {dur_sec:.2f}s (`startSec`, `endSec`, `visualDescription`, `cameraMotion`, `backgroundTexture`, `photoCountInScene`, dan `suggestedModule` dari seluruh {len(ALL_SCENE_MODULES)} modul termasuk 6 modul Pack C & `FREEFORM_MOTION_CANVAS`).
    - JANGAN menyarankan `PHOTO_VELOCITY_CUT` atau `JJ_MULTICAM_VELOCITY` kecuali babaknya benar-benar Jedag-Jedug / velocity beat drop!
-4. Transkripsikan VERBATIM LENGKAP semua `onScreenTexts[]` yang tampil di layar ATAU dinyanyikan dalam lirik beserta estimasi `startSec`, `endSec`, dan `styleHint`.
-5. Evaluasi apakah video memiliki teknik/layout/gerakan kustom yang belum sepenuhnya dicakup oleh modul preset standar:
-   - Set `needsFreeformCanvas: true` jika ada babak dengan komposisi multi-layer unik, kurva gerak/bezier kustom, masking clip-path, jalur SVG kustom, atau parallax 3D kustom.
-   - Daftarkan teknik visual baru/unik tersebut di `novelVisualTechniques[]` (contoh: `["3d glass card parallax tilt", "custom bezier curved text mask reveal", "svg ribbon line drawing over beat-reactive photo"]`).
-
-{STYLE_RULEBOOK}
+5. Transkripsikan VERBATIM LENGKAP semua `onScreenTexts[]` yang tampil di layar ATAU dinyanyikan dalam lirik beserta estimasi `startSec`, `endSec`, dan `styleHint`.
+6. Set `needsFreeformCanvas: true` jika ada babak dengan komposisi/gerak unik, dan daftarkan di `novelVisualTechniques[]` & `freeformOpportunities[]`.
 
 {SCENE_CATALOG_SUMMARY}
 
 Kembalikan HANYA 1 objek JSON valid dengan struktur persis berikut (tanpa markdown fence):
 {{
-  "primaryStyle": "SCRAPBOOK_COLLAGE | CHAT_UI_STORY | ANALOG_FILM_VHS | EDITORIAL_PRINT_NOTES | CELEBRATION_GREETING | EDITORIAL_PHONE_VINYL | MUSIC_WRAPPED_SPECTRUM | JJ_VELOCITY | MANGA_COMIC | VSCODE_MACRO | KINETIC_LYRICS_3D | MINIMAL_TYPOGRAPHY | MIXED_MOTION",
+  "primaryStyle": "PAPER_CRAFT_POPART | SCRAPBOOK_COLLAGE | CHAT_UI_STORY | ANALOG_FILM_VHS | EDITORIAL_PRINT_NOTES | CELEBRATION_GREETING | EDITORIAL_PHONE_VINYL | MUSIC_WRAPPED_SPECTRUM | JJ_VELOCITY | MANGA_COMIC | VSCODE_MACRO | KINETIC_LYRICS_3D | MINIMAL_TYPOGRAPHY | MIXED_MOTION",
+  "motionGrammar": "deskripsi kurva gerak & fisika nyata di video",
+  "pacingProfile": "slow_poetic | building_contrast | rhythmic_editorial | high_energy_cuts | mixed_dynamic",
+  "visualDensity": "minimal | balanced | rich_collage | kinetic_dense",
+  "freeformOpportunities": ["0.0s-3.5s: alasan & tata letak kustom untuk FREEFORM_MOTION_CANVAS"],
+  "requiredSkills": ["04-camera-cinematography", "06-motivated-transitions", "09-kinetic-typography-craft", "13-freeform-canvas-mastery"],
   "colorPalette": {{ "background": "#RRGGBB", "primaryText": "#RRGGBB", "accent": "#RRGGBB", "secondaryAccent": "#RRGGBB" }},
   "visualElements": ["element_1", "element_2"],
-  "observedFontStyle": "serif editorial / bold display / handwritten / monospace hud",
-  "recommendedFontHeading": "Nama Font dari 32 Curated Fonts",
-  "recommendedFontBody": "Nama Font dari 32 Curated Fonts",
+  "usesSubjectCutouts": false,
+  "hasStopMotionFeel": false,
+  "detectedGraphicElements": ["rubber_stamp", "sunburst"],
+  "observedFontStyle": "retro bubble / comic stamp / serif editorial / bold display / handwritten / monospace hud",
+  "recommendedFontHeading": "Nama Font dari 58 Curated Fonts",
+  "recommendedFontBody": "Nama Font dari 58 Curated Fonts",
   "recommendedColorGrade": "warm_kodak | cool_cinema | bw_editorial | pastel_dream | cyber_neon | muted_film | sunset_golden | moody_teal | none",
   "needsFreeformCanvas": false,
   "novelVisualTechniques": ["teknik visual unik jika ada"],
@@ -989,10 +1050,10 @@ Kembalikan HANYA 1 objek JSON valid dengan struktur persis berikut (tanpa markdo
       "startSec": 0.0,
       "endSec": 5.5,
       "visualDescription": "deskripsi singkat visual babak ini",
-      "cameraMotion": "smooth glide / slow zoom-out / beat velocity",
-      "backgroundTexture": "warm paper / wood table / dark 3d grid / vhs tape",
-      "photoCountInScene": 0,
-      "suggestedModule": "SCRAPBOOK_COLLAGE_JOURNEY"
+      "cameraMotion": "smooth glide / stop-motion pop / slow zoom-out / beat velocity",
+      "backgroundTexture": "notebook lined / comic sunburst / blueprint grid / warm paper / dark 3d grid",
+      "photoCountInScene": 1,
+      "suggestedModule": "NOTEBOOK_STAMP_COLLAGE"
     }}
   ],
   "onScreenTexts": [
@@ -1017,9 +1078,11 @@ Kembalikan HANYA 1 objek JSON valid dengan struktur persis berikut (tanpa markdo
 
     texts_preview = [t.text for t in observation.onScreenTexts[:6]]
     print(
-        f"[VISION PASS 1] style={observation.primaryStyle}, resolution={target_w}x{target_h} ({aspect}), "
+        f"[VISION PASS 1] style={observation.primaryStyle}, pacing={observation.pacingProfile}, "
+        f"density={observation.visualDensity}, resolution={target_w}x{target_h} ({aspect}), "
         f"scenes_count={len(observation.scenesObserved)}, texts_count={len(observation.onScreenTexts)}, "
-        f"needsFreeform={observation.needsFreeformCanvas}, novel={observation.novelVisualTechniques[:4]}, "
+        f"cutouts={observation.usesSubjectCutouts}, stopMotion={observation.hasStopMotionFeel}, "
+        f"requiredSkills={observation.requiredSkills}, freeformOpps={len(observation.freeformOpportunities)}, "
         f"texts_preview={texts_preview} | model={pass1_model}",
         flush=True,
     )
@@ -1158,6 +1221,7 @@ def _run_pass2_and_cleanup_sync(
             "role": a.get("role"),
             "original_name": a.get("original_name"),
             "public_url": a.get("public_url"),
+            "cutout_url": a.get("cutout_url"),
             "width": a.get("width"),
             "height": a.get("height"),
         }
@@ -1225,22 +1289,87 @@ def _run_pass2_and_cleanup_sync(
         else:
             recalled_block = "(Belum ada resep terverifikasi yang dipanggil dari memori.)"
 
+        # Compose Orthogonal Motion Craft Skills (Tier 1 Core [3] + Dynamic Tier 2-4 [4..6] + Anti-Copy Guard)
+        composed_skills = compose_pass2_skills_block(
+            observation=observation,
+            prompt_text=prompt_text,
+            storyboard=storyboard,
+            analysis=analysis,
+            has_recalled_recipes=bool(recalled_recipes),
+            log=True,
+        )
+
         needs_freeform = bool(
             observation is not None
-            and (observation.needsFreeformCanvas or len(observation.novelVisualTechniques) > 0)
+            and (
+                observation.needsFreeformCanvas
+                or len(observation.novelVisualTechniques) > 0
+                or len(observation.freeformOpportunities) > 0
+            )
+        )
+        freeform_targets = (
+            observation.freeformOpportunities or observation.novelVisualTechniques
+            if observation is not None
+            else []
         )
         freeform_directive = (
             f"""
-INSTRUKSI FREEFORM_MOTION_CANVAS (WAJIB KARENA PASS 1 MENDETEKSI TEKNIK UNIK: {observation.novelVisualTechniques}):
-- Gunakan modul `FREEFORM_MOTION_CANVAS` pada babak yang memiliki visual/gerakan unik tersebut!
-- Rancang `cameraKeyframes` 3D (`perspectivePx: 1200`), dan susun `layers[]` (`image` dengan `useMotionTile: true`, `text`, `glass_card`, `svg_path` dengan `strokeProgress`, `gradient_orb`, `shape`) memakai custom cubic-bezier `easing: [0.16, 1, 0.3, 1]`, `clipInsetBottomPct` reveal, `blendMode`, dan `beatReaction` jika sinkron beat.
+INSTRUKSI FREEFORM_MOTION_CANVAS (PRIORITAS — PASS 1 MENDETEKSI PELUANG KUSTOM: {freeform_targets}):
+- Gunakan modul `FREEFORM_MOTION_CANVAS` pada babak-babak tersebut dan gabungkan secara fleksibel bersama modul preset terbaik!
+- Rancang `cameraKeyframes` 3D (`perspectivePx: 1150`), pilih `canvasBackground.type` (gradient atau procedural `notebook_lined`/`blueprint_grid`/`comic_sunburst`/`halftone_radial`), dan susun 6–12 `layers[]` (`image` dengan `useMotionTile: true` atau `useCutout: true, stickerOutline: true, duotoneEchoColor`, `text` dengan collage `textStyle`, `starburst`, `stamp_badge`, `glass_card`, `svg_path` dengan `strokeProgress`, `gradient_orb`) memakai custom cubic-bezier `easing: [0.16, 1, 0.3, 1]` & `beatReaction`.
 - WAJIB ikatkan setiap foto/teks/aset di `layers[]` melalui `photoSlotId` / `textSlotId` / `assetSlotId` ke `editableSlots` agar otomatis bisa diedit user di Studio!
 """
             if needs_freeform
             else """
-OPSI FREEFORM_MOTION_CANVAS:
-- Jika ada babak yang tata letak atau animasi keyframe-nya tidak cocok dengan 26 modul preset, kamu bebas memakai `FREEFORM_MOTION_CANVAS` dengan custom `keyframes`, `easing: [x1, y1, x2, y2]`, `blendMode`, dan `beatReaction` (tetap wajib ikat `photoSlotId`/`textSlotId` ke `editableSlots`).
+KEBEBASAN HIBRIDA (PRESET MODULES + FREEFORM_MOTION_CANVAS):
+- Kamu BEBAS menggabungkan Scene Modules preset (32 modul) dengan `FREEFORM_MOTION_CANVAS` di dalam satu Blueprint JSON yang sama!
+- Kapan pun modul preset terasa membatasi atau terlalu "template", rakit babak original memakai `FREEFORM_MOTION_CANVAS` (tetap wajib ikat `photoSlotId`/`textSlotId` ke `editableSlots`).
 """
+        )
+
+        # Paper-Craft / Mixed-Media / Pop-Art Collage Directive
+        is_papercraft = bool(
+            (
+                observation is not None
+                and (
+                    observation.primaryStyle == "PAPER_CRAFT_POPART"
+                    or observation.usesSubjectCutouts
+                    or observation.hasStopMotionFeel
+                    or len(observation.detectedGraphicElements) > 0
+                )
+            )
+            or any(
+                kw in (prompt_text or "").lower()
+                for kw in (
+                    "collage",
+                    "kolase",
+                    "pop-art",
+                    "pop art",
+                    "paper craft",
+                    "stiker",
+                    "sticker",
+                    "stempel",
+                    "stamp",
+                    "puzzle",
+                    "sunburst",
+                    "stop motion",
+                    "stop-motion",
+                    "airmail",
+                    "perangko",
+                )
+            )
+        )
+        papercraft_directive = (
+            """
+INSTRUKSI KHUSUS MIXED-MEDIA / PAPER-CRAFT / POP-ART COLLAGE (AKTIF!):
+- Gabungkan **6 Scene Modules Pack C** (`NOTEBOOK_STAMP_COLLAGE`, `PUZZLE_DUO_STAGE`, `POPART_SPEECH_STARBURST`, `AIRMAIL_AIRPLANE_REVEAL`, `DUOTONE_VINYL_CUTOUT`, `POSTAGE_STAMP_LETTER_FINALE`) dengan **`FREEFORM_MOTION_CANVAS`** (manfaatkan `canvasBackground.type` procedural seperti `notebook_lined` / `blueprint_grid` / `comic_sunburst` / `halftone_radial`, layer `starburst` & `stamp_badge`, serta `useCutout: true`, `stickerOutline: true`, `duotoneEchoColor`)!
+- WAJIB variasi `textStyle` antar kata dalam satu kalimat (`rubber_stamp`, `sticker_outline`, `ransom_tape`, `comic_bubble`, `underline_scribble`) — DILARANG memakai satu gaya teks datar untuk seluruh kalimat!
+- Pilih pasangan font dari kelompok **Retro Bubble & Groovy Serif** (`Fraunces`, `Shrikhand`, `Fredoka`, `Titan One`), **Comic, Stamp & Impact Bold** (`Bangers`, `Special Elite`, `Permanent Marker`), atau **Expressive Serif** (`Lora`, `Abril Fatface`).
+- Aktifkan `globalFx.stopMotionFps: 15` (dan `paperTexture` / `paperFoldCrease` / `halftoneOverlay` secukupnya) bila video referensi memiliki nuansa stop-motion kertas.
+- Gunakan transisi kertas/komik baru (`paper_rip_wipe`, `origami_unfold`, `envelope_slide_in`, `starburst_explode`, `comic_wipe_diagonal`, `camera_pan_slide`).
+"""
+            if is_papercraft
+            else ""
         )
 
         # Conditional JJ guidance ONLY if Pass 1 genuinely detected JJ_VELOCITY
@@ -1263,7 +1392,7 @@ ATURAN SLOT TEKS & LIRIK WAJIB:
         )
 
         pass2_instruction = f"""
-Kamu adalah **AI Motion Director** untuk OneRemo Motion Engine (Remotion 60fps, 27 Scene Modules termasuk `FREEFORM_MOTION_CANVAS`, 32 Curated Fonts, 15 Transitions, Global Post-FX & Color Grading).
+Kamu adalah **AI Motion Director** untuk OneRemo Motion Engine (Remotion 60fps, {len(ALL_SCENE_MODULES)} Scene Modules termasuk Pack C & `FREEFORM_MOTION_CANVAS`, {len(ALL_CURATED_FONTS)} Curated Fonts, {len(ALL_TRANSITIONS)} Transitions, {len(ALL_TEXT_STYLES)} Text Styles, Global Post-FX & Color Grading).
 Tugasmu (PASS 2 — Sintesis Blueprint JSON Presisi): rakit 1 Blueprint JSON multi-scene valid yang 100% mematuhi MotionTemplateBlueprint JSON Schema.
 
 DATA OBSERVASI PASS 1 (IKUTI GAYA VISUAL, PALET WARNA, FONT, COLOR GRADE, JUMLAH BABAK, MODUL, & LIRIK INI!):
@@ -1278,17 +1407,20 @@ INSTRUKSI / MODIFIKASI SPESIFIK USER:
 - Mode: {mode}
 - Prompt User: {prompt_text or "(tiru gaya visual, ritme, tata letak, dan lirik video referensi)"}
 - Storyboard User: {storyboard_block}
-- Aset Upload User (WAJIB dipakai & dibagi merata ke slot foto/aset scene!): {json.dumps(assets_payload, ensure_ascii=False)}
+- Aset Upload User (WAJIB dipakai & dibagi merata ke slot foto/aset scene! Jika `cutout_url` terisi, subjek stiker transparan sudah siap!): {json.dumps(assets_payload, ensure_ascii=False)}
 - URL Audio Permanen Referensi: {reference_audio_url or "null"}
 
 ATURAN UTAMA MOTION DIRECTOR (PASS 2):
 1. Dimensi kanvas WAJIB persis `width: {target_w}`, `height: {target_h}`, `fps: 60`, `durationInFrames: {total_frames}`.
-2. Rakit multi-scene menggunakan kombinasi modul PALING COCOK dari seluruh **27 Scene Modules** mengikuti Style-to-Building-Blocks Rulebook di bawah — JANGAN memaksa `PHOTO_VELOCITY_CUT` kecuali benar-benar JJ/Velocity!
-3. **Tipografi Terkurasi (WAJIB):** Pilih pasangan `theme.fontHeading` dan `theme.fontBody` yang selaras dari **32 Curated Fonts** sesuai gaya (JANGAN selalu memakai `"Plus Jakarta Sans"`!).
-4. **Atmosfer & Look (WAJIB):** Atur `colorGrade`, `globalFx` (`filmGrain`, `vignette`, `scanlines`, `chromaticEdge`, `halftoneDots`, `paperTexture`, `lightLeak`, `goboShadow`, `particles`), dan `transitionOut` (dari 15 transisi) yang paling mendekati atmosfer video referensi / prompt user.
-5. Semua scene WAJIB berurutan rapat mulai `startFrame: 0` hingga menutupi total durasi `{total_frames}` frame tanpa celah.
-6. Ikuti palet warna dari `VisionObservation.colorPalette` (konversi ke `#RRGGBB` valid).
-7. Semua foto yang diunggah user (`HERO_PHOTO`) WAJIB terdaftar di `editableSlots.photos` dan dipakai di scene yang menampilkan foto.
+2. **TERAPKAN SCENE-TO-SCENE CONTRAST (Skill 03):** Setiap 2 babak berurutan WAJIB mengubah minimal 2 dimensi (skala kamera, polaritas latar terang/gelap, kepadatan visual, arah gerak/transisi) — DILARANG monoton memakai `module` atau `transitionOut` identik berturut-turut!
+3. Rakit multi-scene secara bebas & kreatif memadukan **{len(ALL_SCENE_MODULES)} Scene Modules** (Preset + `FREEFORM_MOTION_CANVAS`) — JANGAN terkunci pada cetakan genre sempit!
+4. **Tipografi Terkurasi (WAJIB):** Pilih pasangan `theme.fontHeading` dan `theme.fontBody` yang benar-benar selaras dari **{len(ALL_CURATED_FONTS)} Curated Fonts** (JANGAN malas memakai `"Plus Jakarta Sans"` terus!).
+5. **Atmosfer & Look (WAJIB):** Kalibrasi `colorGrade`, `globalFx`, dan `transitionOut` (dari {len(ALL_TRANSITIONS)} transisi) mengikuti hukum Motion Craft Skills di bawah.
+6. Semua scene WAJIB berurutan rapat mulai `startFrame: 0` hingga menutupi total durasi `{total_frames}` frame tanpa celah.
+7. Semua foto upload user (`HERO_PHOTO`) dan seluruh teks/lirik WAJIB terikat 100% ke `editableSlots.photos` & `editableSlots.texts`.
+
+{composed_skills.prompt_block}
+{papercraft_directive}
 {freeform_directive}
 {jj_specific_note}
 {text_rule}
@@ -1430,6 +1562,76 @@ PREVIOUS INVALID JSON:
                 pass
 
 
+async def _auto_generate_hero_cutouts_if_needed(
+    user_assets: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """When Pass 1 detects `usesSubjectCutouts=True`, automatically run `rembg` on uploaded HERO_PHOTO assets
+    that do not yet have a `cutout_url`, persist `cutout_url` in PostgreSQL, and enrich `user_assets` before Pass 2.
+    """
+    import uuid as _uuid
+    from sqlalchemy import select
+    from app.core.database import AsyncSessionLocal
+    from app.models import UserAsset
+    from app.services.bg_removal import remove_background_to_png
+    from app.services.storage import get_storage_provider
+
+    storage = get_storage_provider()
+    updated_assets: list[dict[str, Any]] = []
+    cutout_count = 0
+
+    for raw_asset in user_assets:
+        asset = dict(raw_asset)
+        if asset.get("role") == "HERO_PHOTO" and not asset.get("cutout_url"):
+            storage_key = asset.get("storage_key")
+            local_path = (
+                settings.resolved_local_storage_path / str(storage_key)
+                if storage_key
+                else None
+            )
+            if local_path is not None and local_path.is_file():
+                try:
+                    cutout_res = await remove_background_to_png(local_path.read_bytes())
+                    cutout_key = f"uploads/cutouts/{_uuid.uuid4()}.png"
+                    stored = await storage.save_bytes(
+                        storage_key=cutout_key,
+                        data=cutout_res.png_bytes,
+                        content_type="image/png",
+                    )
+                    asset["cutout_url"] = stored.public_url
+                    cutout_count += 1
+                    asset_id_str = asset.get("id")
+                    if asset_id_str:
+                        try:
+                            async with AsyncSessionLocal() as db:
+                                res = await db.execute(
+                                    select(UserAsset).where(
+                                        UserAsset.id == _uuid.UUID(str(asset_id_str))
+                                    )
+                                )
+                                db_asset = res.scalar_one_or_none()
+                                if db_asset is not None:
+                                    db_asset.cutout_url = stored.public_url
+                                    await db.commit()
+                        except Exception as db_exc:
+                            print(
+                                f"[AUTO-CUTOUT] Non-fatal DB persist skip for asset={asset_id_str}: {db_exc}",
+                                flush=True,
+                            )
+                except Exception as exc:
+                    print(
+                        f"[AUTO-CUTOUT] Non-fatal skip for {asset.get('original_name')}: {exc}",
+                        flush=True,
+                    )
+        updated_assets.append(asset)
+
+    if cutout_count > 0:
+        print(
+            f"[AUTO-CUTOUT] Generated {cutout_count} transparent PNG sticker cutout(s) for Pass 2!",
+            flush=True,
+        )
+    return updated_assets
+
+
 async def generate_blueprint_from_ai(
     *,
     mode: str,
@@ -1441,7 +1643,7 @@ async def generate_blueprint_from_ai(
     reference_audio_url: Optional[str] = None,
 ) -> tuple[MotionTemplateBlueprint, str, str, str, list[str], bool]:
     """
-    Full async 2-Pass Vision + pgvector Recipe Memory Recall + Freeform Motion Director pipeline.
+    Full async 2-Pass Vision + Auto-Cutout (rembg) + pgvector Recipe Memory Recall + Freeform Motion Director pipeline.
     Returns: (blueprint, category, description, model_used, recalled_recipe_ids, used_freeform_canvas).
     """
     from app.core.database import AsyncSessionLocal
@@ -1462,6 +1664,14 @@ async def generate_blueprint_from_ai(
         video_path=video_path,
         analysis=analysis,
     )
+
+    # Step 1.5: If Pass 1 detected subject cutouts (or PAPER_CRAFT_POPART), auto-run rembg on uploaded HERO_PHOTO assets
+    enriched_user_assets = user_assets
+    if observation is not None and (
+        observation.usesSubjectCutouts
+        or observation.primaryStyle == "PAPER_CRAFT_POPART"
+    ):
+        enriched_user_assets = await _auto_generate_hero_cutouts_if_needed(user_assets)
 
     # Step 2: Between Pass 1 & Pass 2 — Semantic Vector Recall from `ai_motion_recipes` (pgvector)
     recalled_recipes: list[Any] = []
@@ -1491,7 +1701,7 @@ async def generate_blueprint_from_ai(
             flush=True,
         )
 
-    # Step 3: Pass 2 Synthesis (ADAPT & EVOLVE + Freeform Motion Canvas) + guaranteed cleanup
+    # Step 3: Pass 2 Synthesis (ADAPT & EVOLVE + Pack C + Freeform Motion Canvas) + guaranteed cleanup
     return await asyncio.to_thread(
         _run_pass2_and_cleanup_sync,
         client=client,
@@ -1504,7 +1714,7 @@ async def generate_blueprint_from_ai(
         prompt_text=prompt_text,
         storyboard=storyboard,
         analysis=analysis,
-        user_assets=user_assets,
+        user_assets=enriched_user_assets,
         reference_audio_url=reference_audio_url,
         t_total=t_total,
     )

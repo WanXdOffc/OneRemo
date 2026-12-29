@@ -1,18 +1,47 @@
 import React from "react";
 import { AbsoluteFill, Img, useCurrentFrame, useVideoConfig } from "remotion";
+import { PostmarkStamp, StarburstBadge } from "../effects/DoodleProps";
 import { MotionTile } from "../effects/MotionTile";
+import {
+  ProceduralBackground,
+  type ProceduralBgStyle,
+} from "../effects/ProceduralBackground";
+import { StickerCutout } from "../effects/StickerCutout";
+import { StopMotionWrapper } from "../effects/StopMotionWrapper";
 import {
   evaluateCameraKeyframes,
   evaluateLayerKeyframes,
 } from "../effects/keyframeEngine";
 import { computeBeatPhysics } from "../effects/physics";
+import {
+  CollageTextRenderer,
+  isCollageTextStyle,
+  RubberStampText,
+} from "../typography/CollageTextStyles";
 import { useCuratedFont } from "../typography/fonts";
 import type {
   FreeformCanvasBackground,
   FreeformLayer,
   SceneFreeformMotionCanvas,
 } from "../schema";
-import type { SceneRenderContext } from "../utils/slots";
+import {
+  resolvePhotoOrCutout,
+  type SceneRenderContext,
+} from "../utils/slots";
+
+const PROCEDURAL_BG_TYPES: ReadonlySet<string> = new Set<ProceduralBgStyle>([
+  "notebook_lined",
+  "blueprint_grid",
+  "comic_sunburst",
+  "halftone_radial",
+  "crumpled_kraft",
+]);
+
+function isProceduralBg(
+  type: FreeformCanvasBackground["type"]
+): type is ProceduralBgStyle {
+  return PROCEDURAL_BG_TYPES.has(type);
+}
 
 function buildCanvasBackground(bg: FreeformCanvasBackground): string {
   const colors = bg.colors.length > 0 ? bg.colors : ["#07080A"];
@@ -42,6 +71,8 @@ const FreeformLayerRenderer: React.FC<{
 
   const state = evaluateLayerKeyframes(layer.keyframes, frame);
   const style = layer.style ?? {};
+  const layerLocalFrame = Math.max(0, frame - layer.startFrame);
+  const minDim = Math.min(width, height);
 
   // Optional beatReaction using Alight Motion exponential decay against meta.beatFrames
   let beatScaleDelta = 0;
@@ -94,7 +125,13 @@ const FreeformLayerRenderer: React.FC<{
   const widthPct = style.widthPct ?? (layer.type === "text" ? 86 : 60);
   const heightPct =
     style.heightPct ??
-    (layer.type === "text" ? undefined : layer.type === "svg_path" ? 100 : 40);
+    (layer.type === "text" ||
+    layer.type === "starburst" ||
+    layer.type === "stamp_badge"
+      ? undefined
+      : layer.type === "svg_path"
+        ? 100
+        : 40);
 
   const wrapperStyle: React.CSSProperties = {
     position: "absolute",
@@ -115,11 +152,20 @@ const FreeformLayerRenderer: React.FC<{
     pointerEvents: "none",
   };
 
-  // Resolve bound slots (auto-editable in Studio!)
+  // Resolve bound slots (auto-editable in Studio, with automatic cutout support!)
+  const photoResolution = layer.photoSlotId
+    ? resolvePhotoOrCutout(context.slots, layer.photoSlotId)
+    : { src: undefined, isCutout: false };
   const resolvedPhotoUrl =
-    (layer.photoSlotId ? context.slots.photos[layer.photoSlotId] : undefined) ??
+    (style.useCutout
+      ? photoResolution.src
+      : layer.photoSlotId
+        ? context.slots.photos[layer.photoSlotId]
+        : undefined) ??
+    photoResolution.src ??
     (layer.assetSlotId ? context.slots.assets[layer.assetSlotId] : undefined) ??
     (layer.type === "image" ? layer.content : undefined);
+  const isTrueCutout = Boolean(style.useCutout && photoResolution.isCutout);
 
   const resolvedText =
     (layer.textSlotId ? context.slots.texts[layer.textSlotId] : undefined) ??
@@ -127,13 +173,17 @@ const FreeformLayerRenderer: React.FC<{
     "";
 
   if (layer.type === "image") {
+    const useSticker = Boolean(
+      style.stickerOutline || style.useCutout || style.duotoneEchoColor
+    );
+
     const innerImg = resolvedPhotoUrl ? (
       <Img
         src={resolvedPhotoUrl}
         style={{
           width: "100%",
           height: "100%",
-          objectFit: style.objectFit ?? "cover",
+          objectFit: style.objectFit ?? (isTrueCutout ? "contain" : "cover"),
           display: "block",
         }}
       />
@@ -146,6 +196,55 @@ const FreeformLayerRenderer: React.FC<{
         }}
       />
     );
+
+    if (useSticker && !style.useMotionTile) {
+      const t = frame / Math.max(1, fps);
+      const echoCfg = style.duotoneEchoColor
+        ? {
+            color: style.duotoneEchoColor,
+            offsetX: -18 + Math.sin(t * 2.0) * 8,
+            offsetY: 14 + Math.cos(t * 1.7) * 6,
+            opacity: 0.92,
+          }
+        : undefined;
+
+      return (
+        <div
+          style={{
+            ...wrapperStyle,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <StickerCutout
+            borderWidth={12}
+            borderColor={style.borderColor ?? "#FFFFFF"}
+            dropShadow
+            duotoneEcho={echoCfg}
+            style={{ width: "100%", height: "100%" }}
+          >
+            {isTrueCutout ? (
+              innerImg
+            ) : (
+              <div
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  borderRadius: style.borderRadius ?? 28,
+                  overflow: "hidden",
+                  border: style.borderWidth
+                    ? `${style.borderWidth}px solid ${style.borderColor ?? "#141210"}`
+                    : "4px solid #141210",
+                }}
+              >
+                {innerImg}
+              </div>
+            )}
+          </StickerCutout>
+        </div>
+      );
+    }
 
     if (style.useMotionTile) {
       // MotionTile 3x3 mirrored grid wraps the media so beat kicks / zoom-outs never expose black edges
@@ -199,13 +298,125 @@ const FreeformLayerRenderer: React.FC<{
     );
   }
 
+  if (layer.type === "starburst") {
+    const badgeSize = Math.round((widthPct / 100) * minDim);
+    return (
+      <div
+        style={{
+          ...wrapperStyle,
+          width: badgeSize,
+          height: badgeSize,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <StarburstBadge
+          size={badgeSize}
+          points={16}
+          innerRatio={0.62}
+          fillColor={style.backgroundColor ?? style.color ?? "#FFD447"}
+          outerOutlineColor="#FFFFFF"
+          inkOutlineColor={style.borderColor ?? "#121318"}
+          startFrame={layer.startFrame}
+          spinDegPerSec={12}
+          label={resolvedText || undefined}
+          labelColor={style.color ?? "#121318"}
+          fontFamily={resolvedFont}
+          fontSize={style.fontSize}
+        />
+      </div>
+    );
+  }
+
+  if (layer.type === "stamp_badge") {
+    const labelText = resolvedText || "STAMP";
+    const stampColor = style.color ?? style.borderColor ?? "#C92A2A";
+    const isCircularPostmark =
+      style.borderRadius !== undefined && style.borderRadius >= 500;
+
+    return (
+      <div
+        style={{
+          ...wrapperStyle,
+          width: "auto",
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        {isCircularPostmark ? (
+          <PostmarkStamp
+            topText={labelText}
+            centerText="2026"
+            bottomText="AIR MAIL"
+            inkColor={stampColor}
+            size={Math.round((widthPct / 100) * minDim * 0.65)}
+            startFrame={layer.startFrame}
+            tiltDeg={0}
+            fontFamily={resolvedFont}
+          />
+        ) : (
+          <RubberStampText
+            text={labelText}
+            localFrame={layerLocalFrame}
+            fps={fps}
+            fontFamily={resolvedFont}
+            fontSize={style.fontSize ?? Math.round(minDim * 0.062)}
+            fontWeight={style.fontWeight ?? 900}
+            stampColor={stampColor}
+            tiltDeg={0}
+            opacity={1}
+          />
+        )}
+      </div>
+    );
+  }
+
   if (layer.type === "text") {
+    const fontSize = style.fontSize ?? Math.round(minDim * 0.068);
+    if (style.textStyle && isCollageTextStyle(style.textStyle)) {
+      return (
+        <div
+          style={{
+            ...wrapperStyle,
+            display: "flex",
+            alignItems: "center",
+            justifyContent:
+              style.textAlign === "left"
+                ? "flex-start"
+                : style.textAlign === "right"
+                  ? "flex-end"
+                  : "center",
+          }}
+        >
+          <CollageTextRenderer
+            stylePreset={style.textStyle}
+            text={resolvedText}
+            localFrame={layerLocalFrame}
+            fps={fps}
+            fontFamily={resolvedFont}
+            fontSize={fontSize}
+            fontWeight={style.fontWeight ?? 800}
+            textColor={style.color ?? context.foregroundColor}
+            accentColor={style.backgroundColor ?? context.theme.accentColor}
+            fillColor={style.backgroundColor ?? style.color}
+            strokeColor={style.borderColor}
+            bubbleTail={style.bubbleTail ?? "bottom"}
+            tiltDeg={0}
+            letterSpacing={`${state.letterSpacingPx.toFixed(2)}px`}
+            opacity={1}
+          />
+        </div>
+      );
+    }
+
     return (
       <div
         style={{
           ...wrapperStyle,
           fontFamily: resolvedFont,
-          fontSize: style.fontSize ?? Math.round(Math.min(width, height) * 0.068),
+          fontSize,
           fontWeight: style.fontWeight ?? 700,
           color: style.color ?? context.foregroundColor,
           textAlign: style.textAlign ?? "center",
@@ -344,7 +555,8 @@ export const FreeformMotionCanvas: React.FC<{
   const globalFrame = context.sceneStartFrame + frame;
 
   const cam = evaluateCameraKeyframes(props.cameraKeyframes, frame);
-  const bgCss = buildCanvasBackground(props.canvasBackground);
+  const useProcedural = isProceduralBg(props.canvasBackground.type);
+  const bgCss = useProcedural ? undefined : buildCanvasBackground(props.canvasBackground);
 
   const orderedLayers = [...props.layers]
     .map((layer, idx) => ({ layer, idx }))
@@ -356,7 +568,9 @@ export const FreeformMotionCanvas: React.FC<{
 
   const cameraTransform = `translate3d(${cam.x.toFixed(1)}px, ${cam.y.toFixed(1)}px, ${cam.z.toFixed(1)}px) scale(${cam.scale.toFixed(4)}) rotateX(${cam.rotateX.toFixed(2)}deg) rotateY(${cam.rotateY.toFixed(2)}deg) rotate(${cam.rotate.toFixed(2)}deg)`;
 
-  return (
+  const hiddenSet = new Set(context.hiddenLayerIds ?? []);
+
+  const stage = (
     <AbsoluteFill
       style={{
         background: bgCss,
@@ -365,6 +579,18 @@ export const FreeformMotionCanvas: React.FC<{
         perspectiveOrigin: "50% 50%",
       }}
     >
+      {useProcedural && isProceduralBg(props.canvasBackground.type) && (
+        <ProceduralBackground
+          bgStyle={props.canvasBackground.type}
+          primaryColor={props.canvasBackground.colors[0]}
+          secondaryColor={props.canvasBackground.colors[1]}
+          accentColor={props.canvasBackground.colors[2]}
+          rayCount={props.canvasBackground.rayCount}
+          spinDegPerSec={props.canvasBackground.spinDegPerSec}
+          grainOpacity={props.canvasBackground.grainOpacity}
+        />
+      )}
+
       <AbsoluteFill
         style={{
           transform: cameraTransform,
@@ -373,6 +599,9 @@ export const FreeformMotionCanvas: React.FC<{
         }}
       >
         {orderedLayers.map(({ layer }) => {
+          if (hiddenSet.has(layer.id)) {
+            return null;
+          }
           if (frame < layer.startFrame || frame > layer.endFrame) {
             return null;
           }
@@ -392,4 +621,18 @@ export const FreeformMotionCanvas: React.FC<{
       </AbsoluteFill>
     </AbsoluteFill>
   );
+
+  if (props.stopMotionFps && props.stopMotionFps < fps) {
+    return (
+      <StopMotionWrapper
+        posterizeFps={props.stopMotionFps}
+        lineBoilIntensity={0.26}
+        tactileWobble={0.18}
+      >
+        {stage}
+      </StopMotionWrapper>
+    );
+  }
+
+  return stage;
 };

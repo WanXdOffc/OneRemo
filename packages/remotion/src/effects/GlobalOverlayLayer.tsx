@@ -1,16 +1,21 @@
 import React, { useId } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
+import { computeBeatPhysics } from "./physics";
+import { StopMotionWrapper } from "./StopMotionWrapper";
 import type {
+  BorderFrameStylePreset,
   ColorGradePreset,
   GlobalFxConfig,
   GoboShadowPreset,
   LightLeakPreset,
   ParticlesPreset,
+  StopMotionFps,
 } from "../schema";
 
 export interface GlobalOverlayLayerProps {
   globalFx?: Partial<GlobalFxConfig>;
   colorGrade?: ColorGradePreset;
+  beatFrames?: number[];
   children?: React.ReactNode;
 }
 
@@ -359,6 +364,197 @@ const ParticlesOverlay: React.FC<{
 };
 
 /**
+ * Tactile Border Frame Overlays (`airmail_stripes`, `film_sprocket`, `polaroid_mat`, `stamp_scallop`, `crt_bezel`).
+ */
+const BorderFrameOverlay: React.FC<{
+  stylePreset: BorderFrameStylePreset;
+  width: number;
+  height: number;
+  frame: number;
+  fps: number;
+  uid: string;
+}> = ({ stylePreset, width, height, frame, fps, uid }) => {
+  if (stylePreset === "none") return null;
+  const minSide = Math.min(width, height);
+  const t = frame / Math.max(1, fps);
+
+  if (stylePreset === "airmail_stripes") {
+    const borderPx = Math.round(minSide * 0.026);
+    const stripeBg =
+      "repeating-linear-gradient(135deg, #D93829 0px, #D93829 22px, #F8F4EC 22px, #F8F4EC 36px, #1D58A8 36px, #1D58A8 58px, #F8F4EC 58px, #F8F4EC 72px)";
+    return (
+      <AbsoluteFill style={{ pointerEvents: "none" }}>
+        <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: borderPx, background: stripeBg }} />
+        <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: borderPx, background: stripeBg }} />
+        <div style={{ position: "absolute", top: 0, bottom: 0, left: 0, width: borderPx, background: stripeBg }} />
+        <div style={{ position: "absolute", top: 0, bottom: 0, right: 0, width: borderPx, background: stripeBg }} />
+        <div
+          style={{
+            position: "absolute",
+            inset: borderPx,
+            border: "2px solid rgba(28, 24, 20, 0.25)",
+          }}
+        />
+      </AbsoluteFill>
+    );
+  }
+
+  if (stylePreset === "film_sprocket") {
+    const railW = Math.round(width * 0.068);
+    const holeW = Math.round(railW * 0.5);
+    const holeH = Math.round(railW * 0.34);
+    const spacing = Math.round(holeH * 2.15);
+    const offset = (t * 95) % spacing;
+    const count = Math.ceil(height / spacing) + 2;
+
+    const renderRail = (side: "left" | "right") => (
+      <div
+        style={{
+          position: "absolute",
+          top: 0,
+          bottom: 0,
+          [side]: 0,
+          width: railW,
+          backgroundColor: "#0B0A0A",
+          borderRight: side === "left" ? "1.5px solid rgba(255,214,150,0.22)" : undefined,
+          borderLeft: side === "right" ? "1.5px solid rgba(255,214,150,0.22)" : undefined,
+          overflow: "hidden",
+        }}
+      >
+        {Array.from({ length: count }).map((_, i) => (
+          <div
+            key={i}
+            style={{
+              position: "absolute",
+              left: "50%",
+              top: i * spacing + offset - spacing,
+              width: holeW,
+              height: holeH,
+              borderRadius: 4,
+              transform: "translateX(-50%)",
+              backgroundColor: "#E8E2D4",
+              opacity: 0.85,
+              boxShadow: "inset 0 2px 4px rgba(0,0,0,0.5)",
+            }}
+          />
+        ))}
+      </div>
+    );
+
+    return (
+      <AbsoluteFill style={{ pointerEvents: "none" }}>
+        {renderRail("left")}
+        {renderRail("right")}
+      </AbsoluteFill>
+    );
+  }
+
+  if (stylePreset === "polaroid_mat") {
+    const sidePad = Math.round(minSide * 0.048);
+    const bottomPad = Math.round(minSide * 0.145);
+    return (
+      <AbsoluteFill style={{ pointerEvents: "none" }}>
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            borderTop: `${sidePad}px solid #F6F3EC`,
+            borderLeft: `${sidePad}px solid #F6F3EC`,
+            borderRight: `${sidePad}px solid #F6F3EC`,
+            borderBottom: `${bottomPad}px solid #F6F3EC`,
+            boxShadow: "inset 0 0 24px rgba(0,0,0,0.28)",
+          }}
+        />
+      </AbsoluteFill>
+    );
+  }
+
+  if (stylePreset === "stamp_scallop") {
+    const pad = Math.round(minSide * 0.036);
+    const holeR = Math.max(8, Math.round(pad * 0.42));
+    const step = holeR * 3.0;
+    const cols = Math.ceil(width / step) + 1;
+    const rows = Math.ceil(height / step) + 1;
+    const maskId = `stamp-mask-${uid}`;
+
+    return (
+      <svg
+        width={width}
+        height={height}
+        style={{ position: "absolute", inset: 0, pointerEvents: "none" }}
+      >
+        <defs>
+          <mask id={maskId}>
+            <rect width={width} height={height} fill="white" />
+            {/* Cut inner window */}
+            <rect
+              x={pad}
+              y={pad}
+              width={width - pad * 2}
+              height={height - pad * 2}
+              rx={4}
+              fill="black"
+            />
+            {/* Perforated stamp scallops along all 4 outer edges */}
+            {Array.from({ length: cols }).map((_, i) => (
+              <React.Fragment key={`h-${i}`}>
+                <circle cx={i * step} cy={0} r={holeR} fill="black" />
+                <circle cx={i * step} cy={height} r={holeR} fill="black" />
+              </React.Fragment>
+            ))}
+            {Array.from({ length: rows }).map((_, i) => (
+              <React.Fragment key={`v-${i}`}>
+                <circle cx={0} cy={i * step} r={holeR} fill="black" />
+                <circle cx={width} cy={i * step} r={holeR} fill="black" />
+              </React.Fragment>
+            ))}
+          </mask>
+        </defs>
+        <rect
+          width={width}
+          height={height}
+          fill="#FAF6ED"
+          mask={`url(#${maskId})`}
+        />
+        <rect
+          x={pad}
+          y={pad}
+          width={width - pad * 2}
+          height={height - pad * 2}
+          fill="none"
+          stroke="rgba(26, 22, 18, 0.2)"
+          strokeWidth={2}
+        />
+      </svg>
+    );
+  }
+
+  // crt_bezel: Curved retro CRT monitor housing
+  const bezel = Math.round(minSide * 0.038);
+  return (
+    <AbsoluteFill style={{ pointerEvents: "none" }}>
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          border: `${bezel}px solid #090A0D`,
+          boxShadow:
+            "inset 0 0 60px rgba(0,0,0,0.85), inset 0 0 0 2px rgba(255,255,255,0.12)",
+        }}
+      />
+      <div
+        style={{
+          position: "absolute",
+          inset: bezel - 6,
+          borderRadius: Math.round(minSide * 0.055),
+          boxShadow: "0 0 0 40px #090A0D, inset 0 0 42px rgba(0,0,0,0.75)",
+        }}
+      />
+    </AbsoluteFill>
+  );
+};
+
+/**
  * Non-destructive post-FX & color grading wrapper for `MasterComposition`.
  * Backward-compatible: when `globalFx` and `colorGrade` are omitted or zero/"none",
  * renders `children` directly with zero extra overhead.
@@ -366,6 +562,7 @@ const ParticlesOverlay: React.FC<{
 export const GlobalOverlayLayer: React.FC<GlobalOverlayLayerProps> = ({
   globalFx,
   colorGrade = "none",
+  beatFrames,
   children,
 }) => {
   const frame = useCurrentFrame();
@@ -382,8 +579,15 @@ export const GlobalOverlayLayer: React.FC<GlobalOverlayLayerProps> = ({
   const lightLeak: LightLeakPreset = globalFx?.lightLeak ?? "none";
   const goboShadow: GoboShadowPreset = globalFx?.goboShadow ?? "none";
   const particles: ParticlesPreset = globalFx?.particles ?? "none";
+  const stopMotionFps: StopMotionFps = globalFx?.stopMotionFps ?? 60;
+  const paperFoldCrease = clamp01(globalFx?.paperFoldCrease);
+  const halftoneOverlay = clamp01(globalFx?.halftoneOverlay);
+  const chromaticBeatBoost = clamp01(globalFx?.chromaticBeatBoost);
+  const borderFrameStyle: BorderFrameStylePreset =
+    globalFx?.borderFrameStyle ?? "none";
 
   const hasColorGrade = colorGrade !== "none";
+  const hasStopMotion = stopMotionFps < 60;
   const hasAnyFx =
     filmGrain > 0 ||
     vignette > 0 ||
@@ -393,7 +597,12 @@ export const GlobalOverlayLayer: React.FC<GlobalOverlayLayerProps> = ({
     paperTexture > 0 ||
     lightLeak !== "none" ||
     goboShadow !== "none" ||
-    particles !== "none";
+    particles !== "none" ||
+    hasStopMotion ||
+    paperFoldCrease > 0 ||
+    halftoneOverlay > 0 ||
+    chromaticBeatBoost > 0 ||
+    borderFrameStyle !== "none";
 
   if (!hasColorGrade && !hasAnyFx) {
     return <>{children}</>;
@@ -405,18 +614,45 @@ export const GlobalOverlayLayer: React.FC<GlobalOverlayLayerProps> = ({
   const grainSeed = (Math.floor(frame / 2) % 900) + 1;
   const grainFilterId = `gfx-grain-${cleanId}`;
   const paperFilterId = `gfx-paper-${cleanId}`;
+  const htOverlayPatternId = `gfx-ht-ov-${cleanId}`;
+  const htOverlayMaskId = `gfx-ht-mask-${cleanId}`;
+
+  // Beat-boosted chromatic edge fringing (strictly deterministic via computeBeatPhysics)
+  const beatState =
+    chromaticBeatBoost > 0
+      ? computeBeatPhysics(frame, fps, beatFrames)
+      : null;
+  const beatChromaBonus =
+    beatState && beatState.dt <= 10
+      ? chromaticBeatBoost * Math.exp(-beatState.dt / 3.2)
+      : 0;
+  const effectiveChromatic = Math.min(1.5, chromaticEdge + beatChromaBonus);
+
+  const gradedContent = (
+    <AbsoluteFill
+      style={{
+        filter: gradeFilter,
+        willChange: gradeFilter ? "filter" : undefined,
+      }}
+    >
+      {children}
+    </AbsoluteFill>
+  );
 
   return (
     <AbsoluteFill style={{ overflow: "hidden" }}>
-      {/* Graded Scene Stack */}
-      <AbsoluteFill
-        style={{
-          filter: gradeFilter,
-          willChange: gradeFilter ? "filter" : undefined,
-        }}
-      >
-        {children}
-      </AbsoluteFill>
+      {/* Graded Scene Stack (optionally wrapped in StopMotionWrapper when stopMotionFps < 60) */}
+      {hasStopMotion ? (
+        <StopMotionWrapper
+          posterizeFps={stopMotionFps}
+          lineBoilIntensity={0.28}
+          tactileWobble={0.18}
+        >
+          {gradedContent}
+        </StopMotionWrapper>
+      ) : (
+        gradedContent
+      )}
 
       {/* Optional Color Grade Atmospheric Tint */}
       {gradeTint && (
@@ -520,15 +756,72 @@ export const GlobalOverlayLayer: React.FC<GlobalOverlayLayerProps> = ({
         />
       )}
 
-      {/* 7. Chromatic Lens Edge Fringing */}
-      {chromaticEdge > 0 && (
+      {/* 7. Chromatic Lens Edge Fringing (+ Beat Boost) */}
+      {effectiveChromatic > 0 && (
         <AbsoluteFill
           style={{
-            boxShadow: `inset ${(chromaticEdge * 14).toFixed(1)}px 0 ${(chromaticEdge * 28).toFixed(1)}px rgba(255, 32, 72, ${(chromaticEdge * 0.32).toFixed(3)}), inset -${(chromaticEdge * 14).toFixed(1)}px 0 ${(chromaticEdge * 28).toFixed(1)}px rgba(0, 224, 255, ${(chromaticEdge * 0.32).toFixed(3)})`,
+            boxShadow: `inset ${(effectiveChromatic * 14).toFixed(1)}px 0 ${(effectiveChromatic * 28).toFixed(1)}px rgba(255, 32, 72, ${Math.min(0.65, effectiveChromatic * 0.34).toFixed(3)}), inset -${(effectiveChromatic * 14).toFixed(1)}px 0 ${(effectiveChromatic * 28).toFixed(1)}px rgba(0, 224, 255, ${Math.min(0.65, effectiveChromatic * 0.34).toFixed(3)})`,
             mixBlendMode: "screen",
             pointerEvents: "none",
           }}
         />
+      )}
+
+      {/* 7b. Paper Fold Crease (Center Horizontal & Vertical Cross-Fold) */}
+      {paperFoldCrease > 0 && (
+        <AbsoluteFill
+          style={{
+            opacity: paperFoldCrease,
+            backgroundImage: `
+              linear-gradient(to bottom, transparent 48.8%, rgba(28, 22, 16, 0.24) 49.7%, rgba(255, 252, 245, 0.45) 50.2%, rgba(28, 22, 16, 0.14) 50.9%, transparent 52%),
+              linear-gradient(to right, transparent 48.6%, rgba(28, 22, 16, 0.2) 49.6%, rgba(255, 252, 245, 0.38) 50.2%, rgba(28, 22, 16, 0.12) 50.9%, transparent 52%)
+            `,
+            mixBlendMode: "multiply",
+            pointerEvents: "none",
+          }}
+        />
+      )}
+
+      {/* 7c. Comic Edge Halftone Overlay (Radially Masked Around Vignette) */}
+      {halftoneOverlay > 0 && (
+        <svg
+          width={width}
+          height={height}
+          style={{
+            position: "absolute",
+            inset: 0,
+            opacity: halftoneOverlay * 0.62,
+            mixBlendMode: "multiply",
+            pointerEvents: "none",
+          }}
+        >
+          <defs>
+            <pattern
+              id={htOverlayPatternId}
+              width="14"
+              height="14"
+              patternUnits="userSpaceOnUse"
+              patternTransform="rotate(26)"
+            >
+              <circle cx="4" cy="4" r="2.8" fill="#141210" />
+              <circle cx="11" cy="11" r="1.8" fill="#141210" />
+            </pattern>
+            <radialGradient id={`${htOverlayMaskId}-grad`} cx="50%" cy="50%" r="62%">
+              <stop offset="0%" stopColor="black" />
+              <stop offset="56%" stopColor="black" />
+              <stop offset="100%" stopColor="white" />
+            </radialGradient>
+            <mask id={htOverlayMaskId}>
+              <rect width={width} height={height} fill={`url(#${htOverlayMaskId}-grad)`} />
+            </mask>
+          </defs>
+          <rect
+            width={width}
+            height={height}
+            fill={`url(#${htOverlayPatternId})`}
+            mask={`url(#${htOverlayMaskId})`}
+          />
+        </svg>
       )}
 
       {/* 8. 35mm Film Grain */}
@@ -552,6 +845,16 @@ export const GlobalOverlayLayer: React.FC<GlobalOverlayLayerProps> = ({
           }}
         />
       )}
+
+      {/* 10. Tactile Border Frame Style */}
+      <BorderFrameOverlay
+        stylePreset={borderFrameStyle}
+        width={width}
+        height={height}
+        frame={frame}
+        fps={fps}
+        uid={cleanId}
+      />
     </AbsoluteFill>
   );
 };

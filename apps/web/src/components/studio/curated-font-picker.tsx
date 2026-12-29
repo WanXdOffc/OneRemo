@@ -63,6 +63,47 @@ export const CURATED_FONT_GROUPS: { label: string; fonts: CuratedFont[] }[] = [
       "VT323",
     ],
   },
+  {
+    label: "Retro Bubble & Groovy Serif",
+    fonts: [
+      "Fraunces",
+      "Shrikhand",
+      "Berkshire Swash",
+      "Lobster",
+      "Pacifico",
+      "Fredoka",
+      "Titan One",
+      "Modak",
+    ],
+  },
+  {
+    label: "Comic, Stamp & Impact Bold",
+    fonts: [
+      "Bangers",
+      "Bungee",
+      "Rubik Mono One",
+      "Black Ops One",
+      "Staatliches",
+      "Permanent Marker",
+      "Rock Salt",
+      "Special Elite",
+    ],
+  },
+  {
+    label: "Expressive Serif Italic & Magazine",
+    fonts: [
+      "Lora",
+      "Merriweather",
+      "Libre Baskerville",
+      "Abril Fatface",
+      "Yeseva One",
+      "Newsreader",
+    ],
+  },
+  {
+    label: "Clean Geometric & Modern Kinetic",
+    fonts: ["Sora", "Archivo", "Lexend", "Rubik"],
+  },
 ];
 
 const GOOGLE_FONTS_LINK_ID = "oneremo-curated-fonts-preview";
@@ -163,7 +204,7 @@ export function CuratedFontPicker({
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Cari 32 font..."
+              placeholder="Cari 58 font..."
               autoFocus
               className="w-full bg-transparent text-[11px] text-[#ECEEF2] placeholder:text-[#7C8394] focus:outline-none"
             />

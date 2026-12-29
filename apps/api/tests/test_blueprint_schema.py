@@ -206,13 +206,13 @@ def test_expanded_core_visual_engine_schema_sync(
 
     defs = blueprint_json_schema["$defs"]
     assert list(get_args(CuratedFont)) == defs["CuratedFont"]["enum"]
-    assert len(defs["CuratedFont"]["enum"]) == 32
+    assert len(defs["CuratedFont"]["enum"]) == 58
     assert list(get_args(TextAnimationPreset)) == defs["TextAnimationPreset"]["enum"]
     assert len(defs["TextAnimationPreset"]["enum"]) == 14
     assert list(get_args(TextStylePreset)) == defs["TextStylePreset"]["enum"]
-    assert len(defs["TextStylePreset"]["enum"]) == 6
+    assert len(defs["TextStylePreset"]["enum"]) == 11
     assert list(get_args(TransitionType)) == defs["TransitionType"]["enum"]
-    assert len(defs["TransitionType"]["enum"]) == 15
+    assert len(defs["TransitionType"]["enum"]) == 22
     assert list(get_args(ShakePreset)) == defs["ShakePreset"]["enum"]
     assert len(defs["ShakePreset"]["enum"]) == 9
     assert list(get_args(LightLeakPreset)) == defs["LightLeakPreset"]["enum"]
@@ -563,7 +563,7 @@ def test_pack_b_seven_modules_validate_in_json_schema_and_pydantic(
         list(get_args(AudioVisualizerType))
         == defs["SceneAudioSpectrumStage"]["properties"]["props"]["properties"]["visualizerType"]["enum"]
     )
-    assert len(blueprint_json_schema["properties"]["scenes"]["items"]["oneOf"]) == 27
+    assert len(blueprint_json_schema["properties"]["scenes"]["items"]["oneOf"]) == 33
 
     cam = {
         "zoomFrom": 1.0,
@@ -761,14 +761,16 @@ def test_catalog_registry_and_ai_director_sync(blueprint_json_schema: dict) -> N
     )
 
     stats = get_catalog_stats()
-    assert stats["scene_modules"] == 27
-    assert stats["curated_fonts"] == 32
-    assert stats["transitions"] == 15
+    assert stats["scene_modules"] == 33
+    assert stats["curated_fonts"] == 58
+    assert stats["transitions"] == 22
     assert stats["text_animations"] == 14
-    assert stats["text_styles"] == 6
+    assert stats["text_styles"] == 11
     assert stats["shake_presets"] == 9
-    assert stats["post_fx_sliders"] == 6
+    assert stats["post_fx_sliders"] == 9
     assert stats["color_grades"] == 9
+    assert stats["border_frame_styles"] == 6
+    assert stats["stop_motion_fps_options"] == 4
 
     # Every Pydantic scene module must have rich metadata registered in SCENE_MODULE_REGISTRY
     assert set(ALL_SCENE_MODULES) == set(SCENE_MODULE_REGISTRY.keys())
@@ -982,3 +984,525 @@ def test_freeform_motion_canvas_validates_in_json_schema_and_pydantic(
     assert parsed.scenes[0].module == "FREEFORM_MOTION_CANVAS"
     assert len(parsed.scenes[0].props.layers) == 5
     assert parsed.scenes[0].props.cameraKeyframes[1].easing == (0.16, 1.0, 0.3, 1.0)
+
+
+def test_mixed_media_fonts_global_fx_and_bg_removal_fallback(
+    blueprint_json_schema: dict,
+) -> None:
+    """Validate +26 mixed-media/pop-art fonts, expanded globalFx options, and bg_removal RGBA cutout output."""
+    from io import BytesIO
+    from PIL import Image
+    from app.services.bg_removal import _pillow_safe_fallback_png
+
+    payload = {
+        "version": "1.0",
+        "meta": {
+            "title": "Mixed Media Pop-Art Collage",
+            "width": 1080,
+            "height": 1920,
+            "fps": 60,
+            "durationInFrames": 240,
+            "bpm": 122,
+            "beatFrames": [0, 30, 60, 90, 120, 150, 180, 210],
+        },
+        "theme": {
+            "lightBackground": "#F7F1E3",
+            "darkBackground": "#0E1015",
+            "primaryTextLight": "#FFFFFF",
+            "primaryTextDark": "#141210",
+            "accentColor": "#FF542E",
+            "secondaryAccent": "#FFD447",
+            "fontHeading": "Shrikhand",
+            "fontBody": "Special Elite",
+        },
+        "editableSlots": {"photos": [], "texts": [], "assets": [], "audio": None},
+        "globalFx": {
+            "stopMotionFps": 15,
+            "paperFoldCrease": 0.45,
+            "halftoneOverlay": 0.55,
+            "chromaticBeatBoost": 0.6,
+            "borderFrameStyle": "airmail_stripes",
+            "paperTexture": 0.3,
+        },
+        "colorGrade": "warm_kodak",
+        "scenes": [
+            {
+                "id": "pop_scene_1",
+                "module": "KINETIC_TYPO_SOLO",
+                "startFrame": 0,
+                "durationInFrames": 240,
+                "backgroundTheme": "light",
+                "camera": {
+                    "zoomFrom": 1.0,
+                    "zoomTo": 1.04,
+                    "shakePreset": "dreamy_float",
+                    "easing": "expoOut",
+                },
+                "transitionOut": {"type": "paper_fold", "durationFrames": 14},
+                "props": {
+                    "words": [
+                        {"text": "MIXED MEDIA", "atFrame": 0, "animation": "spring_pop"}
+                    ]
+                },
+            }
+        ],
+    }
+
+    jsonschema.validate(instance=payload, schema=blueprint_json_schema)
+    parsed = MotionTemplateBlueprint.model_validate(payload)
+    assert parsed.theme.fontHeading == "Shrikhand"
+    assert parsed.theme.fontBody == "Special Elite"
+    assert parsed.globalFx is not None
+    assert parsed.globalFx.stopMotionFps == 15
+    assert parsed.globalFx.paperFoldCrease == 0.45
+    assert parsed.globalFx.halftoneOverlay == 0.55
+    assert parsed.globalFx.chromaticBeatBoost == 0.6
+    assert parsed.globalFx.borderFrameStyle == "airmail_stripes"
+
+    # Verify bg_removal safe fallback produces a valid RGBA PNG with transparent border pixels
+    img = Image.new("RGB", (32, 32), color=(255, 255, 255))
+    for y in range(10, 22):
+        for x in range(10, 22):
+            img.putpixel((x, y), (220, 40, 40))
+    buf = BytesIO()
+    img.save(buf, format="PNG")
+    out_bytes = _pillow_safe_fallback_png(buf.getvalue())
+    with Image.open(BytesIO(out_bytes)) as out_img:
+        assert out_img.mode == "RGBA"
+        assert out_img.getpixel((0, 0))[3] == 0
+        assert out_img.getpixel((16, 16))[3] == 255
+
+
+def test_collage_text_styles_and_seven_new_transitions_validate(
+    blueprint_json_schema: dict,
+) -> None:
+    """Validate all 5 new CollageTextStyles and 7 new paper/comic transitions in JSON Schema & Pydantic v2."""
+    from typing import get_args
+    from app.schemas.blueprint import ComicBubbleTail
+
+    defs = blueprint_json_schema["$defs"]
+    assert list(get_args(ComicBubbleTail)) == defs["ComicBubbleTail"]["enum"]
+
+    new_transitions = [
+        "paper_rip_wipe",
+        "origami_unfold",
+        "envelope_slide_in",
+        "starburst_explode",
+        "whip_zoom_blur",
+        "comic_wipe_diagonal",
+        "camera_pan_slide",
+    ]
+    new_text_styles = [
+        "rubber_stamp",
+        "sticker_outline",
+        "ransom_tape",
+        "comic_bubble",
+        "underline_scribble",
+    ]
+
+    cam = {
+        "zoomFrom": 1.0,
+        "zoomTo": 1.03,
+        "shakePreset": "dreamy_float",
+        "easing": "expoOut",
+    }
+
+    scenes = []
+    for idx, tr_type in enumerate(new_transitions):
+        style_name = new_text_styles[idx % len(new_text_styles)]
+        word: dict = {
+            "text": f"Word {idx + 1}",
+            "atFrame": 6,
+            "endFrame": 100,
+            "tiltDeg": -3,
+            "animation": "spring_pop",
+            "textStyle": style_name,
+            "fillColor": "#FFD447",
+            "strokeColor": "#141210",
+        }
+        if style_name == "comic_bubble":
+            word["bubbleTail"] = ["left", "right", "bottom"][idx % 3]
+        scenes.append(
+            {
+                "id": f"collage_tr_{idx + 1}",
+                "module": "KINETIC_TYPO_SOLO",
+                "startFrame": idx * 120,
+                "durationInFrames": 120,
+                "backgroundTheme": "light",
+                "camera": cam,
+                "transitionOut": {"type": tr_type, "durationFrames": 14},
+                "props": {"words": [word]},
+            }
+        )
+
+    payload = {
+        "version": "1.0",
+        "meta": {
+            "title": "Collage Typography & 7 Paper Transitions Verification",
+            "width": 1080,
+            "height": 1920,
+            "fps": 60,
+            "durationInFrames": len(new_transitions) * 120,
+            "bpm": 120,
+        },
+        "theme": {
+            "lightBackground": "#F7F1E3",
+            "darkBackground": "#101116",
+            "primaryTextLight": "#FFFFFF",
+            "primaryTextDark": "#141210",
+            "accentColor": "#FF4D2D",
+            "secondaryAccent": "#FFD447",
+            "fontHeading": "Fraunces",
+            "fontBody": "Special Elite",
+        },
+        "editableSlots": {"photos": [], "texts": [], "assets": [], "audio": None},
+        "scenes": scenes,
+    }
+
+    jsonschema.validate(instance=payload, schema=blueprint_json_schema)
+    parsed = MotionTemplateBlueprint.model_validate(payload)
+    assert [s.transitionOut.type for s in parsed.scenes] == new_transitions
+    assert {s.props.words[0].textStyle for s in parsed.scenes} == set(new_text_styles)
+
+
+def test_pack_c_six_mixed_media_modules_validate_in_json_schema_and_pydantic(
+    blueprint_json_schema: dict,
+) -> None:
+    """Validate all 6 Pack C Mixed-Media & Paper-Craft modules, 4:5 (1080x1350), and MediaSlot.cutoutUrl."""
+    cam = {
+        "zoomFrom": 1.0,
+        "zoomTo": 1.03,
+        "shakePreset": "none",
+        "easing": "expoOut",
+    }
+    payload = {
+        "version": "1.0",
+        "meta": {
+            "title": "Pack C Mixed-Media & Paper-Craft 6-Module Suite",
+            "width": 1080,
+            "height": 1350,
+            "fps": 60,
+            "durationInFrames": 1080,
+            "bpm": 120,
+            "beatFrames": [0, 30, 60, 90, 120, 150, 180],
+        },
+        "theme": {
+            "lightBackground": "#F8F2E4",
+            "darkBackground": "#144272",
+            "primaryTextLight": "#FFFFFF",
+            "primaryTextDark": "#141210",
+            "accentColor": "#FF4D2D",
+            "secondaryAccent": "#FFD447",
+            "fontHeading": "Fraunces",
+            "fontBody": "Special Elite",
+        },
+        "editableSlots": {
+            "photos": [
+                {
+                    "slotId": "p1",
+                    "label": "Main Subject",
+                    "defaultUrl": "/defaults/negoro-angin/photo-main.jpg",
+                    "cutoutUrl": "/defaults/jedag-jedug/photo-1.png",
+                },
+                {
+                    "slotId": "p2",
+                    "label": "Partner Photo",
+                    "defaultUrl": "/defaults/jedag-jedug/photo-2.png",
+                },
+                {
+                    "slotId": "p3",
+                    "label": "Extra Polaroid",
+                    "defaultUrl": "/defaults/jedag-jedug/photo-3.png",
+                },
+            ],
+            "texts": [
+                {"slotId": "t_stamp", "label": "Stamp", "defaultValue": "MILIKKU?"},
+                {"slotId": "t_wrong", "label": "Wrong", "defaultValue": "SALAH"},
+                {"slotId": "t_right", "label": "Right", "defaultValue": "BENAR"},
+            ],
+            "assets": [],
+            "audio": None,
+        },
+        "scenes": [
+            {
+                "id": "c1_notebook",
+                "module": "NOTEBOOK_STAMP_COLLAGE",
+                "startFrame": 0,
+                "durationInFrames": 180,
+                "backgroundTheme": "light",
+                "camera": cam,
+                "transitionOut": {"type": "paper_rip_wipe", "durationFrames": 14},
+                "props": {
+                    "photoSlot": "p1",
+                    "stampTextSlot": "t_stamp",
+                    "stampText": "MILIKKU?",
+                    "stopMotionFps": 15,
+                    "words": [
+                        {"text": "kau", "atFrame": 18, "textStyle": "ransom_tape"},
+                        {"text": "milikku?", "atFrame": 36, "textStyle": "sticker_outline"},
+                    ],
+                },
+            },
+            {
+                "id": "c2_puzzle",
+                "module": "PUZZLE_DUO_STAGE",
+                "startFrame": 180,
+                "durationInFrames": 180,
+                "backgroundTheme": "dark",
+                "camera": cam,
+                "transitionOut": {"type": "origami_unfold", "durationFrames": 14},
+                "props": {
+                    "photoSlotA": "p1",
+                    "photoSlotB": "p2",
+                    "lockAtFrame": 36,
+                    "separateAtFrame": 110,
+                    "words": [{"text": "DUO", "atFrame": 20, "textStyle": "sticker_outline"}],
+                },
+            },
+            {
+                "id": "c3_popart",
+                "module": "POPART_SPEECH_STARBURST",
+                "startFrame": 360,
+                "durationInFrames": 180,
+                "backgroundTheme": "dark",
+                "camera": cam,
+                "transitionOut": {"type": "starburst_explode", "durationFrames": 14},
+                "props": {
+                    "photoSlot": "p1",
+                    "revealAtFrame": 60,
+                    "bubbles": [
+                        {"text": "HEY!", "atFrame": 12, "side": "left"},
+                        {"text": "LOOK!", "atFrame": 30, "side": "right"},
+                    ],
+                    "words": [{"text": "POP!", "atFrame": 72, "textStyle": "rubber_stamp"}],
+                },
+            },
+            {
+                "id": "c4_airmail",
+                "module": "AIRMAIL_AIRPLANE_REVEAL",
+                "startFrame": 540,
+                "durationInFrames": 180,
+                "backgroundTheme": "dark",
+                "camera": cam,
+                "transitionOut": {"type": "envelope_slide_in", "durationFrames": 14},
+                "props": {
+                    "photoSlot": "p2",
+                    "unfoldAtFrame": 48,
+                    "showFlowers": True,
+                    "crossOutStampText": "TOLAK",
+                    "crossOutAtFrame": 100,
+                },
+            },
+            {
+                "id": "c5_vinyl",
+                "module": "DUOTONE_VINYL_CUTOUT",
+                "startFrame": 720,
+                "durationInFrames": 180,
+                "backgroundTheme": "light",
+                "camera": cam,
+                "transitionOut": {"type": "comic_wipe_diagonal", "durationFrames": 14},
+                "props": {
+                    "photoSlot": "p1",
+                    "miniVinylCount": 2,
+                    "spinRpm": 33,
+                    "closingTapeText": "REPEAT",
+                },
+            },
+            {
+                "id": "c6_postage",
+                "module": "POSTAGE_STAMP_LETTER_FINALE",
+                "startFrame": 900,
+                "durationInFrames": 180,
+                "backgroundTheme": "light",
+                "camera": cam,
+                "transitionOut": {"type": "cut", "durationFrames": 0},
+                "props": {
+                    "mode": "combined",
+                    "switchToLetterAtFrame": 72,
+                    "mainPhotoSlot": "p1",
+                    "polaroidPhotoSlots": ["p2", "p3"],
+                    "wrongStampSlot": "t_wrong",
+                    "rightStampSlot": "t_right",
+                    "stampFlipAtFrame": 120,
+                },
+            },
+        ],
+    }
+
+    jsonschema.validate(instance=payload, schema=blueprint_json_schema)
+    parsed = MotionTemplateBlueprint.model_validate(payload)
+    assert parsed.meta.height == 1350
+    assert parsed.editableSlots.photos[0].cutoutUrl == "/defaults/jedag-jedug/photo-1.png"
+    assert [s.module for s in parsed.scenes] == [
+        "NOTEBOOK_STAMP_COLLAGE",
+        "PUZZLE_DUO_STAGE",
+        "POPART_SPEECH_STARBURST",
+        "AIRMAIL_AIRPLANE_REVEAL",
+        "DUOTONE_VINYL_CUTOUT",
+        "POSTAGE_STAMP_LETTER_FINALE",
+    ]
+
+
+def test_freeform_papercraft_upgrade_vision_pass1_and_rembg_routes(
+    blueprint_json_schema: dict,
+) -> None:
+    """Validate upgraded FREEFORM_MOTION_CANVAS (procedural bg, stopMotionFps, starburst/stamp_badge, cutout/textStyle),
+    Pass 1 PAPER_CRAFT_POPART VisionObservation fields, and mounted FastAPI rembg endpoints.
+    """
+    from app.main import app as fastapi_app
+    from app.services.gemini_ai import VisionObservation
+
+    payload = {
+        "version": "1.0",
+        "meta": {
+            "title": "Freeform Paper-Craft Pop-Art Canvas",
+            "width": 1080,
+            "height": 1920,
+            "fps": 60,
+            "durationInFrames": 180,
+            "bpm": 120,
+        },
+        "theme": {
+            "lightBackground": "#F8F2E4",
+            "darkBackground": "#141210",
+            "primaryTextLight": "#FFFFFF",
+            "primaryTextDark": "#141210",
+            "accentColor": "#FF4D2D",
+            "secondaryAccent": "#FFD447",
+            "fontHeading": "Fraunces",
+            "fontBody": "Special Elite",
+        },
+        "editableSlots": {
+            "photos": [
+                {
+                    "slotId": "p1",
+                    "label": "Cutout Subject",
+                    "defaultUrl": "/defaults/jedag-jedug/photo-1.png",
+                    "cutoutUrl": "/defaults/jedag-jedug/photo-1.png",
+                }
+            ],
+            "texts": [
+                {"slotId": "t1", "label": "Pop Title", "defaultValue": "POP ART!"},
+            ],
+            "assets": [],
+            "audio": None,
+        },
+        "scenes": [
+            {
+                "id": "ff_popart_1",
+                "module": "FREEFORM_MOTION_CANVAS",
+                "startFrame": 0,
+                "durationInFrames": 180,
+                "backgroundTheme": "light",
+                "camera": {
+                    "zoomFrom": 1.0,
+                    "zoomTo": 1.02,
+                    "shakePreset": "none",
+                    "easing": "expoOut",
+                },
+                "transitionOut": {"type": "paper_rip_wipe", "durationFrames": 14},
+                "props": {
+                    "canvasBackground": {
+                        "type": "comic_sunburst",
+                        "colors": ["#FF542E", "#FFD447"],
+                        "rayCount": 18,
+                        "spinDegPerSec": 10,
+                    },
+                    "stopMotionFps": 15,
+                    "perspectivePx": 1200,
+                    "cameraKeyframes": [{"frame": 0, "scale": 1.0}],
+                    "layers": [
+                        {
+                            "id": "burst_1",
+                            "type": "starburst",
+                            "zIndex": 1,
+                            "startFrame": 0,
+                            "endFrame": 180,
+                            "style": {"widthPct": 72, "backgroundColor": "#FFF3B0"},
+                            "keyframes": [{"frame": 0, "xPct": 50, "yPct": 50}],
+                        },
+                        {
+                            "id": "cutout_1",
+                            "type": "image",
+                            "zIndex": 2,
+                            "startFrame": 6,
+                            "endFrame": 180,
+                            "photoSlotId": "p1",
+                            "style": {
+                                "widthPct": 52,
+                                "heightPct": 44,
+                                "useCutout": True,
+                                "stickerOutline": True,
+                                "duotoneEchoColor": "#2563EB",
+                            },
+                            "keyframes": [{"frame": 6, "xPct": 50, "yPct": 50}],
+                        },
+                        {
+                            "id": "stamp_1",
+                            "type": "stamp_badge",
+                            "zIndex": 3,
+                            "startFrame": 12,
+                            "endFrame": 180,
+                            "content": "VERIFIED",
+                            "style": {"color": "#C92A2A", "fontFamily": "Special Elite"},
+                            "keyframes": [{"frame": 12, "xPct": 72, "yPct": 22, "rotate": -8}],
+                        },
+                        {
+                            "id": "bubble_1",
+                            "type": "text",
+                            "zIndex": 4,
+                            "startFrame": 18,
+                            "endFrame": 180,
+                            "textSlotId": "t1",
+                            "style": {
+                                "widthPct": 75,
+                                "fontFamily": "Bangers",
+                                "fontSize": 72,
+                                "backgroundColor": "#FFF7CC",
+                                "textStyle": "comic_bubble",
+                                "bubbleTail": "left",
+                            },
+                            "keyframes": [{"frame": 18, "xPct": 50, "yPct": 82}],
+                        },
+                    ],
+                },
+            }
+        ],
+    }
+
+    jsonschema.validate(instance=payload, schema=blueprint_json_schema)
+    parsed = MotionTemplateBlueprint.model_validate(payload)
+    ff = parsed.scenes[0]
+    assert ff.module == "FREEFORM_MOTION_CANVAS"
+    assert ff.props.canvasBackground.type == "comic_sunburst"
+    assert ff.props.stopMotionFps == 15
+    assert [l.type for l in ff.props.layers] == ["starburst", "image", "stamp_badge", "text"]
+
+    # Verify VisionObservation Pass 1 schema accepts PAPER_CRAFT_POPART + cutout/stopMotion flags
+    obs = VisionObservation.model_validate(
+        {
+            "primaryStyle": "PAPER_CRAFT_POPART",
+            "colorPalette": {"background": "#F8F2E4", "primaryText": "#141210", "accent": "#FF4D2D"},
+            "usesSubjectCutouts": True,
+            "hasStopMotionFeel": True,
+            "detectedGraphicElements": ["rubber_stamp", "comic_bubble", "puzzle", "sunburst"],
+            "scenesObserved": [
+                {
+                    "startSec": 0.0,
+                    "endSec": 4.0,
+                    "visualDescription": "Notebook stamp collage with cutout",
+                    "suggestedModule": "NOTEBOOK_STAMP_COLLAGE",
+                }
+            ],
+        }
+    )
+    assert obs.primaryStyle == "PAPER_CRAFT_POPART"
+    assert obs.usesSubjectCutouts is True
+    assert obs.hasStopMotionFeel is True
+
+    # Verify both RemBG endpoints exist in FastAPI OpenAPI schema (/docs)
+    openapi_paths = fastapi_app.openapi()["paths"]
+    assert "/api/rembg" in openapi_paths
+    assert "post" in openapi_paths["/api/rembg"]
+    assert "/api/assets/{asset_id}/remove-bg" in openapi_paths
+    assert "post" in openapi_paths["/api/assets/{asset_id}/remove-bg"]

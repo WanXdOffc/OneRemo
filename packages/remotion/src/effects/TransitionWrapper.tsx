@@ -7,6 +7,7 @@ import {
   useVideoConfig,
 } from "remotion";
 import type { TransitionConfig } from "../schema";
+import { buildStarburstPolygonPoints } from "./DoodleProps";
 import { clampTransitionOverlap, EASING_EXPO_OUT } from "./physics";
 
 const EASING_STEEP_S = Easing.bezier(0.85, 0, 0.15, 1);
@@ -27,6 +28,7 @@ interface TransitionVisuals {
   translateY: number;
   scale: number;
   rotateDeg: number;
+  rotateXDeg: number;
   rotateYDeg: number;
   perspectivePx?: number;
   transformOrigin?: string;
@@ -38,6 +40,16 @@ interface TransitionVisuals {
   glitchIntensity: number;
   clipPath?: string;
   irisRimRadiusPct?: number;
+  /** 0..1 progress for torn white paper edge ribbon (`paper_rip_wipe`) */
+  paperRipProgress?: number;
+  /** 0..1 dynamic fold shadow opacity (`origami_unfold`) */
+  foldShadowOpacity?: number;
+  /** 0..1 airmail envelope flap progress (`envelope_slide_in`) */
+  envelopeFlapProgress?: number;
+  /** 0..1 expanding comic starburst explosion (`starburst_explode`) */
+  starburstExplodeProgress?: number;
+  /** 0..1 angled comic speed-stripe bar (`comic_wipe_diagonal`) */
+  comicWipeProgress?: number;
 }
 
 const IDENTITY_VISUALS: TransitionVisuals = {
@@ -46,6 +58,7 @@ const IDENTITY_VISUALS: TransitionVisuals = {
   translateY: 0,
   scale: 1,
   rotateDeg: 0,
+  rotateXDeg: 0,
   rotateYDeg: 0,
   blurX: 0,
   blurY: 0,
@@ -54,6 +67,53 @@ const IDENTITY_VISUALS: TransitionVisuals = {
   filmBurnOpacity: 0,
   glitchIntensity: 0,
 };
+
+/** Deterministic jagged horizontal paper tear edge polygon (0..100%) */
+function buildPaperRipClip(progress: number): {
+  clipPolygon: string;
+  edgePoints: string;
+} {
+  const leadX = interpolate(progress, [0, 1], [-8, 108]);
+  const steps = 14;
+  const jagVerts: Array<{ x: number; y: number }> = [];
+  for (let i = 0; i <= steps; i++) {
+    const y = (i / steps) * 100;
+    const jag =
+      Math.sin(i * 2.4 + 0.7) * 3.4 + Math.cos(i * 4.1) * 1.9;
+    const x = Math.max(0, Math.min(100, leadX + jag));
+    jagVerts.push({ x, y });
+  }
+
+  const clipParts = [
+    "0% 0%",
+    ...jagVerts.map((v) => `${v.x.toFixed(1)}% ${v.y.toFixed(1)}%`),
+    "0% 100%",
+  ];
+  const edgePoints = jagVerts
+    .map((v) => `${(v.x * 10).toFixed(1)},${(v.y * 10).toFixed(1)}`)
+    .join(" ");
+
+  return {
+    clipPolygon: `polygon(${clipParts.join(", ")})`,
+    edgePoints,
+  };
+}
+
+/** Deterministic comic starburst clip polygon centered at (50%, 50%) */
+function buildStarburstClip(radiusPct: number, spinRad: number): string {
+  const spikes = 14;
+  const verts = spikes * 2;
+  const pts: string[] = [];
+  for (let i = 0; i < verts; i++) {
+    const a = (i / verts) * Math.PI * 2 + spinRad;
+    const isOuter = i % 2 === 0;
+    const r = radiusPct * (isOuter ? 1.0 : 0.62);
+    const x = 50 + Math.cos(a) * r;
+    const y = 50 + Math.sin(a) * r;
+    pts.push(`${x.toFixed(1)}% ${y.toFixed(1)}%`);
+  }
+  return `polygon(${pts.join(", ")})`;
+}
 
 function computeOverlapVisuals(
   config: TransitionConfig,
@@ -316,6 +376,164 @@ function computeOverlapVisuals(
         blurX: Math.sin(clampedU * Math.PI) * 10,
       };
     }
+
+    // =========================================================================
+    // 7 NEW COLLAGE / PAPER / COMIC / MOTION GRAPHICS TRANSITIONS
+    // =========================================================================
+
+    case "paper_rip_wipe": {
+      // Jagged paper tear wipe revealing next scene with crisp white torn paper rim
+      const p = EASING_STEEP_S(clampedU);
+      if (direction === "out") {
+        return {
+          ...IDENTITY_VISUALS,
+          scale: 1 + p * 0.03,
+          translateX: -p * 26,
+        };
+      }
+      const { clipPolygon } = buildPaperRipClip(p);
+      return {
+        ...IDENTITY_VISUALS,
+        clipPath: clipPolygon,
+        scale: interpolate(p, [0, 1], [1.03, 1.0]),
+        paperRipProgress: clampedU < 0.96 ? p : undefined,
+      };
+    }
+
+    case "origami_unfold": {
+      // 3D origami crease fold/unfold with rotateX + rotateY hinge & dynamic fold shadow
+      const p = EASING_STEEP_S(clampedU);
+      const shadowPeak = Math.sin(clampedU * Math.PI) * 0.56;
+      if (direction === "out") {
+        return {
+          ...IDENTITY_VISUALS,
+          perspectivePx: 1400,
+          transformOrigin: "center top",
+          rotateXDeg: interpolate(p, [0, 1], [0, 84]),
+          rotateYDeg: interpolate(p, [0, 1], [0, -14]),
+          scale: interpolate(p, [0, 1], [1, 0.92]),
+          opacity: interpolate(clampedU, [0, 0.72, 1], [1, 0.75, 0], {
+            extrapolateLeft: "clamp",
+            extrapolateRight: "clamp",
+          }),
+          foldShadowOpacity: shadowPeak,
+        };
+      }
+      return {
+        ...IDENTITY_VISUALS,
+        perspectivePx: 1400,
+        transformOrigin: "center bottom",
+        rotateXDeg: interpolate(p, [0, 1], [-88, 0]),
+        rotateYDeg: interpolate(p, [0, 1], [12, 0]),
+        scale: interpolate(p, [0, 1], [0.94, 1.0]),
+        opacity: interpolate(clampedU, [0, 0.22, 1], [0, 0.9, 1], {
+          extrapolateLeft: "clamp",
+          extrapolateRight: "clamp",
+        }),
+        foldShadowOpacity: shadowPeak,
+      };
+    }
+
+    case "envelope_slide_in": {
+      // Scene slides cleanly out of / into an airmail envelope slot
+      const p = EASING_EXPO_OUT(clampedU);
+      if (direction === "out") {
+        return {
+          ...IDENTITY_VISUALS,
+          translateY: height * 0.14 * p,
+          scale: interpolate(p, [0, 1], [1.0, 0.92]),
+          opacity: interpolate(clampedU, [0, 0.78, 1], [1, 0.55, 0], {
+            extrapolateLeft: "clamp",
+            extrapolateRight: "clamp",
+          }),
+        };
+      }
+      return {
+        ...IDENTITY_VISUALS,
+        translateY: height * (1 - p) * 0.88,
+        scale: interpolate(p, [0, 1], [0.94, 1.0]),
+        blurY: velocity * 14,
+        envelopeFlapProgress: clampedU < 0.96 ? p : undefined,
+      };
+    }
+
+    case "starburst_explode": {
+      // Spiky comic starburst explodes from center to reveal next scene
+      const p = EASING_STEEP_S(clampedU);
+      if (direction === "out") {
+        return {
+          ...IDENTITY_VISUALS,
+          scale: 1 + p * 0.12,
+          rotateDeg: -p * 6,
+        };
+      }
+      const radiusPct = interpolate(p, [0, 1], [6, 175]);
+      return {
+        ...IDENTITY_VISUALS,
+        clipPath: buildStarburstClip(radiusPct, p * 0.52),
+        scale: interpolate(p, [0, 1], [1.14, 1.0]),
+        starburstExplodeProgress: clampedU < 0.92 ? p : undefined,
+      };
+    }
+
+    case "whip_zoom_blur": {
+      // Extreme speed zoom into center with heavy peak directional/radial SVG blur
+      const sCurve = EASING_STEEP_S(clampedU);
+      const peakBlur = Math.pow(Math.sin(clampedU * Math.PI), 0.75) * 32;
+      const scale =
+        direction === "out"
+          ? interpolate(sCurve, [0, 1], [1.0, 2.35])
+          : interpolate(sCurve, [0, 1], [0.46, 1.0]);
+      const opacity =
+        direction === "out"
+          ? interpolate(clampedU, [0, 0.55, 1], [1, 0.4, 0], {
+              extrapolateLeft: "clamp",
+              extrapolateRight: "clamp",
+            })
+          : interpolate(clampedU, [0, 0.35, 1], [0, 0.88, 1], {
+              extrapolateLeft: "clamp",
+              extrapolateRight: "clamp",
+            });
+      return {
+        ...IDENTITY_VISUALS,
+        opacity,
+        scale,
+        blurX: peakBlur,
+        blurY: peakBlur,
+        flashOpacity: direction === "in" ? Math.sin(clampedU * Math.PI) * 0.34 : 0,
+      };
+    }
+
+    case "comic_wipe_diagonal": {
+      // Diagonal comic wipe with bold multi-color speed-stripe edge accent
+      const p = EASING_STEEP_S(clampedU);
+      if (direction === "out") {
+        return {
+          ...IDENTITY_VISUALS,
+          scale: 1 + p * 0.05,
+        };
+      }
+      const leadTop = interpolate(p, [0, 1], [-18, 134]);
+      const leadBot = leadTop - 32;
+      return {
+        ...IDENTITY_VISUALS,
+        clipPath: `polygon(0% 0%, ${leadTop.toFixed(1)}% 0%, ${leadBot.toFixed(1)}% 100%, 0% 100%)`,
+        scale: interpolate(p, [0, 1], [1.04, 1.0]),
+        comicWipeProgress: clampedU < 0.96 ? p : undefined,
+      };
+    }
+
+    case "camera_pan_slide": {
+      // Seamless shared-paper-board camera glide (zero seam gap, gentle velocity blur)
+      const p = EASING_EXPO_OUT(clampedU);
+      const translateX =
+        direction === "out" ? -width * p : width * (1 - p);
+      return {
+        ...IDENTITY_VISUALS,
+        translateX,
+        blurX: velocity * 16,
+      };
+    }
   }
 }
 
@@ -364,10 +582,19 @@ export const TransitionWrapper: React.FC<TransitionWrapperProps> = ({
   const perspectivePrefix = visuals.perspectivePx
     ? `perspective(${visuals.perspectivePx}px) `
     : "";
+  const rotateXPart =
+    Math.abs(visuals.rotateXDeg) > 0.05
+      ? ` rotateX(${visuals.rotateXDeg.toFixed(2)}deg)`
+      : "";
   const rotateYPart =
     Math.abs(visuals.rotateYDeg) > 0.05
       ? ` rotateY(${visuals.rotateYDeg.toFixed(2)}deg)`
       : "";
+
+  const paperRipData =
+    visuals.paperRipProgress !== undefined
+      ? buildPaperRipClip(visuals.paperRipProgress)
+      : null;
 
   return (
     <AbsoluteFill>
@@ -393,7 +620,7 @@ export const TransitionWrapper: React.FC<TransitionWrapperProps> = ({
           opacity: visuals.opacity,
           clipPath: visuals.clipPath,
           WebkitClipPath: visuals.clipPath,
-          transform: `${perspectivePrefix}translate3d(${visuals.translateX.toFixed(1)}px, ${visuals.translateY.toFixed(1)}px, 0) scale(${visuals.scale.toFixed(4)}) rotate(${visuals.rotateDeg.toFixed(2)}deg)${rotateYPart}`,
+          transform: `${perspectivePrefix}translate3d(${visuals.translateX.toFixed(1)}px, ${visuals.translateY.toFixed(1)}px, 0) scale(${visuals.scale.toFixed(4)}) rotate(${visuals.rotateDeg.toFixed(2)}deg)${rotateXPart}${rotateYPart}`,
           filter: hasDirectionalBlur ? `url(#${filterId})` : undefined,
           transformOrigin: visuals.transformOrigin ?? "center center",
           willChange: hasDirectionalBlur
@@ -402,7 +629,174 @@ export const TransitionWrapper: React.FC<TransitionWrapperProps> = ({
         }}
       >
         {children}
+
+        {/* Origami dynamic fold shadow gradient */}
+        {visuals.foldShadowOpacity !== undefined &&
+          visuals.foldShadowOpacity > 0.02 && (
+            <AbsoluteFill
+              style={{
+                background:
+                  "linear-gradient(180deg, rgba(12, 10, 8, 0.72) 0%, rgba(12, 10, 8, 0.14) 55%, rgba(255, 255, 255, 0.08) 100%)",
+                opacity: visuals.foldShadowOpacity,
+                pointerEvents: "none",
+              }}
+            />
+          )}
       </AbsoluteFill>
+
+      {/* Torn white paper fiber rim along `paper_rip_wipe` edge */}
+      {paperRipData && (
+        <svg
+          width={width}
+          height={height}
+          viewBox="0 0 1000 1000"
+          preserveAspectRatio="none"
+          style={{
+            position: "absolute",
+            inset: 0,
+            pointerEvents: "none",
+            filter: "drop-shadow(8px 0px 10px rgba(0, 0, 0, 0.28))",
+          }}
+        >
+          <polyline
+            points={paperRipData.edgePoints}
+            fill="none"
+            stroke="#FAF6EC"
+            strokeWidth={22}
+            strokeLinejoin="round"
+            strokeLinecap="round"
+          />
+          <polyline
+            points={paperRipData.edgePoints}
+            fill="none"
+            stroke="#D6CCB8"
+            strokeWidth={3}
+            strokeLinejoin="round"
+            opacity={0.75}
+          />
+        </svg>
+      )}
+
+      {/* Airmail envelope pocket flap for `envelope_slide_in` */}
+      {visuals.envelopeFlapProgress !== undefined && (
+        <div
+          style={{
+            position: "absolute",
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: height * 0.24,
+            transform: `translate3d(0, ${(visuals.envelopeFlapProgress * height * 0.28).toFixed(1)}px, 0)`,
+            backgroundColor: "#F6EFE0",
+            borderTop: "14px solid transparent",
+            backgroundImage:
+              "repeating-linear-gradient(-45deg, #D9383A 0px, #D9383A 22px, #FAF6EC 22px, #FAF6EC 36px, #255AA8 36px, #255AA8 58px, #FAF6EC 58px, #FAF6EC 72px)",
+            backgroundSize: "100% 14px",
+            backgroundRepeat: "no-repeat",
+            boxShadow: "0 -14px 36px rgba(15, 12, 8, 0.36)",
+            pointerEvents: "none",
+          }}
+        />
+      )}
+
+      {/* Expanding comic starburst rim for `starburst_explode` */}
+      {visuals.starburstExplodeProgress !== undefined && (
+        <svg
+          width={width}
+          height={height}
+          viewBox={`0 0 ${width} ${height}`}
+          style={{
+            position: "absolute",
+            inset: 0,
+            pointerEvents: "none",
+          }}
+        >
+          <polygon
+            points={buildStarburstPolygonPoints(
+              width / 2,
+              height / 2,
+              interpolate(
+                visuals.starburstExplodeProgress,
+                [0, 1],
+                [width * 0.08, Math.hypot(width, height) * 0.92]
+              ),
+              0.62,
+              14
+            )}
+            fill="none"
+            stroke="#FFFFFF"
+            strokeWidth={22}
+            strokeLinejoin="round"
+            opacity={1 - visuals.starburstExplodeProgress * 0.7}
+          />
+          <polygon
+            points={buildStarburstPolygonPoints(
+              width / 2,
+              height / 2,
+              interpolate(
+                visuals.starburstExplodeProgress,
+                [0, 1],
+                [width * 0.08, Math.hypot(width, height) * 0.92]
+              ),
+              0.62,
+              14
+            )}
+            fill="none"
+            stroke="#121318"
+            strokeWidth={8}
+            strokeLinejoin="round"
+            opacity={1 - visuals.starburstExplodeProgress * 0.65}
+          />
+        </svg>
+      )}
+
+      {/* Multi-color diagonal comic accent ribbon for `comic_wipe_diagonal` */}
+      {visuals.comicWipeProgress !== undefined && (() => {
+        const p = visuals.comicWipeProgress;
+        const leadTopX = interpolate(p, [0, 1], [-18, 134]) * (width / 100);
+        const leadBotX = leadTopX - width * 0.32;
+        const stripeColors = ["#FFD447", "#FF4D2D", "#25C2E8"];
+        return (
+          <svg
+            width={width}
+            height={height}
+            viewBox={`0 0 ${width} ${height}`}
+            style={{ position: "absolute", inset: 0, pointerEvents: "none" }}
+          >
+            {stripeColors.map((col, idx) => {
+              const offset = (idx - 1) * 28;
+              return (
+                <line
+                  key={col}
+                  x1={leadTopX + offset}
+                  y1={-40}
+                  x2={leadBotX + offset}
+                  y2={height + 40}
+                  stroke={col}
+                  strokeWidth={24}
+                  opacity={0.94}
+                />
+              );
+            })}
+            <line
+              x1={leadTopX - 42}
+              y1={-40}
+              x2={leadBotX - 42}
+              y2={height + 40}
+              stroke="#121318"
+              strokeWidth={6}
+            />
+            <line
+              x1={leadTopX + 42}
+              y1={-40}
+              x2={leadBotX + 42}
+              y2={height + 40}
+              stroke="#121318"
+              strokeWidth={6}
+            />
+          </svg>
+        );
+      })()}
 
       {/* Delicate gradient rim along expanding circular iris edge */}
       {visuals.irisRimRadiusPct !== undefined && (

@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import type {
   BlueprintTheme,
+  BorderFrameStylePreset,
   ColorGradePreset,
   CuratedFont,
   GlobalFxConfig,
@@ -10,6 +11,7 @@ import type {
   LightLeakPreset,
   MotionTemplateBlueprint,
   ParticlesPreset,
+  StopMotionFps,
 } from "@oneremo/remotion/schema";
 import type { CustomBlueprintProps } from "@oneremo/remotion/slots";
 import {
@@ -22,6 +24,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   RotateCcw,
+  Scissors,
   SlidersHorizontal,
   Type,
   Upload,
@@ -76,6 +79,25 @@ const PARTICLES_OPTIONS: { value: ParticlesPreset; label: string }[] = [
   { value: "rain_streaks", label: "Rain Streaks" },
 ];
 
+const BORDER_FRAME_OPTIONS: {
+  value: BorderFrameStylePreset;
+  label: string;
+}[] = [
+  { value: "none", label: "None" },
+  { value: "airmail_stripes", label: "Airmail Stripes" },
+  { value: "film_sprocket", label: "35mm Film Sprocket" },
+  { value: "polaroid_mat", label: "Polaroid Mat" },
+  { value: "stamp_scallop", label: "Stamp Scallop" },
+  { value: "crt_bezel", label: "CRT Monitor Bezel" },
+];
+
+const STOP_MOTION_FPS_OPTIONS: { value: StopMotionFps; label: string }[] = [
+  { value: 60, label: "60fps Smooth" },
+  { value: 24, label: "24fps Cinema" },
+  { value: 15, label: "15fps Collage" },
+  { value: 12, label: "12fps Stop-Motion" },
+];
+
 const POST_FX_SLIDERS: {
   key: keyof Pick<
     GlobalFxConfig,
@@ -83,8 +105,11 @@ const POST_FX_SLIDERS: {
     | "vignette"
     | "scanlines"
     | "chromaticEdge"
+    | "chromaticBeatBoost"
     | "halftoneDots"
+    | "halftoneOverlay"
     | "paperTexture"
+    | "paperFoldCrease"
   >;
   label: string;
 }[] = [
@@ -92,8 +117,11 @@ const POST_FX_SLIDERS: {
   { key: "vignette", label: "Vignette" },
   { key: "scanlines", label: "Scanlines" },
   { key: "chromaticEdge", label: "Chromatic Edge" },
-  { key: "halftoneDots", label: "Halftone" },
+  { key: "chromaticBeatBoost", label: "Chromatic Beat Boost" },
+  { key: "halftoneDots", label: "Halftone Dots" },
+  { key: "halftoneOverlay", label: "Halftone Overlay" },
   { key: "paperTexture", label: "Paper Texture" },
+  { key: "paperFoldCrease", label: "Paper Fold Crease" },
 ];
 
 function mapSlotRole(role: string): AssetRole {
@@ -137,6 +165,8 @@ export function MediaAssetBin({
   const { photos, texts, assets, audio } = blueprint.editableSlots;
   const [tab, setTab] = useState<BinTab>(photos.length > 0 ? "media" : "texts");
   const [uploadingKey, setUploadingKey] = useState<string | null>(null);
+  const [cuttingKey, setCuttingKey] = useState<string | null>(null);
+  const [slotAssetIds, setSlotAssetIds] = useState<Record<string, string>>({});
   const [dragTargetKey, setDragTargetKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -155,6 +185,11 @@ export function MediaAssetBin({
     lightLeak: "none",
     goboShadow: "none",
     particles: "none",
+    stopMotionFps: 60,
+    paperFoldCrease: 0,
+    halftoneOverlay: 0,
+    chromaticBeatBoost: 0,
+    borderFrameStyle: "none",
     ...(blueprint.globalFx ?? {}),
     ...(customProps.globalFx ?? {}),
   };
@@ -186,13 +221,13 @@ export function MediaAssetBin({
     file: File,
     role: AssetRole,
     key: string,
-    applyUrl: (url: string) => void
+    applyUrl: (url: string, assetId?: string) => void
   ) => {
     setUploadingKey(key);
     setError(null);
     try {
       const uploaded = await api.assets.upload(file, role);
-      applyUrl(uploaded.public_url);
+      applyUrl(uploaded.public_url, uploaded.id);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Gagal mengunggah media.");
     } finally {
@@ -201,11 +236,67 @@ export function MediaAssetBin({
     }
   };
 
-  const updatePhoto = (slotId: string, url?: string) => {
-    const next = { ...(customProps.photos ?? {}) };
-    if (url === undefined) delete next[slotId];
-    else next[slotId] = url;
-    onChange({ ...customProps, photos: next });
+  const updatePhoto = (slotId: string, url?: string, assetId?: string) => {
+    const nextPhotos = { ...(customProps.photos ?? {}) };
+    if (url === undefined) delete nextPhotos[slotId];
+    else nextPhotos[slotId] = url;
+
+    // Clear stale cutout override when replacing or resetting photo
+    const nextCutouts = { ...(customProps.cutouts ?? {}) };
+    delete nextCutouts[slotId];
+
+    if (assetId) {
+      setSlotAssetIds((prev) => ({ ...prev, [slotId]: assetId }));
+    } else if (url === undefined) {
+      setSlotAssetIds((prev) => {
+        const copy = { ...prev };
+        delete copy[slotId];
+        return copy;
+      });
+    }
+
+    onChange({
+      ...customProps,
+      photos: nextPhotos,
+      cutouts: Object.keys(nextCutouts).length > 0 ? nextCutouts : undefined,
+    });
+  };
+
+  const updateCutout = (slotId: string, cutoutUrl?: string) => {
+    const nextCutouts = { ...(customProps.cutouts ?? {}) };
+    if (cutoutUrl === undefined) delete nextCutouts[slotId];
+    else nextCutouts[slotId] = cutoutUrl;
+    onChange({
+      ...customProps,
+      cutouts: Object.keys(nextCutouts).length > 0 ? nextCutouts : undefined,
+    });
+  };
+
+  const handleRemoveBg = async (slotId: string, currentUrl: string) => {
+    const key = `cutout:${slotId}`;
+    setCuttingKey(key);
+    setError(null);
+    try {
+      const knownAssetId = slotAssetIds[slotId];
+      if (knownAssetId) {
+        const updated = await api.assets.removeBg(knownAssetId);
+        if (updated.cutout_url) {
+          updateCutout(slotId, updated.cutout_url);
+          return;
+        }
+      }
+      const res = await api.assets.rembg({ imageUrl: currentUrl });
+      if (res.asset_id) {
+        setSlotAssetIds((prev) => ({ ...prev, [slotId]: res.asset_id as string }));
+      }
+      updateCutout(slotId, res.cutout_url);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Gagal menghapus background gambar."
+      );
+    } finally {
+      setCuttingKey(null);
+    }
   };
 
   const updateText = (slotId: string, value?: string) => {
@@ -354,10 +445,15 @@ export function MediaAssetBin({
                     {photos.map((slot) => {
                       const src =
                         customProps.photos?.[slot.slotId] ?? slot.defaultUrl;
+                      const activeCutoutUrl =
+                        customProps.cutouts?.[slot.slotId] ?? slot.cutoutUrl;
+                      const displaySrc = activeCutoutUrl ?? src;
                       const isCustom =
                         customProps.photos?.[slot.slotId] !== undefined;
                       const key = `photo:${slot.slotId}`;
+                      const cutoutKey = `cutout:${slot.slotId}`;
                       const isUploading = uploadingKey === key;
+                      const isCutting = cuttingKey === cutoutKey;
                       const isDragOver = dragTargetKey === key;
                       const friendlyName = getFriendlySlotLabel(
                         slot.label,
@@ -380,7 +476,8 @@ export function MediaAssetBin({
                                 file,
                                 "HERO_PHOTO",
                                 key,
-                                (url) => updatePhoto(slot.slotId, url)
+                                (url, assetId) =>
+                                  updatePhoto(slot.slotId, url, assetId)
                               );
                             } else {
                               setDragTargetKey(null);
@@ -393,17 +490,41 @@ export function MediaAssetBin({
                               : "border-[#232732] hover:border-white/25"
                           )}
                         >
-                          <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#08090C]">
-                            {src ? (
+                          <div
+                            className="relative aspect-[3/4] w-full overflow-hidden bg-[#08090C]"
+                            style={
+                              activeCutoutUrl
+                                ? {
+                                    backgroundImage:
+                                      "linear-gradient(45deg, #161920 25%, transparent 25%), linear-gradient(-45deg, #161920 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #161920 75%), linear-gradient(-45deg, transparent 75%, #161920 75%)",
+                                    backgroundSize: "12px 12px",
+                                    backgroundPosition:
+                                      "0 0, 0 6px, 6px -6px, -6px 0px",
+                                  }
+                                : undefined
+                            }
+                          >
+                            {displaySrc ? (
                               <img
-                                src={src}
+                                src={displaySrc}
                                 alt={friendlyName}
-                                className="h-full w-full object-cover"
+                                className={cn(
+                                  "h-full w-full",
+                                  activeCutoutUrl
+                                    ? "object-contain p-1.5"
+                                    : "object-cover"
+                                )}
                               />
                             ) : (
                               <div className="flex h-full w-full items-center justify-center text-[#7C8394]">
                                 <ImageIcon className="h-5 w-5" />
                               </div>
+                            )}
+
+                            {activeCutoutUrl && (
+                              <span className="absolute left-1.5 top-1.5 border border-[#E6FF2A]/50 bg-[#07080A]/90 px-1 py-0.5 font-mono text-[8px] font-bold uppercase tracking-wider text-[#E6FF2A]">
+                                STIKER
+                              </span>
                             )}
 
                             {/* Hover Ganti / Drop Overlay */}
@@ -433,7 +554,8 @@ export function MediaAssetBin({
                                       f,
                                       "HERO_PHOTO",
                                       key,
-                                      (url) => updatePhoto(slot.slotId, url)
+                                      (url, assetId) =>
+                                        updatePhoto(slot.slotId, url, assetId)
                                     );
                                   }
                                   e.target.value = "";
@@ -441,7 +563,7 @@ export function MediaAssetBin({
                               />
                             </label>
 
-                            {isCustom && (
+                            {(isCustom || customProps.cutouts?.[slot.slotId]) && (
                               <button
                                 type="button"
                                 onClick={() => updatePhoto(slot.slotId, undefined)}
@@ -453,22 +575,62 @@ export function MediaAssetBin({
                             )}
                           </div>
 
-                          <div className="flex items-center justify-between gap-1 px-2 py-1.5">
-                            <span className="truncate text-[11px] font-medium text-[#ECEEF2]">
-                              {friendlyName}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                onJumpToFrame(
-                                  findJumpFrameForSlot(blueprint, slot.slotId)
-                                )
-                              }
-                              title="Loncat playhead ke foto ini"
-                              className="shrink-0 text-[#7C8394] hover:text-[#E6FF2A]"
-                            >
-                              <Crosshair className="h-3 w-3" />
-                            </button>
+                          <div className="flex flex-col gap-1 border-t border-[#1C202A] px-2 py-1.5">
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="truncate text-[11px] font-medium text-[#ECEEF2]">
+                                {friendlyName}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onJumpToFrame(
+                                    findJumpFrameForSlot(blueprint, slot.slotId)
+                                  )
+                                }
+                                title="Loncat playhead ke foto ini"
+                                className="shrink-0 text-[#7C8394] hover:text-[#E6FF2A]"
+                              >
+                                <Crosshair className="h-3 w-3" />
+                              </button>
+                            </div>
+
+                            {/* 1-Click Auto Background Removal (Sticker Cutout) */}
+                            {src && (
+                              <button
+                                type="button"
+                                disabled={isCutting || isUploading}
+                                onClick={() => {
+                                  if (customProps.cutouts?.[slot.slotId]) {
+                                    updateCutout(slot.slotId, undefined);
+                                  } else {
+                                    void handleRemoveBg(slot.slotId, src);
+                                  }
+                                }}
+                                className={cn(
+                                  "flex h-6 w-full items-center justify-center gap-1 border font-mono text-[9px] font-semibold uppercase tracking-wider transition-colors disabled:opacity-50",
+                                  customProps.cutouts?.[slot.slotId]
+                                    ? "border-[#E6FF2A]/50 bg-[#E6FF2A]/10 text-[#E6FF2A] hover:bg-[#E6FF2A]/20"
+                                    : "border-[#232732] bg-[#12141A] text-[#9AA2B4] hover:border-[#E6FF2A]/60 hover:text-[#ECEEF2]"
+                                )}
+                              >
+                                {isCutting ? (
+                                  <>
+                                    <Loader2 className="h-2.5 w-2.5 animate-spin text-[#E6FF2A]" />
+                                    Memotong...
+                                  </>
+                                ) : customProps.cutouts?.[slot.slotId] ? (
+                                  <>
+                                    <Scissors className="h-2.5 w-2.5" />
+                                    Pakai Foto Asli
+                                  </>
+                                ) : (
+                                  <>
+                                    <Scissors className="h-2.5 w-2.5" />
+                                    Hapus BG (Stiker)
+                                  </>
+                                )}
+                              </button>
+                            )}
                           </div>
                         </div>
                       );
@@ -966,6 +1128,50 @@ export function MediaAssetBin({
                       className="w-full border border-[#232732] bg-[#12141A] px-2 py-1.5 text-xs text-[#ECEEF2] focus:border-[#E6FF2A]/70 focus:outline-none"
                     >
                       {PARTICLES_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="block space-y-1">
+                    <span className="font-mono text-[9px] uppercase text-[#7C8394]">
+                      Border Frame
+                    </span>
+                    <select
+                      value={mergedGlobalFx.borderFrameStyle}
+                      onChange={(e) =>
+                        updateGlobalFxField(
+                          "borderFrameStyle",
+                          e.target.value as BorderFrameStylePreset
+                        )
+                      }
+                      className="w-full border border-[#232732] bg-[#12141A] px-2 py-1.5 text-xs text-[#ECEEF2] focus:border-[#E6FF2A]/70 focus:outline-none"
+                    >
+                      {BORDER_FRAME_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="block space-y-1">
+                    <span className="font-mono text-[9px] uppercase text-[#7C8394]">
+                      Stop-Motion Feel
+                    </span>
+                    <select
+                      value={mergedGlobalFx.stopMotionFps}
+                      onChange={(e) =>
+                        updateGlobalFxField(
+                          "stopMotionFps",
+                          Number(e.target.value) as StopMotionFps
+                        )
+                      }
+                      className="w-full border border-[#232732] bg-[#12141A] px-2 py-1.5 text-xs text-[#ECEEF2] focus:border-[#E6FF2A]/70 focus:outline-none"
+                    >
+                      {STOP_MOTION_FPS_OPTIONS.map((opt) => (
                         <option key={opt.value} value={opt.value}>
                           {opt.label}
                         </option>

@@ -36,3 +36,59 @@ export {
   type AudioWaveformProps,
   type KineticTextProps,
 } from "./KineticText";
+export {
+  StickerCutout,
+  type DuotoneEchoConfig,
+  type StickerCutoutProps,
+} from "./StickerCutout";
+export {
+  posterizeFrame,
+  StopMotionWrapper,
+  usePosterizedFrame,
+  type PosterizeFps,
+  type StopMotionWrapperProps,
+} from "./StopMotionWrapper";
+export {
+  ProceduralBackground,
+  type ProceduralBackgroundProps,
+  type ProceduralBgStyle,
+} from "./ProceduralBackground";
+export {
+  buildStarburstPolygonPoints,
+  PencilScribbleAction,
+  PopFlowersCluster,
+  PostmarkStamp,
+  StarburstBadge,
+  SwirlingPaperScraps,
+  type PencilScribbleActionProps,
+  type PopFlowersClusterProps,
+  type PostmarkStampProps,
+  type StarburstBadgeProps,
+  type SwirlingPaperScrapsProps,
+} from "./DoodleProps";
+export {
+  CollageTextRenderer,
+  ComicBubbleText,
+  isCollageTextStyle,
+  RansomTapeText,
+  RubberStampText,
+  StickerOutlineText,
+  UnderlineScribbleText,
+  type CollageTextRendererProps,
+  type CollageTextStylePreset,
+  type ComicBubbleTextProps,
+  type RansomTapeTextProps,
+  type RubberStampTextProps,
+  type StickerOutlineTextProps,
+  type UnderlineScribbleTextProps,
+} from "../typography/CollageTextStyles";
+export {
+  DEFAULT_CAMERA_STATE,
+  DEFAULT_LAYER_STATE,
+  evaluateCameraKeyframes,
+  evaluateKeyframes,
+  evaluateLayerKeyframes,
+  resolveEasing,
+  type EvaluatedCameraState,
+  type EvaluatedLayerState,
+} from "./keyframeEngine";

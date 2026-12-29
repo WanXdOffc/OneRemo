@@ -5,7 +5,16 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
-import type { CuratedFont, TextStylePreset, TimedWord } from "../schema";
+import type {
+  ComicBubbleTail,
+  CuratedFont,
+  TextStylePreset,
+  TimedWord,
+} from "../schema";
+import {
+  CollageTextRenderer,
+  isCollageTextStyle,
+} from "../typography/CollageTextStyles";
 import { loadCuratedFont, useCuratedFont } from "../typography/fonts";
 import { EASING_EXPO_OUT } from "./physics";
 
@@ -321,6 +330,68 @@ export const KineticText: React.FC<KineticTextProps> = ({
     : textStyle ?? word.textStyle ?? "solid";
 
   const finalOpacity = opacity * exitOpacity;
+
+  if (isCollageTextStyle(effectiveStyle)) {
+    const inferredTail: ComicBubbleTail =
+      word.bubbleTail ??
+      (align === "left" ? "left" : align === "right" ? "right" : "bottom");
+    const collageContent = (
+      <CollageTextRenderer
+        stylePreset={effectiveStyle}
+        text={displayText}
+        localFrame={localFrame}
+        fps={fps}
+        fontFamily={fontFamily}
+        fontSize={fontSize}
+        fontWeight={fontWeight}
+        textColor={textColor}
+        accentColor={accentColor}
+        fillColor={word.fillColor}
+        strokeColor={word.strokeColor}
+        bubbleTail={inferredTail}
+        tiltDeg={word.tiltDeg}
+        letterSpacing={dynamicLetterSpacing}
+        opacity={exitOpacity}
+      />
+    );
+
+    return (
+      <div
+        style={{
+          display: "flex",
+          flexDirection: waveformPosition === "inline" ? "row" : "column",
+          alignItems:
+            waveformPosition === "inline"
+              ? "center"
+              : align === "left"
+                ? "flex-start"
+                : align === "right"
+                  ? "flex-end"
+                  : "center",
+          gap: waveformPosition === "inline" ? 26 : 14,
+          ...style,
+        }}
+      >
+        {word.showWaveform && waveformPosition === "top" && (
+          <div style={{ opacity: finalOpacity }}>
+            <AudioWaveform color={accentColor} />
+          </div>
+        )}
+        {collageContent}
+        {word.showWaveform && waveformPosition === "inline" && (
+          <div style={{ opacity: finalOpacity }}>
+            <AudioWaveform
+              color={accentColor}
+              barCount={15}
+              height={54}
+              width={170}
+            />
+          </div>
+        )}
+      </div>
+    );
+  }
+
   const useAccentPill =
     effectiveStyle === "solid" &&
     highlightStyle === "pill" &&

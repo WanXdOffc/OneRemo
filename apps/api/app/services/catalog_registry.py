@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from typing import Any, get_args
 
 from app.schemas.blueprint import (
+    BorderFrameStylePreset,
     ColorGradePreset,
     CuratedFont,
     GoboShadowPreset,
@@ -20,6 +21,7 @@ from app.schemas.blueprint import (
     ParticlesPreset,
     Scene,
     ShakePreset,
+    StopMotionFpsPreset,
     TextAnimationPreset,
     TextStylePreset,
     TransitionType,
@@ -54,14 +56,19 @@ ALL_LIGHT_LEAKS: tuple[str, ...] = tuple(get_args(LightLeakPreset))
 ALL_GOBO_SHADOWS: tuple[str, ...] = tuple(get_args(GoboShadowPreset))
 ALL_PARTICLES: tuple[str, ...] = tuple(get_args(ParticlesPreset))
 ALL_COLOR_GRADES: tuple[str, ...] = tuple(get_args(ColorGradePreset))
+ALL_BORDER_FRAME_STYLES: tuple[str, ...] = tuple(get_args(BorderFrameStylePreset))
+ALL_STOP_MOTION_FPS: tuple[int, ...] = tuple(get_args(StopMotionFpsPreset))
 
 GLOBAL_POST_FX_SLIDERS: tuple[str, ...] = (
     "filmGrain",
     "vignette",
     "scanlines",
     "chromaticEdge",
+    "chromaticBeatBoost",
     "halftoneDots",
+    "halftoneOverlay",
     "paperTexture",
+    "paperFoldCrease",
 )
 
 
@@ -293,10 +300,59 @@ SCENE_MODULE_REGISTRY: dict[str, SceneModuleSpec] = {
     "FREEFORM_MOTION_CANVAS": SceneModuleSpec(
         module="FREEFORM_MOTION_CANVAS",
         group="Universal Keyframe Engine",
-        best_for="Custom freeform 3D camera + multi-layer (up to 20 layers: image/text/shape/svg_path/glass_card/gradient_orb) keyframe motion with custom cubic-bezier [x1,y1,x2,y2], clip mask reveals, SVG stroke drawing, MotionTile, and beatReaction when no preset module fits.",
-        props_summary="{ canvasBackground {type, colors[], angleDeg?}, perspectivePx, cameraKeyframes[], layers[{id, type, zIndex, startFrame, endFrame, photoSlotId?, textSlotId?, assetSlotId?, content?, style, keyframes[], beatReaction?}] }",
+        best_for="Custom freeform 3D camera + multi-layer (up to 20 layers: image/text/shape/svg_path/glass_card/gradient_orb/starburst/stamp_badge) keyframe motion with ProceduralBackground (notebook_lined/blueprint_grid/comic_sunburst/halftone_radial/crumpled_kraft), stopMotionFps, StickerCutout (useCutout/stickerOutline/duotoneEchoColor), collage textStyle, custom cubic-bezier [x1,y1,x2,y2], clip mask reveals, SVG stroke drawing, MotionTile, and beatReaction.",
+        props_summary="{ canvasBackground {type [solid|linear_gradient|radial_gradient|notebook_lined|blueprint_grid|comic_sunburst|halftone_radial|crumpled_kraft], colors[], angleDeg?, rayCount?, spinDegPerSec?, grainOpacity?}, stopMotionFps [60|24|15|12], perspectivePx, cameraKeyframes[], layers[{id, type [image|text|shape|svg_path|glass_card|gradient_orb|starburst|stamp_badge], zIndex, startFrame, endFrame, photoSlotId?, textSlotId?, assetSlotId?, content?, style {..., useCutout?, stickerOutline?, duotoneEchoColor?, textStyle?, bubbleTail?}, keyframes[], beatReaction?}] }",
         recommended_shake="none",
         recommended_transition="cross_fade",
+    ),
+    # --- G. Pack C — Mixed-Media, Paper-Craft & Pop-Art Motion (6 Modules) ---
+    "NOTEBOOK_STAMP_COLLAGE": SceneModuleSpec(
+        module="NOTEBOOK_STAMP_COLLAGE",
+        group="Mixed-Media & Paper-Craft (Pack C)",
+        best_for="15fps stop-motion lined notebook collage with rubber stamp slam, comic symbol, starburst badge + die-cut StickerCutout, and animated pencil underline scribble.",
+        props_summary="{ photoSlot, stampTextSlot?, stampText, stampColor, starburstColor, symbolText, pencilAssetSlot?, scribbleAtFrame, stopMotionFps, words[] }",
+        recommended_shake="none",
+        recommended_transition="paper_rip_wipe",
+    ),
+    "PUZZLE_DUO_STAGE": SceneModuleSpec(
+        module="PUZZLE_DUO_STAGE",
+        group="Mixed-Media & Paper-Craft (Pack C)",
+        best_for="Blueprint grid stage with 2 interlocking SVG jigsaw puzzle pieces carrying 2 photos that slide in, snap-lock with impact, and tilt in 3D with sticker/ransom tape lyrics.",
+        props_summary="{ photoSlotA, photoSlotB, gridBgColor, pieceAColor, pieceBColor, lockAtFrame, separateAtFrame, stopMotionFps, words[] }",
+        recommended_shake="none",
+        recommended_transition="origami_unfold",
+    ),
+    "POPART_SPEECH_STARBURST": SceneModuleSpec(
+        module="POPART_SPEECH_STARBURST",
+        group="Mixed-Media & Paper-Craft (Pack C)",
+        best_for="Rotating comic sunburst + dual pulsing megaphones launching comic speech bubbles before a central starburst explodes to reveal a StickerCutout subject and mixed collage text.",
+        props_summary="{ photoSlot, sunburstPrimaryColor, sunburstSecondaryColor, starburstColor, megaphoneColor, megaphoneAssetSlot?, revealAtFrame, bubbles[], words[] }",
+        recommended_shake="none",
+        recommended_transition="starburst_explode",
+    ),
+    "AIRMAIL_AIRPLANE_REVEAL": SceneModuleSpec(
+        module="AIRMAIL_AIRPLANE_REVEAL",
+        group="Mixed-Media & Paper-Craft (Pack C)",
+        best_for="Blue sunburst + 3D swirling paper scraps where an airmail paper airplane flies zig-zag along a Bezier curve, unfolds into a pocket revealing StickerCutout + blooming pop flowers, with optional pencil cross-out stamp.",
+        props_summary="{ photoSlot, sunburstPrimaryColor, sunburstSecondaryColor, scrapTexts[], unfoldAtFrame, showFlowers, crossOutStampText?, crossOutStampSlot?, crossOutAtFrame, pencilAssetSlot?, words[] }",
+        recommended_shake="none",
+        recommended_transition="envelope_slide_in",
+    ),
+    "DUOTONE_VINYL_CUTOUT": SceneModuleSpec(
+        module="DUOTONE_VINYL_CUTOUT",
+        group="Mixed-Media & Paper-Craft (Pack C)",
+        best_for="Bright pastel halftone radial backdrop with large + mini spinning LP vinyl discs behind a StickerCutout with animated parallax duotone silhouette echo & closing ransom tape.",
+        props_summary="{ photoSlot, bgPrimaryColor, halftoneDotColor, duotoneEchoColor, vinylAccentColor, miniVinylCount, spinRpm, closingTapeText?, closingTapeSlot?, words[] }",
+        recommended_shake="none",
+        recommended_transition="comic_wipe_diagonal",
+    ),
+    "POSTAGE_STAMP_LETTER_FINALE": SceneModuleSpec(
+        module="POSTAGE_STAMP_LETTER_FINALE",
+        group="Mixed-Media & Paper-Craft (Pack C)",
+        best_for="Chained or standalone scalloped postage stamp (with postmark slam & envelope slide) + yellow sunburst airmail letter finale with peeking cutout, floating mini polaroids, and SALAH-crossed-to-BENAR stamp punch.",
+        props_summary="{ mode [postage_stamp|airmail_letter|combined], switchToLetterAtFrame, mainPhotoSlot, polaroidPhotoSlots[], stampCaptionSlot?, stampCaption, postmarkTopText, postmarkDateText, tapeLabelText, wrongStampText, rightStampText, stampFlipAtFrame, words[] }",
+        recommended_shake="none",
+        recommended_transition="camera_pan_slide",
     ),
 }
 
@@ -364,6 +420,51 @@ CURATED_FONT_GROUPS: dict[str, dict[str, Any]] = {
         "vibe": "VS Code 3D macro, VHS camcorder HUD, cyberpunk 3D grid, audio spectrum telemetry.",
         "pair_with": "Unbounded / Archivo Black / Space Grotesk",
     },
+    "Retro Bubble & Groovy Serif": {
+        "fonts": [
+            "Fraunces",
+            "Shrikhand",
+            "Berkshire Swash",
+            "Lobster",
+            "Pacifico",
+            "Fredoka",
+            "Titan One",
+            "Modak",
+        ],
+        "vibe": "Pop-art lyric stickers, groovy retro collage, bubbly die-cut captions, warm nostalgic titles.",
+        "pair_with": "Fredoka / Sora / DM Sans",
+    },
+    "Comic, Stamp & Impact Bold": {
+        "fonts": [
+            "Bangers",
+            "Bungee",
+            "Rubik Mono One",
+            "Black Ops One",
+            "Staatliches",
+            "Permanent Marker",
+            "Rock Salt",
+            "Special Elite",
+        ],
+        "vibe": "Comic sunburst callouts, grunge rubber stamps, marker scribbles, typewriter zine labels.",
+        "pair_with": "Special Elite / Space Mono / Rubik",
+    },
+    "Expressive Serif Italic & Magazine": {
+        "fonts": [
+            "Lora",
+            "Merriweather",
+            "Libre Baskerville",
+            "Abril Fatface",
+            "Yeseva One",
+            "Newsreader",
+        ],
+        "vibe": "Editorial print journalism, expressive notebook quotes, poetic magazine layouts.",
+        "pair_with": "Archivo / Lexend / DM Sans",
+    },
+    "Clean Geometric & Modern Kinetic": {
+        "fonts": ["Sora", "Archivo", "Lexend", "Rubik"],
+        "vibe": "Ultra-clean geometric headlines, punchy kinetic subtitles, modern mixed-media UI.",
+        "pair_with": "Fraunces / JetBrains Mono / Bangers",
+    },
 }
 
 
@@ -383,6 +484,13 @@ TRANSITION_DESCRIPTIONS: dict[str, str] = {
     "paper_fold": "Tactile 3D paper crease/fold transition (signature for Newspaper & Notes).",
     "glitch_tear": "Horizontal RGB scanline tear (signature for Kinetic 3D Grid & cyber/AMV).",
     "shutter_slice": "Crisp diagonal/vertical shutter slice (signature for Bento Beat & Manga Panel).",
+    "paper_rip_wipe": "Jagged horizontal paper tear wipe with torn white paper fiber edge (signature for scrapbook/collage).",
+    "origami_unfold": "3D origami panel fold/unfold with rotateX/rotateY hinge & dynamic crease shadow.",
+    "envelope_slide_in": "Scene glides cleanly out of/into an airmail striped envelope flap.",
+    "starburst_explode": "Spiky comic starburst badge explodes from center with double black-white outline to switch scenes.",
+    "whip_zoom_blur": "Extreme high-speed center zoom punch with peak radial/directional SVG blur mid-transition.",
+    "comic_wipe_diagonal": "Angled diagonal comic wipe accented with multi-color comic speed stripes.",
+    "camera_pan_slide": "Seamless continuous camera glide panning across a single shared large paper board.",
 }
 
 
@@ -443,6 +551,13 @@ NEVER lazily default every video to `PHOTO_VELOCITY_CUT` or `Plus Jakarta Sans`!
    - Fonts: heading `"JetBrains Mono"` or `"Fira Code"`, body `"Space Mono"`
    - FX & Look: `colorGrade: "moody_teal"` or `"cool_cinema"`, `globalFx: { scanlines: 0.12, vignette: 0.42 }`
    - Transitions & Shake: `blur_dissolve` / `glitch_tear`, shake `"none"`
+
+10. MIXED-MEDIA / PAPER-CRAFT / POP-ART COLLAGE / STOP-MOTION:
+   - Modules: `NOTEBOOK_STAMP_COLLAGE` -> `PUZZLE_DUO_STAGE` -> `POPART_SPEECH_STARBURST` -> `AIRMAIL_AIRPLANE_REVEAL` -> `DUOTONE_VINYL_CUTOUT` -> `POSTAGE_STAMP_LETTER_FINALE`
+   - Fonts: heading `"Fraunces"`, `"Shrikhand"`, `"Bangers"`, `"Fredoka"`, or `"Titan One"`; body `"Special Elite"`, `"Lora"`, or `"Space Mono"`
+   - Text Styles: Mix per-word `"rubber_stamp"`, `"sticker_outline"`, `"ransom_tape"`, `"comic_bubble"`, `"underline_scribble"`
+   - FX & Look: `globalFx: { stopMotionFps: 15, paperTexture: 0.25, paperFoldCrease: 0.3, halftoneOverlay: 0.2 }`
+   - Transitions & Shake: `paper_rip_wipe` / `origami_unfold` / `starburst_explode` / `envelope_slide_in` / `comic_wipe_diagonal` / `camera_pan_slide`, shake `"none"`
 """.strip()
 
 
@@ -460,6 +575,8 @@ def get_catalog_stats() -> dict[str, int]:
         "gobo_shadows": len(ALL_GOBO_SHADOWS),
         "particles": len(ALL_PARTICLES),
         "color_grades": len(ALL_COLOR_GRADES),
+        "border_frame_styles": len(ALL_BORDER_FRAME_STYLES),
+        "stop_motion_fps_options": len(ALL_STOP_MOTION_FPS),
     }
 
 
@@ -487,20 +604,22 @@ def build_director_catalog_prompt() -> str:
             )
             idx += 1
 
-    lines.append("\n[32 CURATED GOOGLE FONTS — Pick cohesive heading+body pairs!]")
+    lines.append(f"\n[{len(ALL_CURATED_FONTS)} CURATED GOOGLE FONTS — Pick cohesive heading+body pairs!]")
     for grp, info in CURATED_FONT_GROUPS.items():
         font_list = ", ".join(f'"{f}"' for f in info["fonts"])
         lines.append(f"- {grp}: {font_list} | Vibe: {info['vibe']}")
 
-    lines.append("\n[15 TRANSITION TYPES (durationFrames 10..24 when not 'cut')]")
+    lines.append(f"\n[{len(ALL_TRANSITIONS)} TRANSITION TYPES (durationFrames 10..24 when not 'cut')]")
     for t_name in ALL_TRANSITIONS:
         desc = TRANSITION_DESCRIPTIONS.get(t_name, t_name)
         lines.append(f"- {t_name}: {desc}")
 
     lines.append(
-        "\n[TEXT ANIMATIONS & STYLES]\n"
+        "\n[TEXT ANIMATIONS, COLLAGE STYLES & PROCEDURAL BACKGROUNDS]\n"
         f"- animation ({len(ALL_TEXT_ANIMATIONS)}): {', '.join(ALL_TEXT_ANIMATIONS)}\n"
-        f"- textStyle ({len(ALL_TEXT_STYLES)}): {', '.join(ALL_TEXT_STYLES)}"
+        f"- textStyle ({len(ALL_TEXT_STYLES)}): {', '.join(ALL_TEXT_STYLES)}\n"
+        "  * Collage styles (can mix per TimedWord in the same sentence!): rubber_stamp (grunge double-border slam + 4f shake), sticker_outline (bold retro die-cut contour), ransom_tape (tilted torn tape strip), comic_bubble (speech bubble with bubbleTail: left|right|bottom), underline_scribble (animated SVG underline)\n"
+        "- ProceduralBackground (usable in Pack C & FREEFORM_MOTION_CANVAS canvasBackground.type): notebook_lined, blueprint_grid, comic_sunburst, halftone_radial, crumpled_kraft"
     )
 
     lines.append(
@@ -511,6 +630,8 @@ def build_director_catalog_prompt() -> str:
         f"- globalFx.lightLeak: {', '.join(ALL_LIGHT_LEAKS)}\n"
         f"- globalFx.goboShadow: {', '.join(ALL_GOBO_SHADOWS)}\n"
         f"- globalFx.particles: {', '.join(ALL_PARTICLES)}\n"
+        f"- globalFx.stopMotionFps: {', '.join(str(x) for x in ALL_STOP_MOTION_FPS)}\n"
+        f"- globalFx.borderFrameStyle: {', '.join(ALL_BORDER_FRAME_STYLES)}\n"
         f"- colorGrade ({len(ALL_COLOR_GRADES)}): {', '.join(ALL_COLOR_GRADES)}"
     )
 

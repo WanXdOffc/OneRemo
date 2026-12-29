@@ -9,6 +9,7 @@ import {
   ArrowUpRight,
   Check,
   CheckCircle2,
+  Database,
   FileAudio,
   Film,
   Image as ImageIcon,
@@ -36,6 +37,7 @@ import {
   CheckoutModal,
   type CheckoutTarget,
 } from "@/components/billing/checkout-modal";
+import { RecipeMemoryDrawer } from "@/components/create/recipe-memory-drawer";
 import { AuthGuard } from "@/components/layout/auth-guard";
 import { PublicNavbar } from "@/components/layout/public-navbar";
 import { useAuth } from "@/components/providers/auth-provider";
@@ -261,6 +263,7 @@ function CreateStudioContent() {
   const [activeJob, setActiveJob] = useState<AIJobResponse | null>(null);
   const [recentJobs, setRecentJobs] = useState<AIJobResponse[]>([]);
   const [submittingJob, setSubmittingJob] = useState(false);
+  const [memoryDrawerOpen, setMemoryDrawerOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const dropInputRef = useRef<HTMLInputElement>(null);
@@ -501,6 +504,14 @@ function CreateStudioContent() {
         </div>
 
         <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setMemoryDrawerOpen(true)}
+            className="inline-flex h-8 items-center gap-1.5 border border-[#262932] bg-[#0D0E11] px-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#ECEEF2] transition-colors hover:border-[#E6FF2A]/70 hover:text-[#E6FF2A]"
+          >
+            <Database className="h-3.5 w-3.5 text-[#E6FF2A]" />
+            <span className="hidden sm:inline">Memori Resep AI</span>
+          </button>
           <div className="rounded-lg border border-[#262932] bg-[#0D0E11] px-3 py-1 text-xs">
             <span className="text-[#9499A6]">AI Quota: </span>
             <span className="font-mono-tabular font-bold text-white">
@@ -894,6 +905,51 @@ function CreateStudioContent() {
               })}
             </div>
 
+            {/* AI Recipe Memory Transparency Indicator */}
+            <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border border-[#232732] bg-[#0B0C0F] px-3 py-2 font-mono text-[10px]">
+              <div className="flex min-w-0 items-center gap-2 text-[#B5BAC9]">
+                <Database className="h-3.5 w-3.5 shrink-0 text-[#E6FF2A]" />
+                <span className="truncate">
+                  {activeJob?.status === "DONE" ? (
+                    <>
+                      Memory Recall:{" "}
+                      <strong className="text-white">
+                        {activeJob.recalled_recipe_ids?.length ?? 0} resep
+                        relevan diadaptasi
+                      </strong>
+                      {activeJob.used_freeform_canvas && (
+                        <span className="ml-1.5 text-[#E6FF2A]">
+                          · Freeform Canvas aktif
+                        </span>
+                      )}
+                    </>
+                  ) : activeJob && activeJob.status !== "FAILED" ? (
+                    <>
+                      Memory Recall:{" "}
+                      <span className="text-[#E6FF2A]">
+                        Mencari resep relevan di pgvector...
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      Memory Recall:{" "}
+                      <span className="text-[#8A909E]">
+                        pgvector aktif — AI mengadaptasi resep terverifikasi
+                      </span>
+                    </>
+                  )}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setMemoryDrawerOpen(true)}
+                className="shrink-0 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-[#E6FF2A] underline-offset-4 hover:underline"
+              >
+                Lihat Memori Resep AI
+              </button>
+            </div>
+
             {/* Completed CTA -> Buka di Studio Editor */}
             {activeJob?.status === "DONE" && activeJob.project_id && (
               <div className="mt-4 space-y-3 rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-4">
@@ -1114,6 +1170,12 @@ function CreateStudioContent() {
           )}
         </section>
       </main>
+
+      <RecipeMemoryDrawer
+        open={memoryDrawerOpen}
+        onClose={() => setMemoryDrawerOpen(false)}
+        highlightedIds={activeJob?.recalled_recipe_ids ?? []}
+      />
     </div>
   );
 }

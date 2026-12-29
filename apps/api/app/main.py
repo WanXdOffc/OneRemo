@@ -94,6 +94,7 @@ if settings.storage_driver == "local":
 app.include_router(auth.router)
 app.include_router(store.router)
 app.include_router(assets.router)
+app.include_router(assets.rembg_router)
 app.include_router(projects.router)
 app.include_router(renders.router)
 app.include_router(renders.internal_router)

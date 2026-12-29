@@ -18,10 +18,12 @@ export interface CustomAudioOverride {
 export interface SceneMotionOverride {
   transitionOut?: Partial<TransitionConfig>;
   camera?: Partial<CameraConfig>;
+  hiddenLayerIds?: string[];
 }
 
 export interface CustomBlueprintProps {
   photos?: Record<string, string>;
+  cutouts?: Record<string, string>;
   texts?: Record<string, string>;
   assets?: Record<string, string>;
   audio?: CustomAudioOverride | null;
@@ -33,6 +35,7 @@ export interface CustomBlueprintProps {
 
 export interface ResolvedEditableSlots {
   photos: Record<string, string>;
+  cutouts: Record<string, string>;
   texts: Record<string, string>;
   assets: Record<string, string>;
   audio: {
@@ -51,6 +54,7 @@ export interface SceneRenderContext {
   backgroundColor: string;
   foregroundColor: string;
   isDarkSurface: boolean;
+  hiddenLayerIds?: string[];
 }
 
 /**
@@ -94,11 +98,17 @@ export function resolveBlueprintSlots(
   customProps?: CustomBlueprintProps
 ): ResolvedEditableSlots {
   const photos: Record<string, string> = {};
+  const cutouts: Record<string, string> = {};
   for (const slot of blueprint.editableSlots.photos) {
     const raw = customProps?.photos?.[slot.slotId] ?? slot.defaultUrl;
     const resolved = resolveMediaSrc(raw);
     if (resolved) {
       photos[slot.slotId] = resolved;
+    }
+    const rawCutout = customProps?.cutouts?.[slot.slotId] ?? slot.cutoutUrl;
+    const resolvedCutout = resolveMediaSrc(rawCutout);
+    if (resolvedCutout) {
+      cutouts[slot.slotId] = resolvedCutout;
     }
   }
   if (customProps?.photos) {
@@ -106,6 +116,14 @@ export function resolveBlueprintSlots(
       const resolved = resolveMediaSrc(v);
       if (resolved) {
         photos[k] = resolved;
+      }
+    }
+  }
+  if (customProps?.cutouts) {
+    for (const [k, v] of Object.entries(customProps.cutouts)) {
+      const resolved = resolveMediaSrc(v);
+      if (resolved) {
+        cutouts[k] = resolved;
       }
     }
   }
@@ -162,7 +180,31 @@ export function resolveBlueprintSlots(
     }
   }
 
-  return { photos, texts, assets, audio };
+  return { photos, cutouts, texts, assets, audio };
+}
+
+/**
+ * Resolves a photo slot with automatic cutout preference:
+ * 1. If `slots.cutouts[slotId]` is present (e.g. from backend `rembg` auto-cutout), uses it with `isCutout = true`.
+ * 2. Otherwise falls back to `slots.photos[slotId]` and flags `isCutout = true` only if the URL points to a cutout PNG.
+ */
+export function resolvePhotoOrCutout(
+  slots: ResolvedEditableSlots,
+  slotId?: string
+): { src?: string; isCutout: boolean } {
+  if (!slotId) return { src: undefined, isCutout: false };
+  const explicitCutout = slots.cutouts[slotId];
+  if (explicitCutout) {
+    return { src: explicitCutout, isCutout: true };
+  }
+  const photo = slots.photos[slotId];
+  if (!photo) return { src: undefined, isCutout: false };
+  const lower = photo.toLowerCase();
+  const looksCutout =
+    lower.includes("/cutouts/") ||
+    lower.includes("_cutout") ||
+    lower.startsWith("data:image/png");
+  return { src: photo, isCutout: looksCutout };
 }
 
 export function resolveSceneColors(

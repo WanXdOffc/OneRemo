@@ -12,6 +12,8 @@ import type {
 import type { CustomBlueprintProps } from "@oneremo/remotion/slots";
 import {
   Crosshair,
+  Eye,
+  EyeOff,
   Film,
   Image as ImageIcon,
   Layers,
@@ -46,6 +48,13 @@ const TRANSITION_OPTIONS: { value: TransitionType; label: string }[] = [
   { value: "paper_fold", label: "Paper Fold" },
   { value: "glitch_tear", label: "Glitch Tear" },
   { value: "shutter_slice", label: "Shutter Slice" },
+  { value: "paper_rip_wipe", label: "Paper Rip Wipe" },
+  { value: "origami_unfold", label: "Origami Unfold" },
+  { value: "envelope_slide_in", label: "Envelope Slide In" },
+  { value: "starburst_explode", label: "Starburst Explode" },
+  { value: "whip_zoom_blur", label: "Whip Zoom Blur" },
+  { value: "comic_wipe_diagonal", label: "Comic Wipe Diagonal" },
+  { value: "camera_pan_slide", label: "Camera Pan Slide" },
 ];
 
 const SHAKE_PRESET_OPTIONS: { value: ShakePreset; label: string }[] = [
@@ -226,6 +235,37 @@ export function ContextInspector({
   const syncedLyricsLines =
     scene?.module === "SYNCED_LYRICS_VIEW" ? scene.props.lines : null;
 
+  // Extract FREEFORM_MOTION_CANVAS layers stack (sorted top-most zIndex first)
+  const freeformLayers = useMemo(() => {
+    if (scene?.module !== "FREEFORM_MOTION_CANVAS") return null;
+    return [...scene.props.layers].sort((a, b) => b.zIndex - a.zIndex);
+  }, [scene]);
+
+  const hiddenLayerIds = sceneOverride?.hiddenLayerIds ?? [];
+
+  const toggleFreeformLayerVisibility = (layerId: string) => {
+    if (!scene) return;
+    const prevAll = customProps.sceneOverrides ?? {};
+    const prevScene = prevAll[scene.id] ?? {};
+    const currentHidden = new Set(prevScene.hiddenLayerIds ?? []);
+    if (currentHidden.has(layerId)) {
+      currentHidden.delete(layerId);
+    } else {
+      currentHidden.add(layerId);
+    }
+    const nextHidden = Array.from(currentHidden);
+    onChange({
+      ...customProps,
+      sceneOverrides: {
+        ...prevAll,
+        [scene.id]: {
+          ...prevScene,
+          hiddenLayerIds: nextHidden.length > 0 ? nextHidden : undefined,
+        },
+      },
+    });
+  };
+
   return (
     <aside className="flex h-full w-[300px] shrink-0 flex-col border-l border-[#232732] bg-[#12141A] text-[#ECEEF2]">
       {/* Inspector Header */}
@@ -262,9 +302,16 @@ export function ContextInspector({
                     {sceneMeta.label}
                   </p>
                 </div>
-                <p className="mt-0.5 font-mono text-[10px] text-[#7C8394]">
-                  {scene.module}
-                </p>
+                <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                  <p className="font-mono text-[10px] text-[#7C8394]">
+                    {scene.module}
+                  </p>
+                  {scene.module === "FREEFORM_MOTION_CANVAS" && (
+                    <span className="border border-[#E6FF2A]/60 bg-[#E6FF2A]/15 px-1.5 py-0.5 font-mono text-[8px] font-bold uppercase tracking-[0.08em] text-[#E6FF2A]">
+                      CUSTOM AI MOTION
+                    </span>
+                  )}
+                </div>
               </div>
 
               <button
@@ -593,6 +640,96 @@ export function ContextInspector({
               </div>
             );
           })}
+
+          {/* Freeform Motion Canvas Layers Stack (Show/Hide Toggle per Layer) */}
+          {freeformLayers && freeformLayers.length > 0 && (
+            <div className="space-y-2 border border-[#232732] bg-[#0B0C0F] p-2.5">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-[#7C8394]">
+                  <Layers className="h-3 w-3 text-[#E6FF2A]" />
+                  Layers Stack ({freeformLayers.length})
+                </span>
+                {hiddenLayerIds.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!scene) return;
+                      const prevAll = customProps.sceneOverrides ?? {};
+                      const prevScene = prevAll[scene.id] ?? {};
+                      onChange({
+                        ...customProps,
+                        sceneOverrides: {
+                          ...prevAll,
+                          [scene.id]: {
+                            ...prevScene,
+                            hiddenLayerIds: undefined,
+                          },
+                        },
+                      });
+                    }}
+                    className="font-mono text-[9px] uppercase text-[#7C8394] hover:text-white"
+                  >
+                    Tampilkan Semua
+                  </button>
+                )}
+              </div>
+
+              <div className="space-y-1">
+                {freeformLayers.map((layer) => {
+                  const isHidden = hiddenLayerIds.includes(layer.id);
+                  const boundSlot =
+                    layer.photoSlotId || layer.textSlotId || layer.assetSlotId;
+                  return (
+                    <div
+                      key={layer.id}
+                      className={
+                        isHidden
+                          ? "flex items-center justify-between gap-2 border border-[#232732]/60 bg-[#12141A]/50 px-2 py-1.5 opacity-55"
+                          : "flex items-center justify-between gap-2 border border-[#232732] bg-[#12141A] px-2 py-1.5"
+                      }
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          <span className="border border-[#232732] bg-[#0B0C0F] px-1 py-0.5 font-mono text-[8px] uppercase text-[#E6FF2A]">
+                            {layer.type.replace("_", " ")}
+                          </span>
+                          <span className="truncate font-mono text-[10px] text-[#ECEEF2]">
+                            {layer.id}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 font-mono text-[9px] text-[#7C8394]">
+                          Z:{layer.zIndex} · {layer.startFrame}f–{layer.endFrame}f
+                          {boundSlot ? ` · slot:${boundSlot}` : ""}
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => toggleFreeformLayerVisibility(layer.id)}
+                        title={
+                          isHidden
+                            ? "Tampilkan layer ini"
+                            : "Sembunyikan layer ini"
+                        }
+                        aria-label={
+                          isHidden
+                            ? `Tampilkan layer ${layer.id}`
+                            : `Sembunyikan layer ${layer.id}`
+                        }
+                        className="flex h-6 w-6 shrink-0 items-center justify-center border border-[#232732] bg-[#0B0C0F] text-[#7C8394] hover:border-[#E6FF2A]/60 hover:text-white"
+                      >
+                        {isHidden ? (
+                          <EyeOff className="h-3 w-3 text-amber-400" />
+                        ) : (
+                          <Eye className="h-3 w-3" />
+                        )}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           {/* Synced Lyrics Cue Jump List (when SYNCED_LYRICS_VIEW selected) */}
           {syncedLyricsLines && syncedLyricsLines.length > 0 && (

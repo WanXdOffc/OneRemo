@@ -49,6 +49,36 @@ export const CuratedFontSchema = z.enum([
   "Orbitron",
   "Silkscreen",
   "VT323",
+  // Retro Bubble & Groovy Serif
+  "Fraunces",
+  "Shrikhand",
+  "Berkshire Swash",
+  "Lobster",
+  "Pacifico",
+  "Fredoka",
+  "Titan One",
+  "Modak",
+  // Comic, Stamp & Impact Bold
+  "Bangers",
+  "Bungee",
+  "Rubik Mono One",
+  "Black Ops One",
+  "Staatliches",
+  "Permanent Marker",
+  "Rock Salt",
+  "Special Elite",
+  // Expressive Serif Italic & Magazine
+  "Lora",
+  "Merriweather",
+  "Libre Baskerville",
+  "Abril Fatface",
+  "Yeseva One",
+  "Newsreader",
+  // Clean Geometric & Modern Kinetic
+  "Sora",
+  "Archivo",
+  "Lexend",
+  "Rubik",
 ]);
 
 export const ShakePresetSchema = z.enum([
@@ -88,6 +118,13 @@ export const TransitionTypeSchema = z.enum([
   "paper_fold",
   "glitch_tear",
   "shutter_slice",
+  "paper_rip_wipe",
+  "origami_unfold",
+  "envelope_slide_in",
+  "starburst_explode",
+  "whip_zoom_blur",
+  "comic_wipe_diagonal",
+  "camera_pan_slide",
 ]);
 
 export const TextAnimationPresetSchema = z.enum([
@@ -114,7 +151,14 @@ export const TextStylePresetSchema = z.enum([
   "paper_pill",
   "glass_badge",
   "editorial_shadow",
+  "rubber_stamp",
+  "sticker_outline",
+  "ransom_tape",
+  "comic_bubble",
+  "underline_scribble",
 ]);
+
+export const ComicBubbleTailSchema = z.enum(["left", "right", "bottom"]);
 
 export const LightLeakPresetSchema = z.enum([
   "none",
@@ -153,6 +197,22 @@ export const ColorGradePresetSchema = z.enum([
   "moody_teal",
 ]);
 
+export const BorderFrameStylePresetSchema = z.enum([
+  "none",
+  "airmail_stripes",
+  "film_sprocket",
+  "polaroid_mat",
+  "stamp_scallop",
+  "crt_bezel",
+]);
+
+export const StopMotionFpsSchema = z.union([
+  z.literal(60),
+  z.literal(24),
+  z.literal(15),
+  z.literal(12),
+]);
+
 export const GlobalFxConfigSchema = z
   .object({
     filmGrain: z.number().min(0).max(1).default(0),
@@ -164,6 +224,11 @@ export const GlobalFxConfigSchema = z
     lightLeak: LightLeakPresetSchema.default("none"),
     goboShadow: GoboShadowPresetSchema.default("none"),
     particles: ParticlesPresetSchema.default("none"),
+    stopMotionFps: StopMotionFpsSchema.default(60),
+    paperFoldCrease: z.number().min(0).max(1).default(0),
+    halftoneOverlay: z.number().min(0).max(1).default(0),
+    chromaticBeatBoost: z.number().min(0).max(1).default(0),
+    borderFrameStyle: BorderFrameStylePresetSchema.default("none"),
   })
   .strict();
 
@@ -338,6 +403,7 @@ export const MediaSlotSchema = z
     label: z.string().min(1).max(80),
     aspectHint: AspectHintSchema.default("portrait"),
     defaultUrl: z.string().min(1),
+    cutoutUrl: z.string().min(1).optional(),
   })
   .strict();
 
@@ -440,6 +506,9 @@ export const TimedWordSchema = z
     tiltDeg: z.number().min(-25).max(25).default(0),
     animation: TextAnimationPresetSchema.default("spring_pop"),
     textStyle: TextStylePresetSchema.default("solid"),
+    bubbleTail: ComicBubbleTailSchema.optional(),
+    fillColor: HexColorSchema.optional(),
+    strokeColor: HexColorSchema.optional(),
     showWaveform: z.boolean().default(false),
   })
   .strict();
@@ -1022,6 +1091,11 @@ export const FreeformCanvasBackgroundTypeSchema = z.enum([
   "solid",
   "linear_gradient",
   "radial_gradient",
+  "notebook_lined",
+  "blueprint_grid",
+  "comic_sunburst",
+  "halftone_radial",
+  "crumpled_kraft",
 ]);
 
 export const FreeformCanvasBackgroundSchema = z
@@ -1029,6 +1103,9 @@ export const FreeformCanvasBackgroundSchema = z
     type: FreeformCanvasBackgroundTypeSchema,
     colors: z.array(HexColorSchema).min(1).max(4),
     angleDeg: z.number().min(-360).max(360).default(135),
+    rayCount: z.number().int().min(6).max(48).optional(),
+    spinDegPerSec: z.number().min(-90).max(90).optional(),
+    grainOpacity: z.number().min(0).max(1).optional(),
   })
   .strict();
 
@@ -1053,6 +1130,8 @@ export const FreeformLayerTypeSchema = z.enum([
   "svg_path",
   "glass_card",
   "gradient_orb",
+  "starburst",
+  "stamp_badge",
 ]);
 
 export const FreeformBlendModeSchema = z.enum([
@@ -1083,6 +1162,11 @@ export const FreeformLayerStyleSchema = z
     blendMode: FreeformBlendModeSchema.optional(),
     useMotionTile: z.boolean().optional(),
     objectFit: z.enum(["cover", "contain"]).optional(),
+    useCutout: z.boolean().optional(),
+    stickerOutline: z.boolean().optional(),
+    duotoneEchoColor: HexColorSchema.optional(),
+    textStyle: TextStylePresetSchema.optional(),
+    bubbleTail: ComicBubbleTailSchema.optional(),
   })
   .strict();
 
@@ -1141,6 +1225,7 @@ export const FreeformLayerSchema = z
 export const FreeformMotionCanvasPropsSchema = z
   .object({
     canvasBackground: FreeformCanvasBackgroundSchema,
+    stopMotionFps: StopMotionFpsSchema.default(60),
     perspectivePx: z.number().min(200).max(4000).default(1200),
     cameraKeyframes: z.array(FreeformCameraKeyframeSchema).default([]),
     layers: z.array(FreeformLayerSchema).min(1).max(20),
@@ -1152,6 +1237,175 @@ export const SceneFreeformMotionCanvasSchema = z
     ...sceneBaseShape,
     module: z.literal("FREEFORM_MOTION_CANVAS"),
     props: FreeformMotionCanvasPropsSchema,
+  })
+  .strict();
+
+// -----------------------------------------------------------------------------
+// Pack C — Mixed-Media, Paper-Craft & Pop-Art Motion (6 Modules)
+// -----------------------------------------------------------------------------
+
+export const PopartSpeechBubbleSchema = z
+  .object({
+    text: z.string().min(1).max(80),
+    textSlotId: z.string().optional(),
+    atFrame: z.number().int().min(0),
+    endFrame: z.number().int().min(1).optional(),
+    side: z.enum(["left", "right"]).default("left"),
+    fillColor: HexColorSchema.optional(),
+  })
+  .strict();
+
+export const NotebookStampCollagePropsSchema = z
+  .object({
+    photoSlot: z.string(),
+    stampTextSlot: z.string().optional(),
+    stampText: z.string().min(1).max(48).default("MILIKKU?"),
+    stampColor: HexColorSchema.default("#C92A2A"),
+    starburstColor: HexColorSchema.default("#FFD447"),
+    symbolText: z.string().max(8).default("?"),
+    pencilAssetSlot: z.string().optional(),
+    scribbleAtFrame: z.number().int().min(0).default(84),
+    stopMotionFps: StopMotionFpsSchema.default(15),
+    words: z.array(TimedWordSchema).default([]),
+  })
+  .strict();
+
+export const SceneNotebookStampCollageSchema = z
+  .object({
+    ...sceneBaseShape,
+    module: z.literal("NOTEBOOK_STAMP_COLLAGE"),
+    props: NotebookStampCollagePropsSchema,
+  })
+  .strict();
+
+export const PuzzleDuoStagePropsSchema = z
+  .object({
+    photoSlotA: z.string(),
+    photoSlotB: z.string(),
+    gridBgColor: HexColorSchema.default("#144272"),
+    pieceAColor: HexColorSchema.default("#FF595E"),
+    pieceBColor: HexColorSchema.default("#FFCA3A"),
+    lockAtFrame: z.number().int().min(0).default(36),
+    separateAtFrame: z.number().int().min(1).default(110),
+    stopMotionFps: StopMotionFpsSchema.default(15),
+    words: z.array(TimedWordSchema).default([]),
+  })
+  .strict();
+
+export const ScenePuzzleDuoStageSchema = z
+  .object({
+    ...sceneBaseShape,
+    module: z.literal("PUZZLE_DUO_STAGE"),
+    props: PuzzleDuoStagePropsSchema,
+  })
+  .strict();
+
+export const PopartSpeechStarburstPropsSchema = z
+  .object({
+    photoSlot: z.string(),
+    sunburstPrimaryColor: HexColorSchema.default("#FF542E"),
+    sunburstSecondaryColor: HexColorSchema.default("#FFD447"),
+    starburstColor: HexColorSchema.default("#FFF3B0"),
+    megaphoneColor: HexColorSchema.default("#2EC4B6"),
+    megaphoneAssetSlot: z.string().optional(),
+    revealAtFrame: z.number().int().min(0).default(72),
+    bubbles: z.array(PopartSpeechBubbleSchema).default([]),
+    words: z.array(TimedWordSchema).default([]),
+  })
+  .strict();
+
+export const ScenePopartSpeechStarburstSchema = z
+  .object({
+    ...sceneBaseShape,
+    module: z.literal("POPART_SPEECH_STARBURST"),
+    props: PopartSpeechStarburstPropsSchema,
+  })
+  .strict();
+
+export const AirmailAirplaneRevealPropsSchema = z
+  .object({
+    photoSlot: z.string(),
+    sunburstPrimaryColor: HexColorSchema.default("#1D4E89"),
+    sunburstSecondaryColor: HexColorSchema.default("#2B7DE9"),
+    scrapTexts: z
+      .array(z.string().min(1).max(40))
+      .default(["UNTUKMU", "AIRMAIL", "MILIKKU?", "DEC 28", "BERKORBAN"]),
+    unfoldAtFrame: z.number().int().min(0).default(54),
+    showFlowers: z.boolean().default(true),
+    crossOutStampText: z.string().max(40).optional(),
+    crossOutStampSlot: z.string().optional(),
+    crossOutAtFrame: z.number().int().min(0).default(114),
+    pencilAssetSlot: z.string().optional(),
+    words: z.array(TimedWordSchema).default([]),
+  })
+  .strict();
+
+export const SceneAirmailAirplaneRevealSchema = z
+  .object({
+    ...sceneBaseShape,
+    module: z.literal("AIRMAIL_AIRPLANE_REVEAL"),
+    props: AirmailAirplaneRevealPropsSchema,
+  })
+  .strict();
+
+export const DuotoneVinylCutoutPropsSchema = z
+  .object({
+    photoSlot: z.string(),
+    bgPrimaryColor: HexColorSchema.default("#FFF1CC"),
+    halftoneDotColor: HexColorSchema.default("#FF6B9D"),
+    duotoneEchoColor: HexColorSchema.default("#2563EB"),
+    vinylAccentColor: HexColorSchema.default("#FF4D2D"),
+    miniVinylCount: z.number().int().min(0).max(2).default(2),
+    spinRpm: z.number().min(10).max(78).default(33),
+    closingTapeText: z.string().max(60).optional(),
+    closingTapeSlot: z.string().optional(),
+    words: z.array(TimedWordSchema).default([]),
+  })
+  .strict();
+
+export const SceneDuotoneVinylCutoutSchema = z
+  .object({
+    ...sceneBaseShape,
+    module: z.literal("DUOTONE_VINYL_CUTOUT"),
+    props: DuotoneVinylCutoutPropsSchema,
+  })
+  .strict();
+
+export const PostageStampLetterModeSchema = z.enum([
+  "postage_stamp",
+  "airmail_letter",
+  "combined",
+]);
+
+export const PostageStampLetterFinalePropsSchema = z
+  .object({
+    mode: PostageStampLetterModeSchema.default("combined"),
+    switchToLetterAtFrame: z.number().int().min(1).default(96),
+    mainPhotoSlot: z.string(),
+    polaroidPhotoSlots: z.array(z.string()).max(6).default([]),
+    stampCaptionSlot: z.string().optional(),
+    stampCaption: z.string().min(1).max(48).default("POS / UNTUKMU"),
+    postmarkTopText: z.string().min(1).max(36).default("POS · UNTUKMU"),
+    postmarkDateText: z.string().min(1).max(24).default("28 DEC 26"),
+    tapeLabelText: z.string().min(1).max(48).default("SPECIAL DELIVERY"),
+    wrongStampText: z.string().min(1).max(32).default("SALAH"),
+    rightStampText: z.string().min(1).max(32).default("BENAR"),
+    wrongStampSlot: z.string().optional(),
+    rightStampSlot: z.string().optional(),
+    stampFlipAtFrame: z.number().int().min(0).default(165),
+    gridBgColor: HexColorSchema.default("#123C73"),
+    letterSunburstPrimary: HexColorSchema.default("#FFBE0B"),
+    letterSunburstSecondary: HexColorSchema.default("#FFD966"),
+    pencilAssetSlot: z.string().optional(),
+    words: z.array(TimedWordSchema).default([]),
+  })
+  .strict();
+
+export const ScenePostageStampLetterFinaleSchema = z
+  .object({
+    ...sceneBaseShape,
+    module: z.literal("POSTAGE_STAMP_LETTER_FINALE"),
+    props: PostageStampLetterFinalePropsSchema,
   })
   .strict();
 
@@ -1183,6 +1437,12 @@ export const SceneSchema = z.discriminatedUnion("module", [
   SceneMangaHalftonePanelSchema,
   SceneAudioSpectrumStageSchema,
   SceneFreeformMotionCanvasSchema,
+  SceneNotebookStampCollageSchema,
+  ScenePuzzleDuoStageSchema,
+  ScenePopartSpeechStarburstSchema,
+  SceneAirmailAirplaneRevealSchema,
+  SceneDuotoneVinylCutoutSchema,
+  ScenePostageStampLetterFinaleSchema,
 ]);
 
 // -----------------------------------------------------------------------------
@@ -1212,10 +1472,15 @@ export type EasingPreset = z.infer<typeof EasingPresetSchema>;
 export type TransitionType = z.infer<typeof TransitionTypeSchema>;
 export type TextAnimationPreset = z.infer<typeof TextAnimationPresetSchema>;
 export type TextStylePreset = z.infer<typeof TextStylePresetSchema>;
+export type ComicBubbleTail = z.infer<typeof ComicBubbleTailSchema>;
 export type LightLeakPreset = z.infer<typeof LightLeakPresetSchema>;
 export type GoboShadowPreset = z.infer<typeof GoboShadowPresetSchema>;
 export type ParticlesPreset = z.infer<typeof ParticlesPresetSchema>;
 export type ColorGradePreset = z.infer<typeof ColorGradePresetSchema>;
+export type BorderFrameStylePreset = z.infer<
+  typeof BorderFrameStylePresetSchema
+>;
+export type StopMotionFps = z.infer<typeof StopMotionFpsSchema>;
 export type GlobalFxConfig = z.infer<typeof GlobalFxConfigSchema>;
 export type AspectHint = z.infer<typeof AspectHintSchema>;
 export type AssetSlotRole = z.infer<typeof AssetSlotRoleSchema>;
@@ -1315,6 +1580,26 @@ export type FreeformBeatReaction = z.infer<typeof FreeformBeatReactionSchema>;
 export type FreeformLayer = z.infer<typeof FreeformLayerSchema>;
 export type SceneFreeformMotionCanvas = z.infer<
   typeof SceneFreeformMotionCanvasSchema
+>;
+export type PopartSpeechBubble = z.infer<typeof PopartSpeechBubbleSchema>;
+export type PostageStampLetterMode = z.infer<
+  typeof PostageStampLetterModeSchema
+>;
+export type SceneNotebookStampCollage = z.infer<
+  typeof SceneNotebookStampCollageSchema
+>;
+export type ScenePuzzleDuoStage = z.infer<typeof ScenePuzzleDuoStageSchema>;
+export type ScenePopartSpeechStarburst = z.infer<
+  typeof ScenePopartSpeechStarburstSchema
+>;
+export type SceneAirmailAirplaneReveal = z.infer<
+  typeof SceneAirmailAirplaneRevealSchema
+>;
+export type SceneDuotoneVinylCutout = z.infer<
+  typeof SceneDuotoneVinylCutoutSchema
+>;
+export type ScenePostageStampLetterFinale = z.infer<
+  typeof ScenePostageStampLetterFinaleSchema
 >;
 
 export type Scene = z.infer<typeof SceneSchema>;

@@ -288,6 +288,24 @@
                     },
                     {
                         "$ref": "#/$defs/SceneFreeformMotionCanvas"
+                    },
+                    {
+                        "$ref": "#/$defs/SceneNotebookStampCollage"
+                    },
+                    {
+                        "$ref": "#/$defs/ScenePuzzleDuoStage"
+                    },
+                    {
+                        "$ref": "#/$defs/ScenePopartSpeechStarburst"
+                    },
+                    {
+                        "$ref": "#/$defs/SceneAirmailAirplaneReveal"
+                    },
+                    {
+                        "$ref": "#/$defs/SceneDuotoneVinylCutout"
+                    },
+                    {
+                        "$ref": "#/$defs/ScenePostageStampLetterFinale"
                     }
                 ]
             }
@@ -332,7 +350,33 @@
                 "Fira Code",
                 "Orbitron",
                 "Silkscreen",
-                "VT323"
+                "VT323",
+                "Fraunces",
+                "Shrikhand",
+                "Berkshire Swash",
+                "Lobster",
+                "Pacifico",
+                "Fredoka",
+                "Titan One",
+                "Modak",
+                "Bangers",
+                "Bungee",
+                "Rubik Mono One",
+                "Black Ops One",
+                "Staatliches",
+                "Permanent Marker",
+                "Rock Salt",
+                "Special Elite",
+                "Lora",
+                "Merriweather",
+                "Libre Baskerville",
+                "Abril Fatface",
+                "Yeseva One",
+                "Newsreader",
+                "Sora",
+                "Archivo",
+                "Lexend",
+                "Rubik"
             ]
         },
         "ShakePreset": {
@@ -377,7 +421,14 @@
                 "film_burn",
                 "paper_fold",
                 "glitch_tear",
-                "shutter_slice"
+                "shutter_slice",
+                "paper_rip_wipe",
+                "origami_unfold",
+                "envelope_slide_in",
+                "starburst_explode",
+                "whip_zoom_blur",
+                "comic_wipe_diagonal",
+                "camera_pan_slide"
             ]
         },
         "TextAnimationPreset": {
@@ -407,7 +458,20 @@
                 "neon_bloom",
                 "paper_pill",
                 "glass_badge",
-                "editorial_shadow"
+                "editorial_shadow",
+                "rubber_stamp",
+                "sticker_outline",
+                "ransom_tape",
+                "comic_bubble",
+                "underline_scribble"
+            ]
+        },
+        "ComicBubbleTail": {
+            "type": "string",
+            "enum": [
+                "left",
+                "right",
+                "bottom"
             ]
         },
         "LightLeakPreset": {
@@ -453,6 +517,17 @@
                 "muted_film",
                 "sunset_golden",
                 "moody_teal"
+            ]
+        },
+        "BorderFrameStylePreset": {
+            "type": "string",
+            "enum": [
+                "none",
+                "airmail_stripes",
+                "film_sprocket",
+                "polaroid_mat",
+                "stamp_scallop",
+                "crt_bezel"
             ]
         },
         "GlobalFxConfig": {
@@ -506,6 +581,38 @@
                 "particles": {
                     "$ref": "#/$defs/ParticlesPreset",
                     "default": "none"
+                },
+                "stopMotionFps": {
+                    "type": "integer",
+                    "enum": [
+                        60,
+                        24,
+                        15,
+                        12
+                    ],
+                    "default": 60
+                },
+                "paperFoldCrease": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 0
+                },
+                "halftoneOverlay": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 0
+                },
+                "chromaticBeatBoost": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 0
+                },
+                "borderFrameStyle": {
+                    "$ref": "#/$defs/BorderFrameStylePreset",
+                    "default": "none"
                 }
             }
         },
@@ -537,6 +644,10 @@
                     "default": "portrait"
                 },
                 "defaultUrl": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "cutoutUrl": {
                     "type": "string",
                     "minLength": 1
                 }
@@ -703,6 +814,15 @@
                 "textStyle": {
                     "$ref": "#/$defs/TextStylePreset",
                     "default": "solid"
+                },
+                "bubbleTail": {
+                    "$ref": "#/$defs/ComicBubbleTail"
+                },
+                "fillColor": {
+                    "$ref": "#/$defs/HexColor"
+                },
+                "strokeColor": {
+                    "$ref": "#/$defs/HexColor"
                 },
                 "showWaveform": {
                     "type": "boolean",
@@ -2458,7 +2578,12 @@
                     "enum": [
                         "solid",
                         "linear_gradient",
-                        "radial_gradient"
+                        "radial_gradient",
+                        "notebook_lined",
+                        "blueprint_grid",
+                        "comic_sunburst",
+                        "halftone_radial",
+                        "crumpled_kraft"
                     ]
                 },
                 "colors": {
@@ -2474,6 +2599,21 @@
                     "minimum": -360,
                     "maximum": 360,
                     "default": 135
+                },
+                "rayCount": {
+                    "type": "integer",
+                    "minimum": 6,
+                    "maximum": 48
+                },
+                "spinDegPerSec": {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90
+                },
+                "grainOpacity": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
                 }
             }
         },
@@ -2603,6 +2743,21 @@
                         "cover",
                         "contain"
                     ]
+                },
+                "useCutout": {
+                    "type": "boolean"
+                },
+                "stickerOutline": {
+                    "type": "boolean"
+                },
+                "duotoneEchoColor": {
+                    "$ref": "#/$defs/HexColor"
+                },
+                "textStyle": {
+                    "$ref": "#/$defs/TextStylePreset"
+                },
+                "bubbleTail": {
+                    "$ref": "#/$defs/ComicBubbleTail"
                 }
             }
         },
@@ -2757,7 +2912,9 @@
                         "shape",
                         "svg_path",
                         "glass_card",
-                        "gradient_orb"
+                        "gradient_orb",
+                        "starburst",
+                        "stamp_badge"
                     ]
                 },
                 "zIndex": {
@@ -2820,6 +2977,16 @@
                         "canvasBackground": {
                             "$ref": "#/$defs/FreeformCanvasBackground"
                         },
+                        "stopMotionFps": {
+                            "type": "integer",
+                            "enum": [
+                                60,
+                                24,
+                                15,
+                                12
+                            ],
+                            "default": 60
+                        },
                         "perspectivePx": {
                             "type": "number",
                             "minimum": 200,
@@ -2840,6 +3007,505 @@
                             "items": {
                                 "$ref": "#/$defs/FreeformLayer"
                             }
+                        }
+                    }
+                }
+            }
+        },
+        "PopartSpeechBubble": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "text",
+                "atFrame"
+            ],
+            "properties": {
+                "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                },
+                "textSlotId": {
+                    "type": "string"
+                },
+                "atFrame": {
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "endFrame": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "side": {
+                    "type": "string",
+                    "enum": [
+                        "left",
+                        "right"
+                    ],
+                    "default": "left"
+                },
+                "fillColor": {
+                    "$ref": "#/$defs/HexColor"
+                }
+            }
+        },
+        "SceneNotebookStampCollage": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/SceneBaseProperties"
+                }
+            ],
+            "properties": {
+                "module": {
+                    "const": "NOTEBOOK_STAMP_COLLAGE"
+                },
+                "props": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "photoSlot"
+                    ],
+                    "properties": {
+                        "photoSlot": {
+                            "type": "string"
+                        },
+                        "stampTextSlot": {
+                            "type": "string"
+                        },
+                        "stampText": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 48,
+                            "default": "MILIKKU?"
+                        },
+                        "stampColor": {
+                            "$ref": "#/$defs/HexColor",
+                            "default": "#C92A2A"
+                        },
+                        "starburstColor": {
+                            "$ref": "#/$defs/HexColor",
+                            "default": "#FFD447"
+                        },
+                        "symbolText": {
+                            "type": "string",
+                            "maxLength": 8,
+                            "default": "?"
+                        },
+                        "pencilAssetSlot": {
+                            "type": "string"
+                        },
+                        "scribbleAtFrame": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "default": 84
+                        },
+                        "stopMotionFps": {
+                            "type": "integer",
+                            "enum": [
+                                60,
+                                24,
+                                15,
+                                12
+                            ],
+                            "default": 15
+                        },
+                        "words": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/$defs/TimedWord"
+                            },
+                            "default": []
+                        }
+                    }
+                }
+            }
+        },
+        "ScenePuzzleDuoStage": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/SceneBaseProperties"
+                }
+            ],
+            "properties": {
+                "module": {
+                    "const": "PUZZLE_DUO_STAGE"
+                },
+                "props": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "photoSlotA",
+                        "photoSlotB"
+                    ],
+                    "properties": {
+                        "photoSlotA": {
+                            "type": "string"
+                        },
+                        "photoSlotB": {
+                            "type": "string"
+                        },
+                        "gridBgColor": {
+                            "$ref": "#/$defs/HexColor",
+                            "default": "#144272"
+                        },
+                        "pieceAColor": {
+                            "$ref": "#/$defs/HexColor",
+                            "default": "#FF595E"
+                        },
+                        "pieceBColor": {
+                            "$ref": "#/$defs/HexColor",
+                            "default": "#FFCA3A"
+                        },
+                        "lockAtFrame": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "default": 36
+                        },
+                        "separateAtFrame": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "default": 110
+                        },
+                        "stopMotionFps": {
+                            "type": "integer",
+                            "enum": [
+                                60,
+                                24,
+                                15,
+                                12
+                            ],
+                            "default": 15
+                        },
+                        "words": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/$defs/TimedWord"
+                            },
+                            "default": []
+                        }
+                    }
+                }
+            }
+        },
+        "ScenePopartSpeechStarburst": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/SceneBaseProperties"
+                }
+            ],
+            "properties": {
+                "module": {
+                    "const": "POPART_SPEECH_STARBURST"
+                },
+                "props": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "photoSlot"
+                    ],
+                    "properties": {
+                        "photoSlot": {
+                            "type": "string"
+                        },
+                        "sunburstPrimaryColor": {
+                            "$ref": "#/$defs/HexColor",
+                            "default": "#FF542E"
+                        },
+                        "sunburstSecondaryColor": {
+                            "$ref": "#/$defs/HexColor",
+                            "default": "#FFD447"
+                        },
+                        "starburstColor": {
+                            "$ref": "#/$defs/HexColor",
+                            "default": "#FFF3B0"
+                        },
+                        "megaphoneColor": {
+                            "$ref": "#/$defs/HexColor",
+                            "default": "#2EC4B6"
+                        },
+                        "megaphoneAssetSlot": {
+                            "type": "string"
+                        },
+                        "revealAtFrame": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "default": 72
+                        },
+                        "bubbles": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/$defs/PopartSpeechBubble"
+                            },
+                            "default": []
+                        },
+                        "words": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/$defs/TimedWord"
+                            },
+                            "default": []
+                        }
+                    }
+                }
+            }
+        },
+        "SceneAirmailAirplaneReveal": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/SceneBaseProperties"
+                }
+            ],
+            "properties": {
+                "module": {
+                    "const": "AIRMAIL_AIRPLANE_REVEAL"
+                },
+                "props": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "photoSlot"
+                    ],
+                    "properties": {
+                        "photoSlot": {
+                            "type": "string"
+                        },
+                        "sunburstPrimaryColor": {
+                            "$ref": "#/$defs/HexColor",
+                            "default": "#1D4E89"
+                        },
+                        "sunburstSecondaryColor": {
+                            "$ref": "#/$defs/HexColor",
+                            "default": "#2B7DE9"
+                        },
+                        "scrapTexts": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 40
+                            },
+                            "default": [
+                                "UNTUKMU",
+                                "AIRMAIL",
+                                "MILIKKU?",
+                                "DEC 28",
+                                "BERKORBAN"
+                            ]
+                        },
+                        "unfoldAtFrame": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "default": 54
+                        },
+                        "showFlowers": {
+                            "type": "boolean",
+                            "default": true
+                        },
+                        "crossOutStampText": {
+                            "type": "string",
+                            "maxLength": 40
+                        },
+                        "crossOutStampSlot": {
+                            "type": "string"
+                        },
+                        "crossOutAtFrame": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "default": 114
+                        },
+                        "pencilAssetSlot": {
+                            "type": "string"
+                        },
+                        "words": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/$defs/TimedWord"
+                            },
+                            "default": []
+                        }
+                    }
+                }
+            }
+        },
+        "SceneDuotoneVinylCutout": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/SceneBaseProperties"
+                }
+            ],
+            "properties": {
+                "module": {
+                    "const": "DUOTONE_VINYL_CUTOUT"
+                },
+                "props": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "photoSlot"
+                    ],
+                    "properties": {
+                        "photoSlot": {
+                            "type": "string"
+                        },
+                        "bgPrimaryColor": {
+                            "$ref": "#/$defs/HexColor",
+                            "default": "#FFF1CC"
+                        },
+                        "halftoneDotColor": {
+                            "$ref": "#/$defs/HexColor",
+                            "default": "#FF6B9D"
+                        },
+                        "duotoneEchoColor": {
+                            "$ref": "#/$defs/HexColor",
+                            "default": "#2563EB"
+                        },
+                        "vinylAccentColor": {
+                            "$ref": "#/$defs/HexColor",
+                            "default": "#FF4D2D"
+                        },
+                        "miniVinylCount": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 2,
+                            "default": 2
+                        },
+                        "spinRpm": {
+                            "type": "number",
+                            "minimum": 10,
+                            "maximum": 78,
+                            "default": 33
+                        },
+                        "closingTapeText": {
+                            "type": "string",
+                            "maxLength": 60
+                        },
+                        "closingTapeSlot": {
+                            "type": "string"
+                        },
+                        "words": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/$defs/TimedWord"
+                            },
+                            "default": []
+                        }
+                    }
+                }
+            }
+        },
+        "ScenePostageStampLetterFinale": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/SceneBaseProperties"
+                }
+            ],
+            "properties": {
+                "module": {
+                    "const": "POSTAGE_STAMP_LETTER_FINALE"
+                },
+                "props": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "mainPhotoSlot"
+                    ],
+                    "properties": {
+                        "mode": {
+                            "type": "string",
+                            "enum": [
+                                "postage_stamp",
+                                "airmail_letter",
+                                "combined"
+                            ],
+                            "default": "combined"
+                        },
+                        "switchToLetterAtFrame": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "default": 96
+                        },
+                        "mainPhotoSlot": {
+                            "type": "string"
+                        },
+                        "polaroidPhotoSlots": {
+                            "type": "array",
+                            "maxItems": 6,
+                            "items": {
+                                "type": "string"
+                            },
+                            "default": []
+                        },
+                        "stampCaptionSlot": {
+                            "type": "string"
+                        },
+                        "stampCaption": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 48,
+                            "default": "POS / UNTUKMU"
+                        },
+                        "postmarkTopText": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 36,
+                            "default": "POS · UNTUKMU"
+                        },
+                        "postmarkDateText": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 24,
+                            "default": "28 DEC 26"
+                        },
+                        "tapeLabelText": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 48,
+                            "default": "SPECIAL DELIVERY"
+                        },
+                        "wrongStampText": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 32,
+                            "default": "SALAH"
+                        },
+                        "rightStampText": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 32,
+                            "default": "BENAR"
+                        },
+                        "wrongStampSlot": {
+                            "type": "string"
+                        },
+                        "rightStampSlot": {
+                            "type": "string"
+                        },
+                        "stampFlipAtFrame": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "default": 165
+                        },
+                        "gridBgColor": {
+                            "$ref": "#/$defs/HexColor",
+                            "default": "#123C73"
+                        },
+                        "letterSunburstPrimary": {
+                            "$ref": "#/$defs/HexColor",
+                            "default": "#FFBE0B"
+                        },
+                        "letterSunburstSecondary": {
+                            "$ref": "#/$defs/HexColor",
+                            "default": "#FFD966"
+                        },
+                        "pencilAssetSlot": {
+                            "type": "string"
+                        },
+                        "words": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/$defs/TimedWord"
+                            },
+                            "default": []
                         }
                     }
                 }

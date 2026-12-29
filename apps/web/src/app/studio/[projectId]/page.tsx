@@ -7,13 +7,19 @@ import type { PlayerRef } from "@remotion/player";
 import type { Scene } from "@oneremo/remotion/schema";
 import type { CustomBlueprintProps } from "@oneremo/remotion/slots";
 import { Lock } from "lucide-react";
-import { api, ApiError, type ProjectDetail } from "@/lib/api";
+import {
+  api,
+  ApiError,
+  type ProjectDetail,
+  type RecipeFeedbackRating,
+} from "@/lib/api";
 import { AuthGuard } from "@/components/layout/auth-guard";
 import { useAuth } from "@/components/providers/auth-provider";
 import { ContextInspector } from "@/components/studio/context-inspector";
 import { ExportModal } from "@/components/studio/export-modal";
 import { MediaAssetBin } from "@/components/studio/media-asset-bin";
 import { MultiTrackTimeline } from "@/components/studio/multi-track-timeline";
+import { SaveRecipeModal } from "@/components/studio/save-recipe-modal";
 import { TopAppBar } from "@/components/studio/top-app-bar";
 import { ViewportMonitor } from "@/components/studio/viewport-monitor";
 import { Button } from "@/components/ui/button";
@@ -71,6 +77,11 @@ function NleStudioWorkspace() {
   const [activeRenderPercent, setActiveRenderPercent] = useState<number | null>(
     null
   );
+  const [saveRecipeOpen, setSaveRecipeOpen] = useState(false);
+  const [feedbackSubmitted, setFeedbackSubmitted] =
+    useState<RecipeFeedbackRating | null>(null);
+  const [feedbackBusy, setFeedbackBusy] = useState(false);
+  const [feedbackToast, setFeedbackToast] = useState<string | null>(null);
 
   // Keep latest frame in a ref to avoid stale closures in keyboard handler
   const currentFrameRef = useRef(0);
@@ -277,6 +288,61 @@ function NleStudioWorkspace() {
     setSelectedSceneId(scene.id);
   }, []);
 
+  const showToast = useCallback((msg: string) => {
+    setFeedbackToast(msg);
+    window.setTimeout(() => {
+      setFeedbackToast((cur) => (cur === msg ? null : cur));
+    }, 3600);
+  }, []);
+
+  const handleFeedbackUp = useCallback(async () => {
+    if (!project || feedbackBusy || feedbackSubmitted) return;
+    setFeedbackBusy(true);
+    try {
+      await api.recipes.submitFeedback(project.id, { rating: "UP" });
+      setFeedbackSubmitted("UP");
+      showToast("Tersimpan ke memori kualitas AI (+3.0 skor)");
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 409) {
+        setFeedbackSubmitted("UP");
+        showToast("Feedback proyek ini sudah tercatat di memori AI");
+      } else {
+        showToast(
+          err instanceof Error ? err.message : "Gagal mengirim feedback."
+        );
+      }
+    } finally {
+      setFeedbackBusy(false);
+    }
+  }, [feedbackBusy, feedbackSubmitted, project, showToast]);
+
+  const handleFeedbackDown = useCallback(
+    async (reason: string) => {
+      if (!project || feedbackBusy || feedbackSubmitted) return;
+      setFeedbackBusy(true);
+      try {
+        await api.recipes.submitFeedback(project.id, {
+          rating: "DOWN",
+          note: reason || undefined,
+        });
+        setFeedbackSubmitted("DOWN");
+        showToast("Feedback dicatat — AI akan menghindari pola ini");
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 409) {
+          setFeedbackSubmitted("DOWN");
+          showToast("Feedback proyek ini sudah tercatat sebelumnya");
+        } else {
+          showToast(
+            err instanceof Error ? err.message : "Gagal mengirim feedback."
+          );
+        }
+      } finally {
+        setFeedbackBusy(false);
+      }
+    },
+    [feedbackBusy, feedbackSubmitted, project, showToast]
+  );
+
   // Global NLE Keyboard Shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -380,6 +446,16 @@ function NleStudioWorkspace() {
       ? null
       : history.present.audio?.url ?? blueprint.editableSlots.audio?.defaultUrl;
 
+  const isAiGeneratedTemplate = project.template.source_type !== "STORE";
+  const hasMotionOrFxEdits = Boolean(
+    history.present.globalFx ||
+      history.present.colorGrade ||
+      (history.present.sceneOverrides &&
+        Object.keys(history.present.sceneOverrides).length > 0) ||
+      (history.present.theme && Object.keys(history.present.theme).length > 0)
+  );
+  const showRecipeFeedback = isAiGeneratedTemplate || hasMotionOrFxEdits;
+
   return (
     <div className="studio-dark flex h-screen w-screen flex-col overflow-hidden bg-[#0B0C0F] text-[#ECEEF2]">
       {/* ZONE 1: TOP APPLICATION BAR (h-12) */}
@@ -404,6 +480,12 @@ function NleStudioWorkspace() {
         onSave={() => void handleSave()}
         onOpenExport={() => setExportOpen(true)}
         activeRenderPercent={activeRenderPercent}
+        showRecipeFeedback={showRecipeFeedback}
+        feedbackSubmitted={feedbackSubmitted}
+        feedbackBusy={feedbackBusy}
+        onFeedbackUp={() => void handleFeedbackUp()}
+        onFeedbackDown={(reason) => void handleFeedbackDown(reason)}
+        onOpenSaveRecipe={() => setSaveRecipeOpen(true)}
       />
 
       {/* MIDDLE WORKSPACE ROW: LEFT BIN | CENTER MONITOR | RIGHT INSPECTOR */}
@@ -469,6 +551,29 @@ function NleStudioWorkspace() {
         onQuotaChanged={refreshUser}
         onActivePercentChange={setActiveRenderPercent}
       />
+      {/* SAVE RECIPE / STYLE MODAL */}
+      <SaveRecipeModal
+        open={saveRecipeOpen}
+        onClose={() => setSaveRecipeOpen(false)}
+        projectId={project.id}
+        projectTitle={title || project.title}
+        blueprint={blueprint}
+        customProps={history.present}
+        onSaved={(resp) => {
+          setFeedbackSubmitted("SAVE_STYLE");
+          showToast(
+            `Gaya "${resp.recipe.title}" tersimpan ke Memori AI (VERIFIED)`
+          );
+        }}
+      />
+
+      {/* SUBTLE NLE FEEDBACK TOAST */}
+      {feedbackToast && (
+        <div className="pointer-events-none fixed bottom-6 right-6 z-50 border border-[#E6FF2A]/50 bg-[#0B0C0F]/95 px-4 py-2.5 font-mono text-[11px] text-[#ECEEF2] shadow-2xl">
+          <span className="mr-2 inline-block h-1.5 w-1.5 bg-[#E6FF2A]" />
+          {feedbackToast}
+        </div>
+      )}
     </div>
   );
 }

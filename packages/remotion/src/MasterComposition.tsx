@@ -12,10 +12,12 @@ import type {
   Scene,
 } from "./schema";
 import {
+  AirmailAirplaneReveal,
   AudioSpectrumStage,
   CelebrationGreetingStage,
   CodeEditorWindow,
   DeviceCameraIntro,
+  DuotoneVinylCutout,
   FilmStripRoll,
   FreeformMotionCanvas,
   GlassAlbumShowcase,
@@ -26,10 +28,14 @@ import {
   MangaHalftonePanel,
   MusicPlayerOutro,
   NewspaperMagazineCollage,
+  NotebookStampCollage,
   NotesStoryTyping,
   PhoneMockupStage,
   PhotoVelocityCut,
   PolaroidTableShowcase,
+  PopartSpeechStarburst,
+  PostageStampLetterFinale,
+  PuzzleDuoStage,
   RibbonPathTypography,
   ScrapbookCollageJourney,
   SplitScreenBentoBeat,
@@ -109,6 +115,18 @@ function renderSceneModule(scene: Scene, context: SceneRenderContext): React.Rea
       return <AudioSpectrumStage props={scene.props} context={context} />;
     case "FREEFORM_MOTION_CANVAS":
       return <FreeformMotionCanvas props={scene.props} context={context} />;
+    case "NOTEBOOK_STAMP_COLLAGE":
+      return <NotebookStampCollage props={scene.props} context={context} />;
+    case "PUZZLE_DUO_STAGE":
+      return <PuzzleDuoStage props={scene.props} context={context} />;
+    case "POPART_SPEECH_STARBURST":
+      return <PopartSpeechStarburst props={scene.props} context={context} />;
+    case "AIRMAIL_AIRPLANE_REVEAL":
+      return <AirmailAirplaneReveal props={scene.props} context={context} />;
+    case "DUOTONE_VINYL_CUTOUT":
+      return <DuotoneVinylCutout props={scene.props} context={context} />;
+    case "POSTAGE_STAMP_LETTER_FINALE":
+      return <PostageStampLetterFinale props={scene.props} context={context} />;
   }
 }
 
@@ -196,6 +214,11 @@ export const MasterComposition: React.FC<MasterCompositionProps> = ({
       lightLeak: "none",
       goboShadow: "none",
       particles: "none",
+      stopMotionFps: 60,
+      paperFoldCrease: 0,
+      halftoneOverlay: 0,
+      chromaticBeatBoost: 0,
+      borderFrameStyle: "none",
       ...(blueprint.globalFx ?? {}),
       ...(customProps?.globalFx ?? {}),
     };
@@ -240,6 +263,7 @@ export const MasterComposition: React.FC<MasterCompositionProps> = ({
       <GlobalOverlayLayer
         globalFx={mergedGlobalFx}
         colorGrade={mergedColorGrade}
+        beatFrames={blueprint.meta.beatFrames}
       >
         {sortedScenes.map((scene, idx) => {
           const prevScene = idx > 0 ? sortedScenes[idx - 1] : undefined;
@@ -287,6 +311,7 @@ export const MasterComposition: React.FC<MasterCompositionProps> = ({
             backgroundColor: colors.backgroundColor,
             foregroundColor: colors.foregroundColor,
             isDarkSurface: colors.isDarkSurface,
+            hiddenLayerIds: customProps?.sceneOverrides?.[scene.id]?.hiddenLayerIds,
           };
 
           return (

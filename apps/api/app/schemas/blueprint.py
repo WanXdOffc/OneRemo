@@ -55,6 +55,36 @@ CuratedFont = Literal[
     "Orbitron",
     "Silkscreen",
     "VT323",
+    # Retro Bubble & Groovy Serif
+    "Fraunces",
+    "Shrikhand",
+    "Berkshire Swash",
+    "Lobster",
+    "Pacifico",
+    "Fredoka",
+    "Titan One",
+    "Modak",
+    # Comic, Stamp & Impact Bold
+    "Bangers",
+    "Bungee",
+    "Rubik Mono One",
+    "Black Ops One",
+    "Staatliches",
+    "Permanent Marker",
+    "Rock Salt",
+    "Special Elite",
+    # Expressive Serif Italic & Magazine
+    "Lora",
+    "Merriweather",
+    "Libre Baskerville",
+    "Abril Fatface",
+    "Yeseva One",
+    "Newsreader",
+    # Clean Geometric & Modern Kinetic
+    "Sora",
+    "Archivo",
+    "Lexend",
+    "Rubik",
 ]
 
 ShakePreset = Literal[
@@ -94,6 +124,13 @@ TransitionType = Literal[
     "paper_fold",
     "glitch_tear",
     "shutter_slice",
+    "paper_rip_wipe",
+    "origami_unfold",
+    "envelope_slide_in",
+    "starburst_explode",
+    "whip_zoom_blur",
+    "comic_wipe_diagonal",
+    "camera_pan_slide",
 ]
 
 TextAnimationPreset = Literal[
@@ -120,7 +157,14 @@ TextStylePreset = Literal[
     "paper_pill",
     "glass_badge",
     "editorial_shadow",
+    "rubber_stamp",
+    "sticker_outline",
+    "ransom_tape",
+    "comic_bubble",
+    "underline_scribble",
 ]
+
+ComicBubbleTail = Literal["left", "right", "bottom"]
 
 LightLeakPreset = Literal[
     "none",
@@ -158,6 +202,17 @@ ColorGradePreset = Literal[
     "sunset_golden",
     "moody_teal",
 ]
+
+BorderFrameStylePreset = Literal[
+    "none",
+    "airmail_stripes",
+    "film_sprocket",
+    "polaroid_mat",
+    "stamp_scallop",
+    "crt_bezel",
+]
+
+StopMotionFpsPreset = Literal[60, 24, 15, 12]
 
 AspectHint = Literal["portrait", "square", "landscape"]
 AssetSlotRole = Literal["DEVICE_FRAME", "STICKER", "BACKGROUND", "LOGO"]
@@ -223,6 +278,7 @@ class MediaSlot(StrictBlueprintModel):
     label: str = Field(min_length=1, max_length=80)
     aspectHint: AspectHint = "portrait"
     defaultUrl: str = Field(min_length=1)
+    cutoutUrl: Optional[str] = Field(default=None, min_length=1)
 
 
 class TextSlot(StrictBlueprintModel):
@@ -313,6 +369,11 @@ class GlobalFxConfig(StrictBlueprintModel):
     lightLeak: LightLeakPreset = "none"
     goboShadow: GoboShadowPreset = "none"
     particles: ParticlesPreset = "none"
+    stopMotionFps: StopMotionFpsPreset = 60
+    paperFoldCrease: float = Field(default=0.0, ge=0.0, le=1.0)
+    halftoneOverlay: float = Field(default=0.0, ge=0.0, le=1.0)
+    chromaticBeatBoost: float = Field(default=0.0, ge=0.0, le=1.0)
+    borderFrameStyle: BorderFrameStylePreset = "none"
 
 
 class TimedWord(StrictBlueprintModel):
@@ -323,6 +384,9 @@ class TimedWord(StrictBlueprintModel):
     tiltDeg: float = Field(default=0, ge=-25, le=25)
     animation: TextAnimationPreset = "spring_pop"
     textStyle: TextStylePreset = "solid"
+    bubbleTail: Optional[ComicBubbleTail] = None
+    fillColor: Optional[HexColor] = None
+    strokeColor: Optional[HexColor] = None
     showWaveform: bool = False
 
 
@@ -770,6 +834,11 @@ FreeformCanvasBackgroundType = Literal[
     "solid",
     "linear_gradient",
     "radial_gradient",
+    "notebook_lined",
+    "blueprint_grid",
+    "comic_sunburst",
+    "halftone_radial",
+    "crumpled_kraft",
 ]
 FreeformLayerType = Literal[
     "image",
@@ -778,6 +847,8 @@ FreeformLayerType = Literal[
     "svg_path",
     "glass_card",
     "gradient_orb",
+    "starburst",
+    "stamp_badge",
 ]
 FreeformBlendMode = Literal[
     "normal",
@@ -793,6 +864,9 @@ class FreeformCanvasBackground(StrictBlueprintModel):
     type: FreeformCanvasBackgroundType
     colors: list[HexColor] = Field(min_length=1, max_length=4)
     angleDeg: float = Field(default=135.0, ge=-360.0, le=360.0)
+    rayCount: Optional[int] = Field(default=None, ge=6, le=48)
+    spinDegPerSec: Optional[float] = Field(default=None, ge=-90.0, le=90.0)
+    grainOpacity: Optional[float] = Field(default=None, ge=0.0, le=1.0)
 
 
 class FreeformCameraKeyframe(StrictBlueprintModel):
@@ -825,6 +899,11 @@ class FreeformLayerStyle(StrictBlueprintModel):
     blendMode: Optional[FreeformBlendMode] = None
     useMotionTile: Optional[bool] = None
     objectFit: Optional[Literal["cover", "contain"]] = None
+    useCutout: Optional[bool] = None
+    stickerOutline: Optional[bool] = None
+    duotoneEchoColor: Optional[HexColor] = None
+    textStyle: Optional[TextStylePreset] = None
+    bubbleTail: Optional[ComicBubbleTail] = None
 
 
 class FreeformLayerKeyframe(StrictBlueprintModel):
@@ -875,6 +954,7 @@ class FreeformLayer(StrictBlueprintModel):
 
 class FreeformMotionCanvasProps(StrictBlueprintModel):
     canvasBackground: FreeformCanvasBackground
+    stopMotionFps: StopMotionFpsPreset = 60
     perspectivePx: float = Field(default=1200.0, ge=200.0, le=4000.0)
     cameraKeyframes: list[FreeformCameraKeyframe] = Field(default_factory=list)
     layers: list[FreeformLayer] = Field(min_length=1, max_length=20)
@@ -883,6 +963,140 @@ class FreeformMotionCanvasProps(StrictBlueprintModel):
 class SceneFreeformMotionCanvas(SceneBase):
     module: Literal["FREEFORM_MOTION_CANVAS"]
     props: FreeformMotionCanvasProps
+
+
+# -----------------------------------------------------------------------------
+# Pack C — Mixed-Media, Paper-Craft & Pop-Art Motion (6 Modules)
+# -----------------------------------------------------------------------------
+
+PostageStampLetterMode = Literal["postage_stamp", "airmail_letter", "combined"]
+
+
+class PopartSpeechBubble(StrictBlueprintModel):
+    text: str = Field(min_length=1, max_length=80)
+    textSlotId: Optional[str] = None
+    atFrame: int = Field(ge=0)
+    endFrame: Optional[int] = Field(default=None, ge=1)
+    side: Literal["left", "right"] = "left"
+    fillColor: Optional[HexColor] = None
+
+
+class NotebookStampCollageProps(StrictBlueprintModel):
+    photoSlot: str
+    stampTextSlot: Optional[str] = None
+    stampText: str = Field(default="MILIKKU?", min_length=1, max_length=48)
+    stampColor: HexColor = "#C92A2A"
+    starburstColor: HexColor = "#FFD447"
+    symbolText: str = Field(default="?", max_length=8)
+    pencilAssetSlot: Optional[str] = None
+    scribbleAtFrame: int = Field(default=84, ge=0)
+    stopMotionFps: StopMotionFpsPreset = 15
+    words: list[TimedWord] = Field(default_factory=list)
+
+
+class SceneNotebookStampCollage(SceneBase):
+    module: Literal["NOTEBOOK_STAMP_COLLAGE"]
+    props: NotebookStampCollageProps
+
+
+class PuzzleDuoStageProps(StrictBlueprintModel):
+    photoSlotA: str
+    photoSlotB: str
+    gridBgColor: HexColor = "#144272"
+    pieceAColor: HexColor = "#FF595E"
+    pieceBColor: HexColor = "#FFCA3A"
+    lockAtFrame: int = Field(default=36, ge=0)
+    separateAtFrame: int = Field(default=110, ge=1)
+    stopMotionFps: StopMotionFpsPreset = 15
+    words: list[TimedWord] = Field(default_factory=list)
+
+
+class ScenePuzzleDuoStage(SceneBase):
+    module: Literal["PUZZLE_DUO_STAGE"]
+    props: PuzzleDuoStageProps
+
+
+class PopartSpeechStarburstProps(StrictBlueprintModel):
+    photoSlot: str
+    sunburstPrimaryColor: HexColor = "#FF542E"
+    sunburstSecondaryColor: HexColor = "#FFD447"
+    starburstColor: HexColor = "#FFF3B0"
+    megaphoneColor: HexColor = "#2EC4B6"
+    megaphoneAssetSlot: Optional[str] = None
+    revealAtFrame: int = Field(default=72, ge=0)
+    bubbles: list[PopartSpeechBubble] = Field(default_factory=list)
+    words: list[TimedWord] = Field(default_factory=list)
+
+
+class ScenePopartSpeechStarburst(SceneBase):
+    module: Literal["POPART_SPEECH_STARBURST"]
+    props: PopartSpeechStarburstProps
+
+
+class AirmailAirplaneRevealProps(StrictBlueprintModel):
+    photoSlot: str
+    sunburstPrimaryColor: HexColor = "#1D4E89"
+    sunburstSecondaryColor: HexColor = "#2B7DE9"
+    scrapTexts: list[Annotated[str, Field(min_length=1, max_length=40)]] = Field(
+        default_factory=lambda: ["UNTUKMU", "AIRMAIL", "MILIKKU?", "DEC 28", "BERKORBAN"]
+    )
+    unfoldAtFrame: int = Field(default=54, ge=0)
+    showFlowers: bool = True
+    crossOutStampText: Optional[str] = Field(default=None, max_length=40)
+    crossOutStampSlot: Optional[str] = None
+    crossOutAtFrame: int = Field(default=114, ge=0)
+    pencilAssetSlot: Optional[str] = None
+    words: list[TimedWord] = Field(default_factory=list)
+
+
+class SceneAirmailAirplaneReveal(SceneBase):
+    module: Literal["AIRMAIL_AIRPLANE_REVEAL"]
+    props: AirmailAirplaneRevealProps
+
+
+class DuotoneVinylCutoutProps(StrictBlueprintModel):
+    photoSlot: str
+    bgPrimaryColor: HexColor = "#FFF1CC"
+    halftoneDotColor: HexColor = "#FF6B9D"
+    duotoneEchoColor: HexColor = "#2563EB"
+    vinylAccentColor: HexColor = "#FF4D2D"
+    miniVinylCount: int = Field(default=2, ge=0, le=2)
+    spinRpm: float = Field(default=33.0, ge=10.0, le=78.0)
+    closingTapeText: Optional[str] = Field(default=None, max_length=60)
+    closingTapeSlot: Optional[str] = None
+    words: list[TimedWord] = Field(default_factory=list)
+
+
+class SceneDuotoneVinylCutout(SceneBase):
+    module: Literal["DUOTONE_VINYL_CUTOUT"]
+    props: DuotoneVinylCutoutProps
+
+
+class PostageStampLetterFinaleProps(StrictBlueprintModel):
+    mode: PostageStampLetterMode = "combined"
+    switchToLetterAtFrame: int = Field(default=96, ge=1)
+    mainPhotoSlot: str
+    polaroidPhotoSlots: list[str] = Field(default_factory=list, max_length=6)
+    stampCaptionSlot: Optional[str] = None
+    stampCaption: str = Field(default="POS / UNTUKMU", min_length=1, max_length=48)
+    postmarkTopText: str = Field(default="POS · UNTUKMU", min_length=1, max_length=36)
+    postmarkDateText: str = Field(default="28 DEC 26", min_length=1, max_length=24)
+    tapeLabelText: str = Field(default="SPECIAL DELIVERY", min_length=1, max_length=48)
+    wrongStampText: str = Field(default="SALAH", min_length=1, max_length=32)
+    rightStampText: str = Field(default="BENAR", min_length=1, max_length=32)
+    wrongStampSlot: Optional[str] = None
+    rightStampSlot: Optional[str] = None
+    stampFlipAtFrame: int = Field(default=165, ge=0)
+    gridBgColor: HexColor = "#123C73"
+    letterSunburstPrimary: HexColor = "#FFBE0B"
+    letterSunburstSecondary: HexColor = "#FFD966"
+    pencilAssetSlot: Optional[str] = None
+    words: list[TimedWord] = Field(default_factory=list)
+
+
+class ScenePostageStampLetterFinale(SceneBase):
+    module: Literal["POSTAGE_STAMP_LETTER_FINALE"]
+    props: PostageStampLetterFinaleProps
 
 
 Scene = Annotated[
@@ -914,6 +1128,12 @@ Scene = Annotated[
         SceneMangaHalftonePanel,
         SceneAudioSpectrumStage,
         SceneFreeformMotionCanvas,
+        SceneNotebookStampCollage,
+        ScenePuzzleDuoStage,
+        ScenePopartSpeechStarburst,
+        SceneAirmailAirplaneReveal,
+        SceneDuotoneVinylCutout,
+        ScenePostageStampLetterFinale,
     ],
     Field(discriminator="module"),
 ]

@@ -109,6 +109,7 @@ export interface UserAsset {
   original_name: string;
   storage_key: string;
   public_url: string;
+  cutout_url?: string | null;
   width: number | null;
   height: number | null;
   created_at: string;
@@ -237,10 +238,48 @@ export interface AIJobResponse {
   status: AIJobStatus;
   result_template_id: string | null;
   result_template_title: string | null;
+  recalled_recipe_ids: string[];
+  used_freeform_canvas: boolean;
   project_id: string | null;
   error_message: string | null;
   created_at: string;
   completed_at: string | null;
+}
+
+export type RecipeFeedbackRating = "UP" | "DOWN" | "SAVE_STYLE";
+
+export interface RecipeMemoryItem {
+  id: string;
+  title: string;
+  recipe_type: string;
+  primary_style: string;
+  tags: string[];
+  visual_description: string;
+  status: string;
+  quality_score: number;
+  usage_count: number;
+  upvotes: number;
+  downvotes: number;
+  uses_freeform_canvas: boolean;
+  similarity_score: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface RecipeFeedbackResponse {
+  feedback_id: string;
+  project_id: string;
+  rating: RecipeFeedbackRating;
+  recipe: RecipeMemoryItem;
+}
+
+export interface RembgResponse {
+  cutout_url: string;
+  storage_key: string;
+  engine: string;
+  width: number | null;
+  height: number | null;
+  asset_id: string | null;
 }
 
 export interface LeaderboardTemplateEntry {
@@ -413,11 +452,30 @@ export const api = {
   },
 
   assets: {
-    upload(file: File, role: AssetRole) {
+    upload(file: File, role: AssetRole, autoCutout = false) {
       const formData = new FormData();
       formData.append("file", file);
       formData.append("role", role);
+      if (autoCutout) {
+        formData.append("auto_cutout", "true");
+      }
       return request<UserAsset>("/api/assets/upload", {
+        method: "POST",
+        body: formData,
+      });
+    },
+    removeBg(assetId: string) {
+      return request<UserAsset>(
+        `/api/assets/${encodeURIComponent(assetId)}/remove-bg`,
+        { method: "POST" }
+      );
+    },
+    rembg(params: { file?: File; assetId?: string; imageUrl?: string }) {
+      const formData = new FormData();
+      if (params.file) formData.append("file", params.file);
+      if (params.assetId) formData.append("asset_id", params.assetId);
+      if (params.imageUrl) formData.append("image_url", params.imageUrl);
+      return request<RembgResponse>("/api/rembg", {
         method: "POST",
         body: formData,
       });
@@ -542,6 +600,37 @@ export const api = {
     },
     listJobs() {
       return request<AIJobResponse[]>("/api/ai/jobs");
+    },
+  },
+
+  recipes: {
+    submitFeedback(
+      projectId: string,
+      payload: {
+        rating: RecipeFeedbackRating;
+        custom_title?: string;
+        tags?: string[];
+        note?: string;
+      }
+    ) {
+      return request<RecipeFeedbackResponse>(
+        `/api/projects/${encodeURIComponent(projectId)}/recipe-feedback`,
+        {
+          method: "POST",
+          body: JSON.stringify(payload),
+        }
+      );
+    },
+    listMemory(params?: { q?: string; primary_style?: string; limit?: number }) {
+      const qs = new URLSearchParams();
+      if (params?.q?.trim()) qs.set("q", params.q.trim());
+      if (params?.primary_style?.trim())
+        qs.set("primary_style", params.primary_style.trim());
+      if (params?.limit) qs.set("limit", String(params.limit));
+      const query = qs.toString();
+      return request<RecipeMemoryItem[]>(
+        `/api/recipes/memory${query ? `?${query}` : ""}`
+      );
     },
   },
 };

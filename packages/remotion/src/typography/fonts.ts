@@ -42,6 +42,40 @@ import { loadFont as loadSilkscreen } from "@remotion/google-fonts/Silkscreen";
 import { loadFont as loadSpaceMono } from "@remotion/google-fonts/SpaceMono";
 import { loadFont as loadVT323 } from "@remotion/google-fonts/VT323";
 
+// Retro Bubble & Groovy Serif
+import { loadFont as loadBerkshireSwash } from "@remotion/google-fonts/BerkshireSwash";
+import { loadFont as loadFraunces } from "@remotion/google-fonts/Fraunces";
+import { loadFont as loadFredoka } from "@remotion/google-fonts/Fredoka";
+import { loadFont as loadLobster } from "@remotion/google-fonts/Lobster";
+import { loadFont as loadModak } from "@remotion/google-fonts/Modak";
+import { loadFont as loadPacifico } from "@remotion/google-fonts/Pacifico";
+import { loadFont as loadShrikhand } from "@remotion/google-fonts/Shrikhand";
+import { loadFont as loadTitanOne } from "@remotion/google-fonts/TitanOne";
+
+// Comic, Stamp & Impact Bold
+import { loadFont as loadBangers } from "@remotion/google-fonts/Bangers";
+import { loadFont as loadBlackOpsOne } from "@remotion/google-fonts/BlackOpsOne";
+import { loadFont as loadBungee } from "@remotion/google-fonts/Bungee";
+import { loadFont as loadPermanentMarker } from "@remotion/google-fonts/PermanentMarker";
+import { loadFont as loadRockSalt } from "@remotion/google-fonts/RockSalt";
+import { loadFont as loadRubikMonoOne } from "@remotion/google-fonts/RubikMonoOne";
+import { loadFont as loadSpecialElite } from "@remotion/google-fonts/SpecialElite";
+import { loadFont as loadStaatliches } from "@remotion/google-fonts/Staatliches";
+
+// Expressive Serif Italic & Magazine
+import { loadFont as loadAbrilFatface } from "@remotion/google-fonts/AbrilFatface";
+import { loadFont as loadLibreBaskerville } from "@remotion/google-fonts/LibreBaskerville";
+import { loadFont as loadLora } from "@remotion/google-fonts/Lora";
+import { loadFont as loadMerriweather } from "@remotion/google-fonts/Merriweather";
+import { loadFont as loadNewsreader } from "@remotion/google-fonts/Newsreader";
+import { loadFont as loadYesevaOne } from "@remotion/google-fonts/YesevaOne";
+
+// Clean Geometric & Modern Kinetic
+import { loadFont as loadArchivo } from "@remotion/google-fonts/Archivo";
+import { loadFont as loadLexend } from "@remotion/google-fonts/Lexend";
+import { loadFont as loadRubik } from "@remotion/google-fonts/Rubik";
+import { loadFont as loadSora } from "@remotion/google-fonts/Sora";
+
 import type { CuratedFont } from "../schema";
 
 export type FontCategoryId =
@@ -49,7 +83,11 @@ export type FontCategoryId =
   | "modern_sans"
   | "bold_display"
   | "handwritten"
-  | "tech_mono";
+  | "tech_mono"
+  | "retro_bubble"
+  | "comic_stamp"
+  | "expressive_magazine"
+  | "geometric_kinetic";
 
 export interface FontCategoryGroup {
   id: FontCategoryId;
@@ -120,6 +158,51 @@ export const CURATED_FONT_GROUPS: readonly FontCategoryGroup[] = [
       "VT323",
     ],
   },
+  {
+    id: "retro_bubble",
+    label: "Retro Bubble & Groovy Serif",
+    fonts: [
+      "Fraunces",
+      "Shrikhand",
+      "Berkshire Swash",
+      "Lobster",
+      "Pacifico",
+      "Fredoka",
+      "Titan One",
+      "Modak",
+    ],
+  },
+  {
+    id: "comic_stamp",
+    label: "Comic, Stamp & Impact Bold",
+    fonts: [
+      "Bangers",
+      "Bungee",
+      "Rubik Mono One",
+      "Black Ops One",
+      "Staatliches",
+      "Permanent Marker",
+      "Rock Salt",
+      "Special Elite",
+    ],
+  },
+  {
+    id: "expressive_magazine",
+    label: "Expressive Serif Italic & Magazine",
+    fonts: [
+      "Lora",
+      "Merriweather",
+      "Libre Baskerville",
+      "Abril Fatface",
+      "Yeseva One",
+      "Newsreader",
+    ],
+  },
+  {
+    id: "geometric_kinetic",
+    label: "Clean Geometric & Modern Kinetic",
+    fonts: ["Sora", "Archivo", "Lexend", "Rubik"],
+  },
 ] as const;
 
 export const ALL_CURATED_FONTS: readonly CuratedFont[] = CURATED_FONT_GROUPS.flatMap(
@@ -168,6 +251,40 @@ const FALLBACK_STACK: Record<CuratedFont, string> = {
   Orbitron: '"Orbitron", sans-serif',
   Silkscreen: '"Silkscreen", ui-monospace, monospace',
   VT323: '"VT323", ui-monospace, monospace',
+
+  // Retro Bubble & Groovy Serif
+  Fraunces: '"Fraunces", Georgia, serif',
+  Shrikhand: '"Shrikhand", cursive',
+  "Berkshire Swash": '"Berkshire Swash", cursive',
+  Lobster: '"Lobster", cursive',
+  Pacifico: '"Pacifico", cursive',
+  Fredoka: '"Fredoka", sans-serif',
+  "Titan One": '"Titan One", Impact, sans-serif',
+  Modak: '"Modak", cursive',
+
+  // Comic, Stamp & Impact Bold
+  Bangers: '"Bangers", Impact, sans-serif',
+  Bungee: '"Bungee", Impact, sans-serif',
+  "Rubik Mono One": '"Rubik Mono One", Impact, sans-serif',
+  "Black Ops One": '"Black Ops One", Impact, sans-serif',
+  Staatliches: '"Staatliches", Impact, sans-serif',
+  "Permanent Marker": '"Permanent Marker", cursive',
+  "Rock Salt": '"Rock Salt", cursive',
+  "Special Elite": '"Special Elite", ui-monospace, monospace',
+
+  // Expressive Serif Italic & Magazine
+  Lora: '"Lora", Georgia, serif',
+  Merriweather: '"Merriweather", Georgia, serif',
+  "Libre Baskerville": '"Libre Baskerville", Georgia, serif',
+  "Abril Fatface": '"Abril Fatface", Georgia, serif',
+  "Yeseva One": '"Yeseva One", Georgia, serif',
+  Newsreader: '"Newsreader", Georgia, serif',
+
+  // Clean Geometric & Modern Kinetic
+  Sora: '"Sora", sans-serif',
+  Archivo: '"Archivo", sans-serif',
+  Lexend: '"Lexend", sans-serif',
+  Rubik: '"Rubik", sans-serif',
 };
 
 const loadedFontFamilyCache = new Map<CuratedFont, string>();
@@ -386,6 +503,170 @@ export function loadCuratedFont(font: CuratedFont): string {
       case "VT323":
         family = loadVT323("normal", {
           weights: ["400"],
+          subsets: ["latin"],
+        }).fontFamily;
+        break;
+
+      // Retro Bubble & Groovy Serif
+      case "Fraunces":
+        family = loadFraunces("normal", {
+          weights: ["400", "700"],
+          subsets: ["latin"],
+        }).fontFamily;
+        break;
+      case "Shrikhand":
+        family = loadShrikhand("normal", {
+          weights: ["400"],
+          subsets: ["latin"],
+        }).fontFamily;
+        break;
+      case "Berkshire Swash":
+        family = loadBerkshireSwash("normal", {
+          weights: ["400"],
+          subsets: ["latin"],
+        }).fontFamily;
+        break;
+      case "Lobster":
+        family = loadLobster("normal", {
+          weights: ["400"],
+          subsets: ["latin"],
+        }).fontFamily;
+        break;
+      case "Pacifico":
+        family = loadPacifico("normal", {
+          weights: ["400"],
+          subsets: ["latin"],
+        }).fontFamily;
+        break;
+      case "Fredoka":
+        family = loadFredoka("normal", {
+          weights: ["400", "600", "700"],
+          subsets: ["latin"],
+        }).fontFamily;
+        break;
+      case "Titan One":
+        family = loadTitanOne("normal", {
+          weights: ["400"],
+          subsets: ["latin"],
+        }).fontFamily;
+        break;
+      case "Modak":
+        family = loadModak("normal", {
+          weights: ["400"],
+          subsets: ["latin"],
+        }).fontFamily;
+        break;
+
+      // Comic, Stamp & Impact Bold
+      case "Bangers":
+        family = loadBangers("normal", {
+          weights: ["400"],
+          subsets: ["latin"],
+        }).fontFamily;
+        break;
+      case "Bungee":
+        family = loadBungee("normal", {
+          weights: ["400"],
+          subsets: ["latin"],
+        }).fontFamily;
+        break;
+      case "Rubik Mono One":
+        family = loadRubikMonoOne("normal", {
+          weights: ["400"],
+          subsets: ["latin"],
+        }).fontFamily;
+        break;
+      case "Black Ops One":
+        family = loadBlackOpsOne("normal", {
+          weights: ["400"],
+          subsets: ["latin"],
+        }).fontFamily;
+        break;
+      case "Staatliches":
+        family = loadStaatliches("normal", {
+          weights: ["400"],
+          subsets: ["latin"],
+        }).fontFamily;
+        break;
+      case "Permanent Marker":
+        family = loadPermanentMarker("normal", {
+          weights: ["400"],
+          subsets: ["latin"],
+        }).fontFamily;
+        break;
+      case "Rock Salt":
+        family = loadRockSalt("normal", {
+          weights: ["400"],
+          subsets: ["latin"],
+        }).fontFamily;
+        break;
+      case "Special Elite":
+        family = loadSpecialElite("normal", {
+          weights: ["400"],
+          subsets: ["latin"],
+        }).fontFamily;
+        break;
+
+      // Expressive Serif Italic & Magazine
+      case "Lora":
+        family = loadLora("normal", {
+          weights: ["400", "600", "700"],
+          subsets: ["latin"],
+        }).fontFamily;
+        break;
+      case "Merriweather":
+        family = loadMerriweather("normal", {
+          weights: ["400", "700"],
+          subsets: ["latin"],
+        }).fontFamily;
+        break;
+      case "Libre Baskerville":
+        family = loadLibreBaskerville("normal", {
+          weights: ["400", "700"],
+          subsets: ["latin"],
+        }).fontFamily;
+        break;
+      case "Abril Fatface":
+        family = loadAbrilFatface("normal", {
+          weights: ["400"],
+          subsets: ["latin"],
+        }).fontFamily;
+        break;
+      case "Yeseva One":
+        family = loadYesevaOne("normal", {
+          weights: ["400"],
+          subsets: ["latin"],
+        }).fontFamily;
+        break;
+      case "Newsreader":
+        family = loadNewsreader("normal", {
+          weights: ["400", "600", "700"],
+          subsets: ["latin"],
+        }).fontFamily;
+        break;
+
+      // Clean Geometric & Modern Kinetic
+      case "Sora":
+        family = loadSora("normal", {
+          weights: ["400", "600", "700"],
+          subsets: ["latin"],
+        }).fontFamily;
+        break;
+      case "Archivo":
+        family = loadArchivo("normal", {
+          weights: ["400", "600", "700"],
+          subsets: ["latin"],
+        }).fontFamily;
+        break;
+      case "Lexend":
+        family = loadLexend("normal", {
+          weights: ["400", "600", "700"],
+          subsets: ["latin"],
+        }).fontFamily;
+        break;
+      case "Rubik":
+        family = loadRubik("normal", {
+          weights: ["400", "600", "700"],
           subsets: ["latin"],
         }).fontFamily;
         break;

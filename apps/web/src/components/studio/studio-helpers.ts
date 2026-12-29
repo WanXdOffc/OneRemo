@@ -176,6 +176,42 @@ const MODULE_META: Record<Scene["module"], ModuleDisplayMeta> = {
     trackColor: "#F43F5E",
     hasTextOverlay: true,
   },
+  NOTEBOOK_STAMP_COLLAGE: {
+    label: "Notebook Stamp Collage",
+    shortLabel: "Notebook Stamp",
+    trackColor: "#DC2626",
+    hasTextOverlay: true,
+  },
+  PUZZLE_DUO_STAGE: {
+    label: "Puzzle Duo Stage",
+    shortLabel: "Puzzle Duo",
+    trackColor: "#2563EB",
+    hasTextOverlay: true,
+  },
+  POPART_SPEECH_STARBURST: {
+    label: "Pop-Art Speech Starburst",
+    shortLabel: "Pop-Art Burst",
+    trackColor: "#F97316",
+    hasTextOverlay: true,
+  },
+  AIRMAIL_AIRPLANE_REVEAL: {
+    label: "Airmail Airplane Reveal",
+    shortLabel: "Airmail Plane",
+    trackColor: "#0284C7",
+    hasTextOverlay: true,
+  },
+  DUOTONE_VINYL_CUTOUT: {
+    label: "Duotone Vinyl Cutout",
+    shortLabel: "Duotone Vinyl",
+    trackColor: "#EC4899",
+    hasTextOverlay: true,
+  },
+  POSTAGE_STAMP_LETTER_FINALE: {
+    label: "Postage Stamp Letter Finale",
+    shortLabel: "Postage Letter",
+    trackColor: "#EAB308",
+    hasTextOverlay: true,
+  },
 };
 
 export function getModuleDisplayMeta(module: Scene["module"]): ModuleDisplayMeta {
@@ -243,7 +279,7 @@ function collectPropSlotValues(
             textIds.add(item);
           }
         }
-      } else if (lower === "messages" || lower === "lines") {
+      } else if (lower === "messages" || lower === "lines" || lower === "bubbles") {
         for (const item of val) {
           if (
             item &&
