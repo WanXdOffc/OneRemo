@@ -27,6 +27,8 @@ from app.services.catalog_registry import (
     ALL_TEXT_ANIMATIONS,
     ALL_TEXT_STYLES,
     ALL_TRANSITIONS,
+    PHOTO_BLOCKED_MODULES,
+    PURE_TYPOGRAPHY_MODULES,
     build_director_catalog_prompt,
     build_style_rulebook_prompt,
     normalize_color_grade,
@@ -445,15 +447,56 @@ def _wants_no_text(prompt_text: Optional[str]) -> bool:
     return any(pat in p for pat in patterns)
 
 
+def _wants_pure_lyrics_mode(prompt_text: Optional[str]) -> bool:
+    p = (prompt_text or "").lower()
+    patterns = (
+        "lirik saja",
+        "hanya lirik",
+        "tanpa foto",
+        "tanpa gambar",
+        "pure lyrics",
+        "lyrics only",
+        "kinetic typography",
+        "tipografi saja",
+        "tipografi murni",
+        "teks saja",
+        "no photo",
+        "no photos",
+        "zero photo",
+        "without photo",
+        "motion lyrics",
+    )
+    return any(pat in p for pat in patterns)
+
+
+def is_zero_photo_mode(
+    user_assets: list[dict[str, Any]],
+    prompt_text: Optional[str] = None,
+) -> bool:
+    """Return True when photo_count == 0 OR user explicitly requests Pure-Lyrics / Kinetic Typography mode."""
+    photo_count = sum(1 for a in user_assets if a.get("role") == "HERO_PHOTO")
+    return photo_count == 0 or _wants_pure_lyrics_mode(prompt_text)
+
+
 def _select_golden_example_for_style(
     observation: Optional[VisionObservation],
     prompt_text: Optional[str],
     storyboard: Optional[dict[str, Any]],
+    *,
+    zero_photo: bool = False,
 ) -> list[tuple[str, dict[str, Any]]]:
     """Select the single most relevant Golden Example matching Pass 1 Vision Observation or user prompt."""
     chosen: Optional[str] = None
 
-    if observation is not None:
+    if zero_photo:
+        haystack = " ".join(
+            [prompt_text or "", json.dumps(storyboard or {}, ensure_ascii=False)]
+        ).lower()
+        if any(k in haystack for k in ("code", "coding", "vscode", "vs code", "rust", "python", "terminal")):
+            chosen = "lirik-vscode.golden.json"
+        else:
+            chosen = "lirik-video.golden.json"
+    elif observation is not None:
         style_map = {
             "SCRAPBOOK_COLLAGE": "scrapbook-polaroid-motion.golden.json",
             "MINIMAL_TYPOGRAPHY": "scrapbook-polaroid-motion.golden.json",
@@ -597,17 +640,280 @@ def _pre_normalize_raw_blueprint(raw_in: dict[str, Any]) -> dict[str, Any]:
     return raw_in
 
 
+def _convert_blocked_photo_scene_to_world_lyrics(
+    scene: dict[str, Any],
+    theme: dict[str, Any],
+    palette_lock: dict[str, str],
+    scene_idx: int,
+) -> dict[str, Any]:
+    """Deterministically replace any blocked photo-collage scene with a 3D WorldCamera FREEFORM_MOTION_CANVAS typography scene."""
+    props = scene.get("props") or {}
+    dur = max(30, int(scene.get("durationInFrames") or 180))
+    raw_words = props.get("words") or []
+    texts: list[tuple[str, int, int]] = []
+
+    if isinstance(raw_words, list) and raw_words:
+        for w in raw_words[:4]:
+            if isinstance(w, dict) and str(w.get("text") or "").strip():
+                t = str(w["text"]).strip()
+                s_f = max(0, min(dur - 10, int(w.get("atFrame") or 0)))
+                e_f = max(s_f + 18, min(dur, int(w.get("endFrame") or dur)))
+                texts.append((t, s_f, e_f))
+
+    if not texts:
+        # Collect any text fields (stampText, bubbles, etc.) before falling back
+        for key in ("stampText", "closingTapeText", "rightStampText"):
+            val = str(props.get(key) or "").strip()
+            if val:
+                texts.append((val, 0, dur))
+                break
+        if not texts and isinstance(props.get("bubbles"), list):
+            for b in props["bubbles"][:3]:
+                if isinstance(b, dict) and str(b.get("text") or "").strip():
+                    s_f = max(0, min(dur - 10, int(b.get("atFrame") or 0)))
+                    e_f = max(s_f + 18, min(dur, int(b.get("endFrame") or dur)))
+                    texts.append((str(b["text"]).strip(), s_f, e_f))
+    if not texts:
+        texts = [("RHYTHM IN MOTION", 0, dur)]
+
+    bg_col = palette_lock["background"]
+    accent_col = palette_lock["accent"]
+    sec_col = palette_lock["secondaryAccent"]
+    text_col = palette_lock["primaryText"]
+    heading_font = theme.get("fontHeading") or "Syne"
+
+    # Build 3D WorldCamera layers: background parallax orb + curved SVG + kinetic lyrics
+    layers: list[dict[str, Any]] = [
+        {
+            "id": f"wc_bg_orb_{scene_idx}",
+            "type": "gradient_orb",
+            "zIndex": 1,
+            "zPx": -420,
+            "depthBlurPx": 18,
+            "startFrame": 0,
+            "endFrame": dur,
+            "style": {
+                "widthPct": 95,
+                "heightPct": 55,
+                "color": accent_col,
+                "backgroundColor": sec_col,
+            },
+            "keyframes": [
+                {"frame": 0, "xPct": 38, "yPct": 34, "scale": 1.0, "opacity": 0.45},
+                {"frame": dur, "xPct": 64, "yPct": 58, "scale": 1.18, "opacity": 0.55, "easing": [0.16, 1, 0.3, 1]},
+            ],
+        },
+        {
+            "id": f"wc_curve_{scene_idx}",
+            "type": "svg_path",
+            "zIndex": 2,
+            "zPx": -180,
+            "depthBlurPx": 2,
+            "startFrame": 0,
+            "endFrame": dur,
+            "content": "M 40 760 Q 420 260 960 440",
+            "style": {
+                "widthPct": 115,
+                "heightPct": 100,
+                "color": sec_col,
+                "borderWidth": 5,
+            },
+            "keyframes": [
+                {"frame": 0, "xPct": 50, "yPct": 50, "opacity": 0.5, "strokeProgress": 0.0},
+                {"frame": min(dur, 48), "xPct": 50, "yPct": 50, "opacity": 0.65, "strokeProgress": 1.0, "easing": [0.16, 1, 0.3, 1]},
+            ],
+        },
+    ]
+
+    cam_kfs: list[dict[str, Any]] = [
+        {"frame": 0, "x": 0, "y": 0, "z": 0, "zoom": 1.0, "rotateX": 0, "rotateY": 0, "rotateZ": 0}
+    ]
+    offsets = [(50, 50, 0, 0, 0), (112, 42, 670, -150, -4), (48, 88, -20, 720, 4), (110, 86, 650, 690, -3)]
+    for t_idx, (txt, s_f, e_f) in enumerate(texts):
+        x_pct, y_pct, cam_x, cam_y, rot_z = offsets[t_idx % len(offsets)]
+        layers.append(
+            {
+                "id": f"wc_lyric_{scene_idx}_{t_idx + 1}",
+                "type": "text",
+                "zIndex": 10 + t_idx,
+                "zPx": 0,
+                "depthBlurPx": 0,
+                "startFrame": s_f,
+                "endFrame": max(s_f + 12, e_f),
+                "content": txt,
+                "style": {
+                    "widthPct": 82,
+                    "fontFamily": heading_font,
+                    "fontSize": 88,
+                    "fontWeight": 800,
+                    "color": accent_col if t_idx % 2 == 1 else text_col,
+                    "textAlign": "center",
+                    "textAnimation": "char_spring_bounce",
+                },
+                "keyframes": [
+                    {"frame": s_f, "xPct": x_pct, "yPct": y_pct, "scale": 1.0, "opacity": 1.0},
+                    {"frame": max(s_f + 12, e_f), "xPct": x_pct, "yPct": y_pct, "scale": 1.04, "opacity": 1.0},
+                ],
+            }
+        )
+        if t_idx > 0:
+            cam_kfs.append(
+                {
+                    "frame": s_f,
+                    "x": cam_x,
+                    "y": cam_y,
+                    "z": 40 if t_idx % 2 == 1 else 0,
+                    "zoom": 1.08 if t_idx % 2 == 1 else 1.0,
+                    "rotateZ": rot_z,
+                    "easing": [0.85, 0, 0.15, 1],
+                }
+            )
+
+    return {
+        "id": scene["id"],
+        "module": "FREEFORM_MOTION_CANVAS",
+        "startFrame": scene["startFrame"],
+        "durationInFrames": dur,
+        "backgroundTheme": "custom",
+        "customBackground": bg_col,
+        "camera": {
+            "zoomFrom": 1.0,
+            "zoomTo": 1.0,
+            "shakePreset": "none",
+            "easing": "linear",
+        },
+        "transitionOut": scene.get("transitionOut") or {"type": "cross_fade", "durationFrames": 12},
+        "props": {
+            "canvasBackground": {
+                "type": "radial_gradient",
+                "colors": [sec_col, bg_col],
+                "angleDeg": 135,
+            },
+            "stopMotionFps": 60,
+            "perspectivePx": 1200,
+            "worldSpaceMode": True,
+            "motionBlurIntensity": 1.0,
+            "driftIntensity": 0.9,
+            "cameraKeyframes": cam_kfs,
+            "layers": layers,
+        },
+    }
+
+
+def _enforce_vocal_onset_lock(
+    raw: dict[str, Any],
+    aligned_words: Optional[list[dict[str, Any]]],
+) -> None:
+    """Ensure lyrics in scenes do not appear during pure instrumental intro before the first vocal onset."""
+    if not aligned_words:
+        return
+    valid_starts = [
+        int(w["startFrame"])
+        for w in aligned_words
+        if isinstance(w, dict) and isinstance(w.get("startFrame"), (int, float))
+    ]
+    if not valid_starts:
+        return
+    first_vocal_frame = min(valid_starts)
+    # Only enforce when there is a meaningful instrumental intro (>= 0.4s / 24 frames)
+    if first_vocal_frame < 24:
+        return
+
+    aligned_token_set = {
+        re.sub(r"[^a-z0-9]+", "", str(w.get("word") or "").lower())
+        for w in aligned_words
+        if isinstance(w, dict)
+    }
+    aligned_token_set.discard("")
+
+    def _looks_like_lyric(text_val: str) -> bool:
+        tokens = [
+            re.sub(r"[^a-z0-9]+", "", tok.lower())
+            for tok in (text_val or "").split()
+        ]
+        return any(tok and tok in aligned_token_set for tok in tokens)
+
+    for scene in raw.get("scenes") or []:
+        if not isinstance(scene, dict):
+            continue
+        sc_start = int(scene.get("startFrame") or 0)
+        sc_dur = int(scene.get("durationInFrames") or 60)
+        if sc_start >= first_vocal_frame:
+            continue
+        props = scene.get("props") or {}
+        min_local_vocal = max(0, first_vocal_frame - sc_start)
+        if min_local_vocal >= sc_dur - 8:
+            continue
+
+        if isinstance(props.get("words"), list):
+            for w in props["words"]:
+                if not isinstance(w, dict):
+                    continue
+                at_f = int(w.get("atFrame") or 0)
+                if sc_start + at_f < first_vocal_frame - 6 and _looks_like_lyric(
+                    str(w.get("text") or "")
+                ):
+                    shift = min_local_vocal - at_f
+                    w["atFrame"] = min_local_vocal
+                    if w.get("endFrame") is not None:
+                        w["endFrame"] = max(
+                            min_local_vocal + 12, int(w["endFrame"]) + shift
+                        )
+
+        if scene.get("module") == "SYNCED_LYRICS_VIEW" and isinstance(
+            props.get("lines"), list
+        ):
+            for ln in props["lines"]:
+                if not isinstance(ln, dict):
+                    continue
+                s_f = int(ln.get("startFrame") or 0)
+                if sc_start + s_f < first_vocal_frame - 6:
+                    shift = min_local_vocal - s_f
+                    ln["startFrame"] = min_local_vocal
+                    ln["endFrame"] = max(
+                        min_local_vocal + 12, int(ln.get("endFrame") or (s_f + 30)) + shift
+                    )
+
+        if scene.get("module") == "FREEFORM_MOTION_CANVAS" and isinstance(
+            props.get("layers"), list
+        ):
+            for layer in props["layers"]:
+                if not isinstance(layer, dict) or layer.get("type") != "text":
+                    continue
+                l_start = int(layer.get("startFrame") or 0)
+                if sc_start + l_start < first_vocal_frame - 6 and _looks_like_lyric(
+                    str(layer.get("content") or "")
+                ):
+                    shift = min_local_vocal - l_start
+                    layer["startFrame"] = min_local_vocal
+                    layer["endFrame"] = max(
+                        min_local_vocal + 12,
+                        int(layer.get("endFrame") or sc_dur) + shift,
+                    )
+                    for kf in layer.get("keyframes") or []:
+                        if isinstance(kf, dict) and isinstance(kf.get("frame"), (int, float)):
+                            kf["frame"] = max(0, int(kf["frame"]) + shift)
+
+
 def bind_user_assets_and_sanitize(
     blueprint_data: dict[str, Any],
     user_assets: list[dict[str, Any]],
     *,
     reference_audio_url: Optional[str] = None,
     no_text: bool = False,
+    zero_photo: Optional[bool] = None,
+    prompt_text: Optional[str] = None,
+    aligned_words: Optional[list[dict[str, Any]]] = None,
     analysis: Optional[MediaAnalysisResult] = None,
     observation: Optional[VisionObservation] = None,
 ) -> MotionTemplateBlueprint:
-    """Validate blueprint, enforce exact target resolution, bind user assets & permanent audio, and sync editable text slots."""
+    """Validate blueprint, enforce Zero-Photo guard & vocal onset lock, bind user assets & permanent audio, and sync ALL editable text slots."""
     raw_in = _pre_normalize_raw_blueprint(_strip_nulls(blueprint_data))
+    effective_zero_photo = (
+        is_zero_photo_mode(user_assets, prompt_text)
+        if zero_photo is None
+        else bool(zero_photo)
+    )
 
     # Enforce exact canvas aspect ratio from ffprobe before strict validation
     if analysis is not None and isinstance(raw_in.get("meta"), dict):
@@ -616,8 +922,77 @@ def bind_user_assets_and_sanitize(
         raw_in["meta"]["height"] = target_h
         raw_in["meta"]["fps"] = 60
 
+    # Zero-Photo / Pure-Lyrics Hard Guard BEFORE strict validation so blocked modules are deterministically replaced
+    if effective_zero_photo and isinstance(raw_in.get("scenes"), list):
+        theme_dict = raw_in.get("theme") if isinstance(raw_in.get("theme"), dict) else {}
+        art_dir = raw_in.get("artDirection") if isinstance(raw_in.get("artDirection"), dict) else {}
+        plock_in = art_dir.get("paletteLock") if isinstance(art_dir.get("paletteLock"), dict) else {}
+        palette_lock = {
+            "background": _sanitize_hex_color(
+                plock_in.get("background") or theme_dict.get("darkBackground"),
+                "#0B0D14",
+            ),
+            "primaryText": _sanitize_hex_color(
+                plock_in.get("primaryText") or theme_dict.get("primaryTextLight"),
+                "#F8F9FA",
+            ),
+            "accent": _sanitize_hex_color(
+                plock_in.get("accent") or theme_dict.get("accentColor"),
+                "#E6FF2A",
+            ),
+            "secondaryAccent": _sanitize_hex_color(
+                plock_in.get("secondaryAccent") or theme_dict.get("secondaryAccent"),
+                "#38BDF8",
+            ),
+        }
+        raw_in["artDirection"] = {
+            "paletteLock": palette_lock,
+            "mood": str(art_dir.get("mood") or "pure_lyrics_world_camera")[:120],
+        }
+        if isinstance(raw_in.get("theme"), dict):
+            raw_in["theme"]["darkBackground"] = palette_lock["background"]
+            raw_in["theme"]["primaryTextLight"] = palette_lock["primaryText"]
+            raw_in["theme"]["accentColor"] = palette_lock["accent"]
+            raw_in["theme"]["secondaryAccent"] = palette_lock["secondaryAccent"]
+
+        sanitized_scenes: list[dict[str, Any]] = []
+        for s_idx, sc in enumerate(raw_in["scenes"], start=1):
+            if not isinstance(sc, dict):
+                continue
+            mod = str(sc.get("module") or "")
+            if mod in PHOTO_BLOCKED_MODULES:
+                print(
+                    f"[ZERO-PHOTO GUARD] Blocked photo module '{mod}' in scene '{sc.get('id')}' -> converted to WorldCamera FREEFORM_MOTION_CANVAS",
+                    flush=True,
+                )
+                sanitized_scenes.append(
+                    _convert_blocked_photo_scene_to_world_lyrics(
+                        sc, theme_dict, palette_lock, s_idx
+                    )
+                )
+            else:
+                if mod == "FREEFORM_MOTION_CANVAS" and isinstance(sc.get("props"), dict):
+                    layers = sc["props"].get("layers") or []
+                    non_img_layers = [
+                        l for l in layers
+                        if isinstance(l, dict) and l.get("type") != "image"
+                    ]
+                    if non_img_layers:
+                        sc["props"]["layers"] = non_img_layers
+                    else:
+                        sc = _convert_blocked_photo_scene_to_world_lyrics(
+                            sc, theme_dict, palette_lock, s_idx
+                        )
+                sanitized_scenes.append(sc)
+        if sanitized_scenes:
+            raw_in["scenes"] = sanitized_scenes
+
     bp = MotionTemplateBlueprint.model_validate(raw_in)
     raw = bp.model_dump(mode="json", exclude_none=True)
+
+    # Lock vocal onset timestamps if alignedWords were extracted from local audio
+    if not no_text and aligned_words:
+        _enforce_vocal_onset_lock(raw, aligned_words)
 
     # 0. Handle explicit "tanpa teks" ONLY when explicitly requested by user
     if no_text:
@@ -645,8 +1020,8 @@ def bind_user_assets_and_sanitize(
             if "calloutWords" in props:
                 props["calloutWords"] = []
     else:
-        # Guarantee that observed lyrics/texts inside scenes are registered in editableSlots.texts
-        # so Studio's "Teks & Lirik" tab is NEVER empty when the video contains text!
+        # Guarantee that ALL lyrics/texts across EVERY scene module are registered in editableSlots.texts
+        # so Studio's "TEKS & LIRIK" tab is ALWAYS complete and live-editable!
         existing_texts = raw["editableSlots"].get("texts", [])
         existing_text_ids = {t["slotId"] for t in existing_texts}
 
@@ -677,13 +1052,14 @@ def bind_user_assets_and_sanitize(
                     new_slot_ids: list[str] = []
                     for w_idx, w in enumerate(words):
                         sid = (
-                            slot_ids[w_idx]
-                            if w_idx < len(slot_ids) and slot_ids[w_idx]
-                            else f"lyric_{text_counter}"
+                            w.get("textSlotId")
+                            or (slot_ids[w_idx] if w_idx < len(slot_ids) and slot_ids[w_idx] else None)
+                            or f"lyric_{text_counter}"
                         )
                         sid = ensure_text_slot(
-                            sid, f"Teks Scene {s_idx} #{w_idx + 1}", w.get("text", "")
+                            sid, f"Lirik Scene {s_idx} #{w_idx + 1}", w.get("text", "")
                         )
+                        w["textSlotId"] = sid
                         new_slot_ids.append(sid)
                         text_counter += 1
                     props["wordSlotIds"] = new_slot_ids
@@ -703,10 +1079,46 @@ def bind_user_assets_and_sanitize(
                     ensure_text_slot(props["centerTitleSlot"], "Judul Bingkai Tengah", fallback_title)
                 if props.get("centerSubtitleSlot") and props["centerSubtitleSlot"] not in existing_text_ids:
                     ensure_text_slot(props["centerSubtitleSlot"], "Subjudul Bingkai", "MEMORIES")
-            elif mod in ("KINETIC_TYPO_SOLO", "RIBBON_PATH_TYPOGRAPHY") and not existing_texts:
-                for w_idx, w in enumerate((props.get("words") or [])[:8], start=1):
-                    ensure_text_slot(f"line_{text_counter}", f"Lirik #{w_idx}", w.get("text", ""))
-                    text_counter += 1
+            elif mod == "SYNCED_LYRICS_VIEW":
+                if props.get("songTitleSlot") and props["songTitleSlot"] not in existing_text_ids:
+                    ensure_text_slot(props["songTitleSlot"], "Judul Lagu", raw["meta"]["title"])
+                for l_idx, line in enumerate(props.get("lines") or [], start=1):
+                    if isinstance(line, dict) and str(line.get("text") or "").strip():
+                        sid = line.get("textSlotId") or f"lyric_{text_counter}"
+                        sid = ensure_text_slot(
+                            sid, f"Lirik Scene {s_idx} #{l_idx}", line["text"]
+                        )
+                        line["textSlotId"] = sid
+                        text_counter += 1
+            elif mod == "FREEFORM_MOTION_CANVAS":
+                for l_idx, layer in enumerate(props.get("layers") or [], start=1):
+                    if isinstance(layer, dict) and layer.get("type") in ("text", "stamp_badge"):
+                        txt_val = str(layer.get("content") or "").strip()
+                        existing_sid = layer.get("textSlotId")
+                        if existing_sid:
+                            if existing_sid not in existing_text_ids and txt_val:
+                                ensure_text_slot(
+                                    existing_sid,
+                                    f"Lirik Scene {s_idx} #{l_idx}",
+                                    txt_val,
+                                )
+                        elif txt_val:
+                            sid = ensure_text_slot(
+                                f"lyric_{text_counter}",
+                                f"Lirik Scene {s_idx} #{l_idx}",
+                                txt_val,
+                            )
+                            layer["textSlotId"] = sid
+                            text_counter += 1
+            elif isinstance(props.get("words"), list) and props["words"]:
+                for w_idx, w in enumerate(props["words"], start=1):
+                    if isinstance(w, dict) and str(w.get("text") or "").strip():
+                        sid = w.get("textSlotId") or f"lyric_{text_counter}"
+                        sid = ensure_text_slot(
+                            sid, f"Lirik Scene {s_idx} #{w_idx}", w["text"]
+                        )
+                        w["textSlotId"] = sid
+                        text_counter += 1
 
         # If Pass 1 observed texts and editableSlots.texts is still empty, register them cleanly
         if not existing_texts and observation and observation.onScreenTexts:
@@ -1025,6 +1437,9 @@ def _run_vision_pass_1(
     client: Any,
     uploaded_file: Any,
     analysis: Optional[MediaAnalysisResult],
+    *,
+    aligned_words: Optional[list[dict[str, Any]]] = None,
+    zero_photo: bool = False,
 ) -> tuple[VisionObservation, str]:
     """PASS 1: Pure Visual & Audio Observation directly from the compressed reference video (with audio intact)."""
     from google.genai import types
@@ -1035,11 +1450,34 @@ def _run_vision_pass_1(
     dur_sec = analysis.duration_sec if analysis is not None else 15.0
     deconstruction_skill = get_pass1_deconstruction_skill_block()
 
+    aligned_words_block = ""
+    if aligned_words:
+        first_v = aligned_words[0]
+        aligned_words_block = f"""
+DATA TIMESTAMP LIRIK PER KATA DARI AUDIO LOKAL (`faster-whisper`, 60fps — SUMBER KEBENARAN TIMING!):
+- Vokal pertama mulai bernyanyi pada `startSec={first_v.get('startSec')}s` (`startFrame={first_v.get('startFrame')}`).
+- Daftar `alignedWords`: {json.dumps(aligned_words[:180], ensure_ascii=False)}
+- **ATURAN KERAS TIMING LIRIK:** Gunakan observasi visual video referensi untuk memperbaiki ejaan lirik, tetapi WAJIB mengunci `startSec`/`endSec` pada `onScreenTexts[]` sesuai `alignedWords` di atas (JANGAN memunculkan lirik di detik intro sebelum vokal mulai bernyanyi!).
+"""
+
+    zero_photo_pass1_block = ""
+    if zero_photo:
+        blocked_str = ", ".join(sorted(PHOTO_BLOCKED_MODULES))
+        allowed_str = ", ".join(PURE_TYPOGRAPHY_MODULES)
+        zero_photo_pass1_block = f"""
+MODE ZERO-PHOTO / PURE-LYRICS AKTIF (`photo_count == 0`):
+- **DILARANG KERAS** menyarankan modul berbasis foto pada `suggestedModule`: {blocked_str}.
+- PRIORITASKAN `FREEFORM_MOTION_CANVAS` (dengan `worldSpaceMode: true` / 3D WorldCamera) dan modul pure-typography: {allowed_str}.
+- Set `needsFreeformCanvas: true` agar Pass 2 membangun panggung 3D WorldCamera tipografi kinetik yang memukau.
+"""
+
     pass1_prompt = f"""
 TONTON video referensi ini dari detik 0.0 sampai akhir ({dur_sec:.2f} detik) dan DENGARKAN audio/liriknya dengan teliti!
 JANGAN menebak-nebak dan JANGAN memaksa video masuk ke satu kotak genre sempit — laporkan HANYA apa yang BENAR-BENAR kamu lihat di layar dan dengar di audio.
 
 {deconstruction_skill}
+{aligned_words_block}
+{zero_photo_pass1_block}
 
 Tugasmu (PASS 1 — Dekonstruksi Forensik Bebas-Genre: Motion Grammar, Pacing, Density, Cutout, Stop-Motion, Freeform Opportunities, Required Skills & Lirik Verbatim):
 1. Tentukan `primaryStyle` yang paling dekat (hanya sebagai petunjuk kasar, BUKAN kotak kaku), lalu wajib isi parameter dekonstruksi objektif:
@@ -1161,6 +1599,8 @@ def _prepare_and_run_pass1_sync(
     *,
     video_path: Optional[Path],
     analysis: Optional[MediaAnalysisResult],
+    aligned_words: Optional[list[dict[str, Any]]] = None,
+    zero_photo: bool = False,
 ) -> tuple[Any, Any, Optional[Path], Optional[VisionObservation], str, list[str]]:
     """Sync helper: upload compressed video proxy (if any) and execute Vision Pass 1."""
     client = _create_genai_client()
@@ -1201,7 +1641,11 @@ def _prepare_and_run_pass1_sync(
             )
 
             observation, pass1_model = _run_vision_pass_1(
-                client, uploaded_file, analysis
+                client,
+                uploaded_file,
+                analysis,
+                aligned_words=aligned_words,
+                zero_photo=zero_photo,
             )
             model_used = pass1_model
             pass2_model_chain = [pass1_model] + [
@@ -1244,6 +1688,8 @@ def _run_pass2_and_cleanup_sync(
     analysis: Optional[MediaAnalysisResult],
     user_assets: list[dict[str, Any]],
     reference_audio_url: Optional[str],
+    aligned_words: Optional[list[dict[str, Any]]],
+    zero_photo: bool,
     t_total: float,
 ) -> tuple[MotionTemplateBlueprint, str, str, str, list[str], bool, list[str]]:
     """PASS 2 Synthesis with recalled pgvector recipes (ADAPT & EVOLVE) + FREEFORM_MOTION_CANVAS support + cleanup."""
@@ -1282,7 +1728,9 @@ def _run_pass2_and_cleanup_sync(
         )
         total_frames = analysis.duration_in_frames if analysis is not None else 720
 
-        examples = _select_golden_example_for_style(observation, prompt_text, storyboard)
+        examples = _select_golden_example_for_style(
+            observation, prompt_text, storyboard, zero_photo=zero_photo
+        )
         examples_block = "\n\n".join(
             f"--- GOLDEN EXAMPLE ({fname}) ---\n{json.dumps(data, ensure_ascii=False)}"
             for fname, data in examples
@@ -1364,8 +1812,34 @@ KEBEBASAN HIBRIDA (PRESET MODULES + FREEFORM_MOTION_CANVAS):
 """
         )
 
-        # Paper-Craft / Mixed-Media / Pop-Art Collage Directive
-        is_papercraft = bool(
+        # Word-Level Audio Alignment Hard Directive (faster-whisper)
+        aligned_words_directive = ""
+        if aligned_words:
+            first_w = aligned_words[0]
+            aligned_words_directive = f"""
+ATURAN KERAS SINKRONISASI LIRIK AUDIO (`faster-whisper` Word-Level Timestamps @ 60fps):
+- Vokal PERTAMA mulai bernyanyi tepat di `startSec={first_w.get('startSec')}s` (`startFrame={first_w.get('startFrame')}`).
+- `alignedWords` (JSON): {json.dumps(aligned_words[:200], ensure_ascii=False)}
+- **WAJIB:** Gunakan observasi visual video referensi hanya untuk memperbaiki ejaan lirik, tetapi **WAJIB mengunci `startFrame`/`endFrame` (dan `atFrame`) lirik berdasarkan `alignedWords`**!
+- **DILARANG KERAS** memunculkan teks lirik pada detik-detik intro instrumental sebelum `startFrame={first_w.get('startFrame')}`!
+- **WAJIB:** Daftarkan SEMUA baris/frasa lirik ke `editableSlots.texts[]` dan ikatkan `textSlotId` pada setiap kata/baris/layer teks agar muncul lengkap di tab `TEKS & LIRIK` Studio.
+"""
+
+        # Zero-Photo / Pure-Lyrics Mode Hard Directive
+        zero_photo_directive = ""
+        if zero_photo:
+            blocked_list = ", ".join(sorted(PHOTO_BLOCKED_MODULES))
+            allowed_list = ", ".join(PURE_TYPOGRAPHY_MODULES)
+            zero_photo_directive = f"""
+ZERO-PHOTO / PURE-LYRICS GUARD (AKTIF — `photo_count == 0` atau mode "Lirik Saja / Kinetic Typography"):
+1. **BLOKIR KERAS** seluruh modul berbasis foto berikut (JANGAN PERNAH dipakai): {blocked_list}.
+2. **PRIORITASKAN** `FREEFORM_MOTION_CANVAS` dengan **`worldSpaceMode: true`** (`<WorldCamera>` 3D dengan `cameraKeyframes[]` berpindah halus antar posisi lirik memakai bezier `[0.16, 1, 0.3, 1]` / `[0.85, 0, 0.15, 1]`, elemen latar belakang berbentuk `gradient_orb`/`shape`/`svg_path`/`glass_card` di kedalaman `zPx` negatif dengan `depthBlurPx`, serta layer `text` dengan `style.textAnimation: "char_spring_bounce"`) + modul pure-typography: {allowed_list}.
+3. **JANGAN** membuat layer `type: "image"` di dalam `FREEFORM_MOTION_CANVAS`.
+4. **WAJIB** kunci 1 `artDirection.paletteLock` (`background`, `primaryText`, `accent`, `secondaryAccent`) yang konsisten di seluruh scene agar estetika video kohesif 100%.
+"""
+
+        # Paper-Craft / Mixed-Media / Pop-Art Collage Directive (disabled in zero-photo mode)
+        is_papercraft = (not zero_photo) and bool(
             (
                 observation is not None
                 and (
@@ -1457,6 +1931,8 @@ ATURAN UTAMA MOTION DIRECTOR (PASS 2):
 7. Semua foto upload user (`HERO_PHOTO`) dan seluruh teks/lirik WAJIB terikat 100% ke `editableSlots.photos` & `editableSlots.texts`.
 
 {composed_skills.prompt_block}
+{aligned_words_directive}
+{zero_photo_directive}
 {papercraft_directive}
 {freeform_directive}
 {jj_specific_note}
@@ -1529,6 +2005,9 @@ PREVIOUS INVALID JSON:
                     user_assets,
                     reference_audio_url=reference_audio_url,
                     no_text=no_text_requested,
+                    zero_photo=zero_photo,
+                    prompt_text=prompt_text,
+                    aligned_words=aligned_words,
                     analysis=analysis,
                     observation=observation,
                 )
@@ -1833,6 +2312,9 @@ def _run_vision_pass_3_critic_sync(
     analysis: Optional[MediaAnalysisResult],
     observation: Optional[VisionObservation],
     model_chain: list[str],
+    zero_photo: bool = False,
+    prompt_text: Optional[str] = None,
+    aligned_words: Optional[list[dict[str, Any]]] = None,
 ) -> tuple[MotionTemplateBlueprint, dict[str, Any]]:
     """PASS 3: Visual Side-by-Side Critic & Auto-Polish using Gemini Vision."""
     from google.genai import types
@@ -1966,6 +2448,9 @@ Kembalikan HANYA 1 objek JSON valid (tanpa markdown fence) dengan struktur:
                 user_assets,
                 reference_audio_url=reference_audio_url,
                 no_text=no_text,
+                zero_photo=zero_photo,
+                prompt_text=prompt_text,
+                aligned_words=aligned_words,
                 analysis=analysis,
                 observation=observation,
             )
@@ -2021,6 +2506,7 @@ async def generate_blueprint_from_ai(
     user_assets: list[dict[str, Any]],
     video_path: Optional[Path] = None,
     reference_audio_url: Optional[str] = None,
+    aligned_words: Optional[list[dict[str, Any]]] = None,
     job_id: Optional[str] = None,
     scrape_dir: Optional[Path] = None,
     on_progress: Optional[Callable[[str], Awaitable[None]]] = None,
@@ -2055,6 +2541,12 @@ async def generate_blueprint_from_ai(
         if scrape_dir is not None
         else settings.resolved_local_storage_path / "temp_scrape" / safe_job_id
     )
+    zero_photo = is_zero_photo_mode(user_assets, prompt_text)
+    if zero_photo:
+        print(
+            f"[ZERO-PHOTO GUARD] Active for job={safe_job_id} (photo_count={sum(1 for a in user_assets if a.get('role') == 'HERO_PHOTO')})",
+            flush=True,
+        )
 
     # Step 1: Compress video proxy (if any), upload to Gemini Files API, and run Pass 1 Vision Observation
     await _check_cancel("Pass 1")
@@ -2075,6 +2567,8 @@ async def generate_blueprint_from_ai(
         _prepare_and_run_pass1_sync,
         video_path=video_path,
         analysis=analysis,
+        aligned_words=aligned_words,
+        zero_photo=zero_photo,
     )
     print(
         f"[PIPELINE STEP] Pass 1 (Upload + Gemini Vision) took {time.perf_counter() - t_pass1:.2f}s",
@@ -2085,7 +2579,7 @@ async def generate_blueprint_from_ai(
         # Step 1.5: Auto-Cutout (rembg <=1024px, 15s/photo, 45s total budget, non-blocking fallback)
         await _check_cancel("Auto-Cutout")
         enriched_user_assets = user_assets
-        if observation is not None and (
+        if (not zero_photo) and observation is not None and (
             observation.usesSubjectCutouts
             or observation.primaryStyle == "PAPER_CRAFT_POPART"
         ):
@@ -2115,6 +2609,7 @@ async def generate_blueprint_from_ai(
                         primary_style=primary_style,
                         limit=3,
                         increment_usage=True,
+                        exclude_photo_modules=zero_photo,
                     )
 
             recalled_recipes = await asyncio.wait_for(
@@ -2172,6 +2667,8 @@ async def generate_blueprint_from_ai(
             analysis=analysis,
             user_assets=enriched_user_assets,
             reference_audio_url=reference_audio_url,
+            aligned_words=aligned_words,
+            zero_photo=zero_photo,
             t_total=t_total,
         )
         # Mark uploaded_file/compressed_proxy_path cleaned by _run_pass2_and_cleanup_sync
@@ -2260,6 +2757,9 @@ async def generate_blueprint_from_ai(
             user_assets=enriched_user_assets,
             reference_audio_url=reference_audio_url,
             no_text=_wants_no_text(prompt_text),
+            zero_photo=zero_photo,
+            prompt_text=prompt_text,
+            aligned_words=aligned_words,
             analysis=analysis,
             observation=observation,
             model_chain=pass3_model_chain,

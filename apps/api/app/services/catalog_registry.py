@@ -71,6 +71,35 @@ GLOBAL_POST_FX_SLIDERS: tuple[str, ...] = (
     "paperFoldCrease",
 )
 
+# Hard-blocked photo-dependent modules when photo_count == 0 or user requests Pure-Lyrics / Kinetic Typography mode
+PHOTO_BLOCKED_MODULES: frozenset[str] = frozenset(
+    {
+        "NOTEBOOK_STAMP_COLLAGE",
+        "POPART_SPEECH_STARBURST",
+        "PUZZLE_DUO_STAGE",
+        "POLAROID_TABLE_SHOWCASE",
+        "PHOTO_VELOCITY_CUT",
+        "JJ_MULTICAM_VELOCITY",
+        "FILM_STRIP_ROLL",
+        "THREE_D_CARD_CAROUSEL",
+        "SPLIT_SCREEN_BENTO_BEAT",
+        "DUOTONE_VINYL_CUTOUT",
+        "AIRMAIL_AIRPLANE_REVEAL",
+        "POSTAGE_STAMP_LETTER_FINALE",
+    }
+)
+
+# Prioritized pure-typography & 3D world-camera modules for Zero-Photo / Pure-Lyrics mode
+PURE_TYPOGRAPHY_MODULES: tuple[str, ...] = (
+    "FREEFORM_MOTION_CANVAS",
+    "SYNCED_LYRICS_VIEW",
+    "KINETIC_TYPO_SOLO",
+    "RIBBON_PATH_TYPOGRAPHY",
+    "SUNLIT_MINIMAL_TYPO",
+    "KINETIC_3D_GRID_STAGE",
+    "AUDIO_SPECTRUM_STAGE",
+)
+
 
 @dataclass(frozen=True)
 class SceneModuleSpec:
@@ -300,8 +329,8 @@ SCENE_MODULE_REGISTRY: dict[str, SceneModuleSpec] = {
     "FREEFORM_MOTION_CANVAS": SceneModuleSpec(
         module="FREEFORM_MOTION_CANVAS",
         group="Universal Keyframe Engine",
-        best_for="Custom freeform 3D camera + multi-layer (up to 20 layers: image/text/shape/svg_path/glass_card/gradient_orb/starburst/stamp_badge) keyframe motion with ProceduralBackground (notebook_lined/blueprint_grid/comic_sunburst/halftone_radial/crumpled_kraft), stopMotionFps, StickerCutout (useCutout/stickerOutline/duotoneEchoColor), collage textStyle, custom cubic-bezier [x1,y1,x2,y2], clip mask reveals, SVG stroke drawing, MotionTile, and beatReaction.",
-        props_summary="{ canvasBackground {type [solid|linear_gradient|radial_gradient|notebook_lined|blueprint_grid|comic_sunburst|halftone_radial|crumpled_kraft], colors[], angleDeg?, rayCount?, spinDegPerSec?, grainOpacity?}, stopMotionFps [60|24|15|12], perspectivePx, cameraKeyframes[], layers[{id, type [image|text|shape|svg_path|glass_card|gradient_orb|starburst|stamp_badge], zIndex, startFrame, endFrame, photoSlotId?, textSlotId?, assetSlotId?, content?, style {..., useCutout?, stickerOutline?, duotoneEchoColor?, textStyle?, bubbleTail?}, keyframes[], beatReaction?}] }",
+        best_for="Custom freeform 3D WorldCamera (`worldSpaceMode: true`) + velocity-mapped directional motion blur + multi-layer (up to 20 layers with 3D `zPx` parallax & `depthBlurPx` DOF: text with `char_spring_bounce`/collage textStyle, shape, svg_path, glass_card, gradient_orb, starburst, stamp_badge, image) with ProceduralBackground, stopMotionFps, custom cubic-bezier [x1,y1,x2,y2], clip mask reveals, SVG stroke drawing, MotionTile, and beatReaction.",
+        props_summary="{ canvasBackground {type [solid|linear_gradient|radial_gradient|notebook_lined|blueprint_grid|comic_sunburst|halftone_radial|crumpled_kraft], colors[], angleDeg?, rayCount?, spinDegPerSec?, grainOpacity?}, stopMotionFps [60|24|15|12], perspectivePx, worldSpaceMode?, motionBlurIntensity?, driftIntensity?, cameraKeyframes[{frame, x?, y?, z?, zoom?, scale?, rotateX?, rotateY?, rotateZ?, rotate?, easing?}], layers[{id, type [image|text|shape|svg_path|glass_card|gradient_orb|starburst|stamp_badge], zIndex, zPx?, depthBlurPx?, startFrame, endFrame, photoSlotId?, textSlotId?, assetSlotId?, content?, style {..., textAnimation?, useCutout?, stickerOutline?, duotoneEchoColor?, textStyle?, bubbleTail?}, keyframes[], beatReaction?}] }",
         recommended_shake="none",
         recommended_transition="cross_fade",
     ),

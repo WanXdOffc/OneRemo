@@ -173,8 +173,12 @@ export const PencilScribbleAction: React.FC<PencilScribbleActionProps> = ({
   );
 
   const pencilOpacity = pencilEnter * (1 - pencilExit);
+  const isUnderline = mode === "underline_zigzag";
+  // For underline mode, tilt pencil body DOWN-RIGHT (+24deg) so it never covers text above the baseline
+  const basePencilAngle = isUnderline ? 24 : -32;
   const liftOffsetX = (1 - pencilEnter) * 90 + pencilExit * 110;
-  const liftOffsetY = (1 - pencilEnter) * -90 + pencilExit * -110;
+  const liftOffsetY =
+    (isUnderline ? 1 : -1) * ((1 - pencilEnter) * 56 + pencilExit * 72);
   const wristRockDeg =
     localFrame >= 0 && localFrame <= durationFrames
       ? Math.sin(drawProgress * Math.PI * 10) * 5.5
@@ -215,7 +219,7 @@ export const PencilScribbleAction: React.FC<PencilScribbleActionProps> = ({
             position: "absolute",
             left: tipX,
             top: tipY,
-            transform: `translate3d(${liftOffsetX.toFixed(1)}px, ${liftOffsetY.toFixed(1)}px, 0) rotate(${(-32 + wristRockDeg).toFixed(2)}deg) scale(${pencilScale.toFixed(3)})`,
+            transform: `translate3d(${liftOffsetX.toFixed(1)}px, ${liftOffsetY.toFixed(1)}px, 0) rotate(${(basePencilAngle + wristRockDeg).toFixed(2)}deg) scale(${pencilScale.toFixed(3)})`,
             transformOrigin: "0px 0px",
             opacity: pencilOpacity,
             filter: "drop-shadow(6px 12px 10px rgba(0, 0, 0, 0.34))",

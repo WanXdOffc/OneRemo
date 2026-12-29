@@ -8,6 +8,7 @@ import {
 import type {
   ComicBubbleTail,
   CuratedFont,
+  TextAnimationPreset,
   TextStylePreset,
   TimedWord,
 } from "../schema";
@@ -323,6 +324,11 @@ export const KineticText: React.FC<KineticTextProps> = ({
       );
       break;
     }
+
+    case "char_spring_bounce": {
+      opacity = 1;
+      break;
+    }
   }
 
   const effectiveStyle: TextStylePreset = outlineOnly
@@ -530,6 +536,77 @@ export const KineticText: React.FC<KineticTextProps> = ({
       );
     }
 
+    if (word.animation === "char_spring_bounce") {
+      // Per-Character Spring Pop: words stay intact on wrap, each glyph pops with snappy elastic overshoot
+      const tokens = displayText.split(/(\s+)/);
+      let globalCharIdx = 0;
+      return (
+        <span
+          style={{
+            display: "inline-flex",
+            flexWrap: "wrap",
+            alignItems: "baseline",
+            justifyContent:
+              align === "left"
+                ? "flex-start"
+                : align === "right"
+                  ? "flex-end"
+                  : "center",
+          }}
+        >
+          {tokens.map((token, tokIdx) => {
+            if (/^\s+$/.test(token)) {
+              globalCharIdx += token.length;
+              return (
+                <span key={`sp-${tokIdx}`} style={{ whiteSpace: "pre" }}>
+                  {token}
+                </span>
+              );
+            }
+            const chars = Array.from(token);
+            return (
+              <span
+                key={`w-${tokIdx}`}
+                style={{ display: "inline-flex", whiteSpace: "nowrap" }}
+              >
+                {chars.map((ch, cIdx) => {
+                  const charIdx = globalCharIdx++;
+                  const delay = charIdx * 2;
+                  const cSpring = spring({
+                    frame: Math.max(0, localFrame - delay),
+                    fps,
+                    config: { damping: 11, stiffness: 210, mass: 0.55 },
+                  });
+                  const cScale = interpolate(cSpring, [0, 1], [0.35, 1]);
+                  const cY = interpolate(cSpring, [0, 1], [40, 0]);
+                  const startTilt = charIdx % 2 === 0 ? -9 : 9;
+                  const cRot = interpolate(cSpring, [0, 1], [startTilt, 0]);
+                  const cOpacity = interpolate(cSpring, [0, 0.45], [0, 1], {
+                    extrapolateLeft: "clamp",
+                    extrapolateRight: "clamp",
+                  });
+                  return (
+                    <span
+                      key={`c-${tokIdx}-${cIdx}`}
+                      style={{
+                        display: "inline-block",
+                        transformOrigin: "center 78%",
+                        transform: `translate3d(0, ${cY.toFixed(1)}px, 0) scale(${cScale.toFixed(4)}) rotate(${cRot.toFixed(2)}deg)`,
+                        opacity: cOpacity,
+                        willChange: "transform, opacity",
+                      }}
+                    >
+                      {ch}
+                    </span>
+                  );
+                })}
+              </span>
+            );
+          })}
+        </span>
+      );
+    }
+
     if (word.animation === "karaoke_fill") {
       return (
         <span style={{ position: "relative", display: "inline-block" }}>
@@ -692,6 +769,150 @@ export const KineticText: React.FC<KineticTextProps> = ({
           <AudioWaveform color={accentColor} barCount={15} height={54} width={170} />
         </div>
       )}
+    </div>
+  );
+};
+
+export interface AutoFitTextProps {
+  text: string;
+  maxWidth: number;
+  maxHeight?: number;
+  maxFontSize?: number;
+  minFontSize?: number;
+  maxLines?: number;
+  font?: CuratedFont;
+  fontWeight?: number;
+  textColor: string;
+  accentColor?: string;
+  highlight?: boolean;
+  highlightTextColor?: string;
+  highlightStyle?: "pill" | "text" | "glow";
+  animation?: TextAnimationPreset;
+  textStyle?: TextStylePreset;
+  atFrame?: number;
+  endFrame?: number;
+  tiltDeg?: number;
+  align?: "left" | "center" | "right";
+  letterSpacing?: string;
+  lineHeight?: number;
+  style?: React.CSSProperties;
+}
+
+/**
+ * Deterministic Remotion-safe auto-fitting typography component (zero DOM measure jitter).
+ * Computes the largest font size within `[minFontSize, maxFontSize]` that fits `maxWidth`,
+ * `maxHeight`, and `maxLines`, with native support for `char_spring_bounce` and all `KineticText` presets.
+ */
+export function computeAutoFitFontSize(
+  text: string,
+  maxWidth: number,
+  maxFontSize: number = 112,
+  minFontSize: number = 24,
+  maxLines: number = 3,
+  maxHeight?: number,
+  lineHeight: number = 1.1
+): number {
+  const cleaned = (text || "").trim();
+  if (!cleaned) return minFontSize;
+
+  const words = cleaned.split(/\s+/).filter(Boolean);
+  const longestWordLen = Math.max(1, ...words.map((w) => w.length));
+  const avgCharFactor = 0.56;
+
+  // Constraint 1: longest single word must never overflow maxWidth
+  const byLongestWord = maxWidth / (longestWordLen * avgCharFactor * 1.06);
+
+  // Constraint 2: total characters across maxLines
+  const effectiveCharsPerLine = Math.max(
+    longestWordLen,
+    Math.ceil(cleaned.length / Math.max(1, maxLines))
+  );
+  const byTotalLines = (maxWidth * 0.96) / (effectiveCharsPerLine * avgCharFactor);
+
+  // Constraint 3: vertical height budget (if provided)
+  const byHeight =
+    maxHeight !== undefined && maxHeight > 0
+      ? maxHeight / (Math.max(1, maxLines) * lineHeight)
+      : maxFontSize;
+
+  const raw = Math.min(maxFontSize, byLongestWord, byTotalLines, byHeight);
+  return Math.round(Math.max(minFontSize, Math.min(maxFontSize, raw)));
+}
+
+export const AutoFitText: React.FC<AutoFitTextProps> = ({
+  text,
+  maxWidth,
+  maxHeight,
+  maxFontSize = 112,
+  minFontSize = 24,
+  maxLines = 3,
+  font = "Plus Jakarta Sans",
+  fontWeight = 800,
+  textColor,
+  accentColor = "#E6FF2A",
+  highlight = false,
+  highlightTextColor = "#FFFFFF",
+  highlightStyle = "text",
+  animation = "char_spring_bounce",
+  textStyle = "solid",
+  atFrame = 0,
+  endFrame,
+  tiltDeg = 0,
+  align = "center",
+  letterSpacing = "-0.025em",
+  lineHeight = 1.08,
+  style,
+}) => {
+  const fittedSize = computeAutoFitFontSize(
+    text,
+    maxWidth,
+    maxFontSize,
+    minFontSize,
+    maxLines,
+    maxHeight,
+    lineHeight
+  );
+
+  const syntheticWord: TimedWord = {
+    text,
+    atFrame,
+    endFrame,
+    highlight,
+    tiltDeg,
+    animation,
+    textStyle,
+    showWaveform: false,
+  };
+
+  return (
+    <div
+      style={{
+        width: maxWidth,
+        maxWidth,
+        display: "flex",
+        justifyContent:
+          align === "left"
+            ? "flex-start"
+            : align === "right"
+              ? "flex-end"
+              : "center",
+        ...style,
+      }}
+    >
+      <KineticText
+        word={syntheticWord}
+        font={font}
+        fontSize={fittedSize}
+        fontWeight={fontWeight}
+        textColor={textColor}
+        accentColor={accentColor}
+        highlightTextColor={highlightTextColor}
+        highlightStyle={highlightStyle}
+        textStyle={textStyle}
+        align={align}
+        letterSpacing={letterSpacing}
+        lineHeight={lineHeight}
+      />
     </div>
   );
 };

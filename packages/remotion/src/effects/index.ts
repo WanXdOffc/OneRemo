@@ -29,13 +29,28 @@ export {
 export {
   ActiveWordsRenderer,
   AudioWaveform,
+  AutoFitText,
+  computeAutoFitFontSize,
   KineticText,
   loadCuratedFont,
   useCuratedFont,
   type ActiveWordsRendererProps,
   type AudioWaveformProps,
+  type AutoFitTextProps,
   type KineticTextProps,
 } from "./KineticText";
+export {
+  computeWorldCameraVelocityBlur,
+  DEFAULT_WORLD_CAMERA_STATE,
+  evaluateWorldCamera,
+  WorldCamera,
+  WorldNode,
+  type EvaluatedWorldCameraState,
+  type WorldCameraKeyframe,
+  type WorldCameraProps,
+  type WorldCameraVelocityBlur,
+  type WorldNodeProps,
+} from "./WorldCamera";
 export {
   StickerCutout,
   type DuotoneEchoConfig,

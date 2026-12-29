@@ -345,6 +345,21 @@ export function MediaAssetBin({
     customProps.audio?.startFromSec ?? audio?.startFromSec ?? 0;
   const currentAudioVolume =
     customProps.audio?.volume ?? audio?.volume ?? 1;
+  const currentLyricsOffsetMs = Math.max(
+    -1000,
+    Math.min(1000, Math.round(customProps.lyricsOffsetMs ?? 0))
+  );
+  const currentLyricsOffsetFrames = Math.round(
+    (currentLyricsOffsetMs / 1000) * blueprint.meta.fps
+  );
+
+  const updateLyricsOffsetMs = (ms: number) => {
+    const clamped = Math.max(-1000, Math.min(1000, Math.round(ms)));
+    onChange({
+      ...customProps,
+      lyricsOffsetMs: clamped === 0 ? undefined : clamped,
+    });
+  };
 
   return (
     <aside
@@ -640,9 +655,53 @@ export function MediaAssetBin({
               </>
             )}
 
-            {/* TAB: TEKS & LIRIK (Clean Input + Quick Jump Playhead Button) */}
+            {/* TAB: TEKS & LIRIK (Sync Offset Slider + Clean Input + Quick Jump Playhead Button) */}
             {tab === "texts" && (
               <div className="space-y-2.5">
+                {/* Real-Time Lyrics Sync Offset Control (-1000ms .. +1000ms) */}
+                <div className="space-y-1.5 border border-[#232732] bg-[#0B0C0F] p-2.5">
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-[#E6FF2A]">
+                      Sync Offset Lirik (ms)
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-mono-tabular text-[10px] text-[#ECEEF2]">
+                        {currentLyricsOffsetMs > 0
+                          ? `+${currentLyricsOffsetMs}`
+                          : currentLyricsOffsetMs}
+                        ms ({currentLyricsOffsetFrames > 0
+                          ? `+${currentLyricsOffsetFrames}`
+                          : currentLyricsOffsetFrames}
+                        f)
+                      </span>
+                      {currentLyricsOffsetMs !== 0 && (
+                        <button
+                          type="button"
+                          onClick={() => updateLyricsOffsetMs(0)}
+                          title="Reset Sync Offset Lirik ke 0ms"
+                          className="flex h-4 w-4 items-center justify-center text-[#7C8394] hover:text-white"
+                        >
+                          <RotateCcw className="h-2.5 w-2.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <input
+                    type="range"
+                    min={-1000}
+                    max={1000}
+                    step={20}
+                    value={currentLyricsOffsetMs}
+                    onChange={(e) => updateLyricsOffsetMs(Number(e.target.value))}
+                    className="w-full accent-[#E6FF2A]"
+                  />
+                  <div className="flex items-center justify-between font-mono text-[8px] text-[#7C8394]">
+                    <span>-1000ms (Lebih Cepat)</span>
+                    <span>0ms</span>
+                    <span>+1000ms (Lebih Lambat)</span>
+                  </div>
+                </div>
+
                 {texts.length === 0 ? (
                   <p className="border border-dashed border-[#232732] p-4 text-center text-[11px] text-[#7C8394]">
                     Tidak ada slot teks editable.
@@ -936,6 +995,41 @@ export function MediaAssetBin({
                       className="w-full accent-[#E6FF2A]"
                     />
                   </label>
+
+                  <div className="space-y-1 border-t border-[#232732] pt-2">
+                    <div className="flex items-center justify-between text-[11px] text-[#7C8394]">
+                      <span>Sync Offset Lirik (ms)</span>
+                      <div className="flex items-center gap-1">
+                        <span className="font-mono-tabular text-[#E6FF2A]">
+                          {currentLyricsOffsetMs > 0
+                            ? `+${currentLyricsOffsetMs}`
+                            : currentLyricsOffsetMs}
+                          ms
+                        </span>
+                        {currentLyricsOffsetMs !== 0 && (
+                          <button
+                            type="button"
+                            onClick={() => updateLyricsOffsetMs(0)}
+                            title="Reset Sync Offset Lirik"
+                            className="text-[#7C8394] hover:text-white"
+                          >
+                            <RotateCcw className="h-3 w-3" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    <input
+                      type="range"
+                      min={-1000}
+                      max={1000}
+                      step={20}
+                      value={currentLyricsOffsetMs}
+                      onChange={(e) =>
+                        updateLyricsOffsetMs(Number(e.target.value))
+                      }
+                      className="w-full accent-[#E6FF2A]"
+                    />
+                  </div>
                 </div>
 
                 <button

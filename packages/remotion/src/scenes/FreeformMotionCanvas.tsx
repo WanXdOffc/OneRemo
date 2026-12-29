@@ -1,6 +1,7 @@
 import React from "react";
 import { AbsoluteFill, Img, useCurrentFrame, useVideoConfig } from "remotion";
 import { PostmarkStamp, StarburstBadge } from "../effects/DoodleProps";
+import { AutoFitText } from "../effects/KineticText";
 import { MotionTile } from "../effects/MotionTile";
 import {
   ProceduralBackground,
@@ -8,6 +9,7 @@ import {
 } from "../effects/ProceduralBackground";
 import { StickerCutout } from "../effects/StickerCutout";
 import { StopMotionWrapper } from "../effects/StopMotionWrapper";
+import { WorldCamera, WorldNode } from "../effects/WorldCamera";
 import {
   evaluateCameraKeyframes,
   evaluateLayerKeyframes,
@@ -62,8 +64,18 @@ const FreeformLayerRenderer: React.FC<{
   fps: number;
   width: number;
   height: number;
+  worldSpaceMode: boolean;
   context: SceneRenderContext;
-}> = ({ layer, frame, globalFrame, fps, width, height, context }) => {
+}> = ({
+  layer,
+  frame,
+  globalFrame,
+  fps,
+  width,
+  height,
+  worldSpaceMode,
+  context,
+}) => {
   // Always load curated font unconditionally to respect React hook ordering
   const resolvedFont = useCuratedFont(
     layer.style.fontFamily ?? context.theme.fontHeading
@@ -101,10 +113,16 @@ const FreeformLayerRenderer: React.FC<{
     return null;
   }
 
+  const layerZPx = layer.zPx ?? style.zPx ?? 0;
+  const layerDepthBlurPx = Math.max(0, layer.depthBlurPx ?? style.depthBlurPx ?? 0);
+
   const finalScaleX = Math.max(0, state.scale * state.scaleX + beatScaleDelta);
   const finalScaleY = Math.max(0, state.scale * state.scaleY + beatScaleDelta);
   const finalRotate = state.rotate + beatRotateDelta;
-  const finalBlur = Math.max(0, state.blurPx + beatBlurDelta);
+  const finalBlur = Math.max(
+    0,
+    state.blurPx + beatBlurDelta + (worldSpaceMode ? 0 : layerDepthBlurPx)
+  );
   const finalBrightness = Math.max(0, state.brightness + beatFlashDelta);
 
   const clipTop = Math.max(0, Math.min(100, state.clipInsetTopPct));
@@ -133,23 +151,67 @@ const FreeformLayerRenderer: React.FC<{
         ? 100
         : 40);
 
-  const wrapperStyle: React.CSSProperties = {
-    position: "absolute",
-    left: 0,
-    top: 0,
-    width: `${widthPct}%`,
-    height: heightPct !== undefined ? `${heightPct}%` : undefined,
-    zIndex: layer.zIndex,
-    opacity: finalOpacity,
-    transform: `translate3d(${txPx.toFixed(1)}px, ${tyPx.toFixed(1)}px, 0) translate3d(-50%, -50%, 0) rotateX(${state.rotateX.toFixed(2)}deg) rotateY(${state.rotateY.toFixed(2)}deg) rotate(${finalRotate.toFixed(2)}deg) skewX(${state.skewX.toFixed(2)}deg) scale(${finalScaleX.toFixed(4)}, ${finalScaleY.toFixed(4)})`,
-    transformStyle: "preserve-3d",
-    willChange: "transform, opacity",
-    filter: filterParts.length > 0 ? filterParts.join(" ") : undefined,
-    clipPath: hasClip
-      ? `inset(${clipTop.toFixed(2)}% 0% ${clipBottom.toFixed(2)}% 0%)`
-      : undefined,
-    mixBlendMode: style.blendMode ?? "normal",
-    pointerEvents: "none",
+  const pixelWidth = Math.round((widthPct / 100) * width);
+  const pixelHeight =
+    heightPct !== undefined ? Math.round((heightPct / 100) * height) : undefined;
+
+  const wrapperStyle: React.CSSProperties = worldSpaceMode
+    ? {
+        position: "relative",
+        width: "100%",
+        height: pixelHeight !== undefined ? "100%" : undefined,
+        transform: `skewX(${state.skewX.toFixed(2)}deg) scale(${finalScaleX.toFixed(4)}, ${finalScaleY.toFixed(4)})`,
+        transformStyle: "preserve-3d",
+        willChange: "transform, opacity",
+        filter: filterParts.length > 0 ? filterParts.join(" ") : undefined,
+        clipPath: hasClip
+          ? `inset(${clipTop.toFixed(2)}% 0% ${clipBottom.toFixed(2)}% 0%)`
+          : undefined,
+        mixBlendMode: style.blendMode ?? "normal",
+        pointerEvents: "none",
+      }
+    : {
+        position: "absolute",
+        left: 0,
+        top: 0,
+        width: `${widthPct}%`,
+        height: heightPct !== undefined ? `${heightPct}%` : undefined,
+        zIndex: layer.zIndex,
+        opacity: finalOpacity,
+        transform: `translate3d(${txPx.toFixed(1)}px, ${tyPx.toFixed(1)}px, ${layerZPx.toFixed(1)}px) translate3d(-50%, -50%, 0) rotateX(${state.rotateX.toFixed(2)}deg) rotateY(${state.rotateY.toFixed(2)}deg) rotate(${finalRotate.toFixed(2)}deg) skewX(${state.skewX.toFixed(2)}deg) scale(${finalScaleX.toFixed(4)}, ${finalScaleY.toFixed(4)})`,
+        transformStyle: "preserve-3d",
+        willChange: "transform, opacity",
+        filter: filterParts.length > 0 ? filterParts.join(" ") : undefined,
+        clipPath: hasClip
+          ? `inset(${clipTop.toFixed(2)}% 0% ${clipBottom.toFixed(2)}% 0%)`
+          : undefined,
+        mixBlendMode: style.blendMode ?? "normal",
+        pointerEvents: "none",
+      };
+
+  const wrapForSpace = (nodeContent: React.ReactNode): React.ReactNode => {
+    if (!worldSpaceMode) {
+      return nodeContent;
+    }
+    const worldX = ((state.xPct - 50) / 100) * width;
+    const worldY = ((state.yPct - 50) / 100) * height + beatYKick;
+    return (
+      <WorldNode
+        x={worldX}
+        y={worldY}
+        z={layerZPx}
+        rotateX={state.rotateX}
+        rotateY={state.rotateY}
+        rotateZ={finalRotate}
+        depthBlur={layerDepthBlurPx}
+        opacity={finalOpacity}
+        width={pixelWidth}
+        height={pixelHeight}
+        zIndex={layer.zIndex}
+      >
+        {nodeContent}
+      </WorldNode>
+    );
   };
 
   // Resolve bound slots (auto-editable in Studio, with automatic cutout support!)
@@ -208,7 +270,7 @@ const FreeformLayerRenderer: React.FC<{
           }
         : undefined;
 
-      return (
+      return wrapForSpace(
         <div
           style={{
             ...wrapperStyle,
@@ -246,7 +308,7 @@ const FreeformLayerRenderer: React.FC<{
       );
     }
 
-    if (style.useMotionTile) {
+    if (style.useMotionTile && !worldSpaceMode) {
       // MotionTile 3x3 mirrored grid wraps the media so beat kicks / zoom-outs never expose black edges
       const tileTransform = `translate3d(${(txPx - width / 2).toFixed(1)}px, ${(tyPx - height / 2).toFixed(1)}px, 0) rotateX(${state.rotateX.toFixed(2)}deg) rotateY(${state.rotateY.toFixed(2)}deg) rotate(${finalRotate.toFixed(2)}deg) skewX(${state.skewX.toFixed(2)}deg) scale(${finalScaleX.toFixed(4)}, ${finalScaleY.toFixed(4)})`;
       return (
@@ -279,7 +341,7 @@ const FreeformLayerRenderer: React.FC<{
       );
     }
 
-    return (
+    return wrapForSpace(
       <div
         style={{
           ...wrapperStyle,
@@ -300,7 +362,7 @@ const FreeformLayerRenderer: React.FC<{
 
   if (layer.type === "starburst") {
     const badgeSize = Math.round((widthPct / 100) * minDim);
-    return (
+    return wrapForSpace(
       <div
         style={{
           ...wrapperStyle,
@@ -335,7 +397,7 @@ const FreeformLayerRenderer: React.FC<{
     const isCircularPostmark =
       style.borderRadius !== undefined && style.borderRadius >= 500;
 
-    return (
+    return wrapForSpace(
       <div
         style={{
           ...wrapperStyle,
@@ -375,8 +437,43 @@ const FreeformLayerRenderer: React.FC<{
 
   if (layer.type === "text") {
     const fontSize = style.fontSize ?? Math.round(minDim * 0.068);
+    if (style.textAnimation) {
+      return wrapForSpace(
+        <div
+          style={{
+            ...wrapperStyle,
+            display: "flex",
+            alignItems: "center",
+            justifyContent:
+              style.textAlign === "left"
+                ? "flex-start"
+                : style.textAlign === "right"
+                  ? "flex-end"
+                  : "center",
+          }}
+        >
+          <AutoFitText
+            text={resolvedText}
+            maxWidth={pixelWidth}
+            maxFontSize={fontSize}
+            minFontSize={Math.max(18, Math.round(fontSize * 0.45))}
+            font={layer.style.fontFamily ?? context.theme.fontHeading}
+            fontWeight={style.fontWeight ?? 800}
+            textColor={style.color ?? context.foregroundColor}
+            accentColor={style.backgroundColor ?? context.theme.accentColor}
+            animation={style.textAnimation}
+            textStyle={style.textStyle ?? "solid"}
+            atFrame={layer.startFrame}
+            endFrame={layer.endFrame}
+            align={style.textAlign ?? "center"}
+            letterSpacing={`${state.letterSpacingPx.toFixed(2)}px`}
+          />
+        </div>
+      );
+    }
+
     if (style.textStyle && isCollageTextStyle(style.textStyle)) {
-      return (
+      return wrapForSpace(
         <div
           style={{
             ...wrapperStyle,
@@ -411,7 +508,7 @@ const FreeformLayerRenderer: React.FC<{
       );
     }
 
-    return (
+    return wrapForSpace(
       <div
         style={{
           ...wrapperStyle,
@@ -444,7 +541,7 @@ const FreeformLayerRenderer: React.FC<{
     const pathD = layer.content?.trim() || "M 80 500 Q 500 220 920 500";
     const strokeColor = style.color ?? style.borderColor ?? context.theme.accentColor;
     const strokeWidth = style.borderWidth ?? 6;
-    return (
+    return wrapForSpace(
       <div style={wrapperStyle}>
         <svg
           width="100%"
@@ -476,7 +573,7 @@ const FreeformLayerRenderer: React.FC<{
 
   if (layer.type === "glass_card") {
     const blur = style.backdropBlurPx ?? 20;
-    return (
+    return wrapForSpace(
       <div
         style={{
           ...wrapperStyle,
@@ -517,7 +614,7 @@ const FreeformLayerRenderer: React.FC<{
   if (layer.type === "gradient_orb") {
     const orbCore = style.color ?? style.backgroundColor ?? context.theme.accentColor;
     const orbOuter = style.backgroundColor ?? "transparent";
-    return (
+    return wrapForSpace(
       <div
         style={{
           ...wrapperStyle,
@@ -530,7 +627,7 @@ const FreeformLayerRenderer: React.FC<{
   }
 
   // Default: "shape"
-  return (
+  return wrapForSpace(
     <div
       style={{
         ...wrapperStyle,
@@ -554,7 +651,10 @@ export const FreeformMotionCanvas: React.FC<{
   const { width, height, fps } = useVideoConfig();
   const globalFrame = context.sceneStartFrame + frame;
 
-  const cam = evaluateCameraKeyframes(props.cameraKeyframes, frame);
+  const useWorldSpace = Boolean(props.worldSpaceMode);
+  const cam = useWorldSpace
+    ? null
+    : evaluateCameraKeyframes(props.cameraKeyframes, frame);
   const useProcedural = isProceduralBg(props.canvasBackground.type);
   const bgCss = useProcedural ? undefined : buildCanvasBackground(props.canvasBackground);
 
@@ -566,17 +666,41 @@ export const FreeformMotionCanvas: React.FC<{
         : a.idx - b.idx
     );
 
-  const cameraTransform = `translate3d(${cam.x.toFixed(1)}px, ${cam.y.toFixed(1)}px, ${cam.z.toFixed(1)}px) scale(${cam.scale.toFixed(4)}) rotateX(${cam.rotateX.toFixed(2)}deg) rotateY(${cam.rotateY.toFixed(2)}deg) rotate(${cam.rotate.toFixed(2)}deg)`;
+  const cameraTransform = cam
+    ? `translate3d(${cam.x.toFixed(1)}px, ${cam.y.toFixed(1)}px, ${cam.z.toFixed(1)}px) scale(${cam.scale.toFixed(4)}) rotateX(${cam.rotateX.toFixed(2)}deg) rotateY(${cam.rotateY.toFixed(2)}deg) rotate(${cam.rotate.toFixed(2)}deg)`
+    : undefined;
 
   const hiddenSet = new Set(context.hiddenLayerIds ?? []);
+
+  const renderedLayers = orderedLayers.map(({ layer }) => {
+    if (hiddenSet.has(layer.id)) {
+      return null;
+    }
+    if (frame < layer.startFrame || frame > layer.endFrame) {
+      return null;
+    }
+    return (
+      <FreeformLayerRenderer
+        key={layer.id}
+        layer={layer}
+        frame={frame}
+        globalFrame={globalFrame}
+        fps={fps}
+        width={width}
+        height={height}
+        worldSpaceMode={useWorldSpace}
+        context={context}
+      />
+    );
+  });
 
   const stage = (
     <AbsoluteFill
       style={{
         background: bgCss,
         overflow: "hidden",
-        perspective: `${Math.round(props.perspectivePx)}px`,
-        perspectiveOrigin: "50% 50%",
+        perspective: useWorldSpace ? undefined : `${Math.round(props.perspectivePx)}px`,
+        perspectiveOrigin: useWorldSpace ? undefined : "50% 50%",
       }}
     >
       {useProcedural && isProceduralBg(props.canvasBackground.type) && (
@@ -591,34 +715,26 @@ export const FreeformMotionCanvas: React.FC<{
         />
       )}
 
-      <AbsoluteFill
-        style={{
-          transform: cameraTransform,
-          transformStyle: "preserve-3d",
-          willChange: "transform",
-        }}
-      >
-        {orderedLayers.map(({ layer }) => {
-          if (hiddenSet.has(layer.id)) {
-            return null;
-          }
-          if (frame < layer.startFrame || frame > layer.endFrame) {
-            return null;
-          }
-          return (
-            <FreeformLayerRenderer
-              key={layer.id}
-              layer={layer}
-              frame={frame}
-              globalFrame={globalFrame}
-              fps={fps}
-              width={width}
-              height={height}
-              context={context}
-            />
-          );
-        })}
-      </AbsoluteFill>
+      {useWorldSpace ? (
+        <WorldCamera
+          cameraKeyframes={props.cameraKeyframes}
+          perspectivePx={props.perspectivePx}
+          motionBlurIntensity={props.motionBlurIntensity ?? 1}
+          driftIntensity={props.driftIntensity ?? 1}
+        >
+          {renderedLayers}
+        </WorldCamera>
+      ) : (
+        <AbsoluteFill
+          style={{
+            transform: cameraTransform,
+            transformStyle: "preserve-3d",
+            willChange: "transform",
+          }}
+        >
+          {renderedLayers}
+        </AbsoluteFill>
+      )}
     </AbsoluteFill>
   );
 

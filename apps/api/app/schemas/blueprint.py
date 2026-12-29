@@ -148,6 +148,7 @@ TextAnimationPreset = Literal[
     "wave_bounce",
     "fade_tracking_expand",
     "karaoke_fill",
+    "char_spring_bounce",
 ]
 
 TextStylePreset = Literal[
@@ -376,8 +377,22 @@ class GlobalFxConfig(StrictBlueprintModel):
     borderFrameStyle: BorderFrameStylePreset = "none"
 
 
+class PaletteLock(StrictBlueprintModel):
+    background: HexColor
+    primaryText: HexColor
+    accent: HexColor
+    secondaryAccent: HexColor
+    surface: Optional[HexColor] = None
+
+
+class ArtDirectionConfig(StrictBlueprintModel):
+    paletteLock: Optional[PaletteLock] = None
+    mood: Optional[str] = Field(default=None, max_length=120)
+
+
 class TimedWord(StrictBlueprintModel):
     text: str = Field(min_length=1, max_length=80)
+    textSlotId: Optional[str] = None
     atFrame: int = Field(ge=0)
     endFrame: Optional[int] = Field(default=None, ge=1)
     highlight: bool = False
@@ -433,6 +448,7 @@ class ScenePhoneMockupStage(SceneBase):
 
 class SyncedLyricLine(StrictBlueprintModel):
     text: str = Field(min_length=1)
+    textSlotId: Optional[str] = None
     startFrame: int = Field(ge=0)
     endFrame: int = Field(ge=1)
     isFocusLine: bool = False
@@ -875,7 +891,9 @@ class FreeformCameraKeyframe(StrictBlueprintModel):
     y: Optional[float] = None
     z: Optional[float] = None
     scale: Optional[float] = Field(default=None, ge=0.1, le=8.0)
+    zoom: Optional[float] = Field(default=None, ge=0.1, le=8.0)
     rotate: Optional[float] = None
+    rotateZ: Optional[float] = None
     rotateX: Optional[float] = None
     rotateY: Optional[float] = None
     easing: Optional[KeyframeEasing] = None
@@ -903,7 +921,10 @@ class FreeformLayerStyle(StrictBlueprintModel):
     stickerOutline: Optional[bool] = None
     duotoneEchoColor: Optional[HexColor] = None
     textStyle: Optional[TextStylePreset] = None
+    textAnimation: Optional[TextAnimationPreset] = None
     bubbleTail: Optional[ComicBubbleTail] = None
+    zPx: Optional[float] = Field(default=None, ge=-3000.0, le=3000.0)
+    depthBlurPx: Optional[float] = Field(default=None, ge=0.0, le=60.0)
 
 
 class FreeformLayerKeyframe(StrictBlueprintModel):
@@ -941,6 +962,8 @@ class FreeformLayer(StrictBlueprintModel):
     id: str = Field(min_length=1, max_length=80)
     type: FreeformLayerType
     zIndex: int
+    zPx: Optional[float] = Field(default=None, ge=-3000.0, le=3000.0)
+    depthBlurPx: Optional[float] = Field(default=None, ge=0.0, le=60.0)
     startFrame: int = Field(ge=0)
     endFrame: int = Field(ge=1)
     photoSlotId: Optional[str] = None
@@ -956,6 +979,9 @@ class FreeformMotionCanvasProps(StrictBlueprintModel):
     canvasBackground: FreeformCanvasBackground
     stopMotionFps: StopMotionFpsPreset = 60
     perspectivePx: float = Field(default=1200.0, ge=200.0, le=4000.0)
+    worldSpaceMode: bool = False
+    motionBlurIntensity: float = Field(default=1.0, ge=0.0, le=3.0)
+    driftIntensity: float = Field(default=1.0, ge=0.0, le=2.0)
     cameraKeyframes: list[FreeformCameraKeyframe] = Field(default_factory=list)
     layers: list[FreeformLayer] = Field(min_length=1, max_length=20)
 
@@ -1151,4 +1177,5 @@ class MotionTemplateBlueprint(StrictBlueprintModel):
     editableSlots: EditableSlots
     globalFx: Optional[GlobalFxConfig] = None
     colorGrade: Optional[ColorGradePreset] = None
+    artDirection: Optional[ArtDirectionConfig] = None
     scenes: list[Scene] = Field(min_length=1, max_length=30)

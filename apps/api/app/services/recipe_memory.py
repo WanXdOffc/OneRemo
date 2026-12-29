@@ -37,6 +37,7 @@ from app.models import (
     Template,
     TemplateSourceType,
 )
+from app.services.catalog_registry import PHOTO_BLOCKED_MODULES
 
 EXAMPLES_DIR = REPO_ROOT / "shared" / "examples"
 EMBEDDING_DIM = 768
@@ -409,6 +410,28 @@ def build_embedding_source_text(
 # =============================================================================
 
 
+def recipe_uses_photo_modules(recipe_payload_json: dict[str, Any]) -> bool:
+    """Return True if a stored recipe contains any photo-blocked collage/velocity module or image layers."""
+    if not isinstance(recipe_payload_json, dict):
+        return False
+    scenes = recipe_payload_json.get("scenes") or []
+    for scene in scenes:
+        if not isinstance(scene, dict):
+            continue
+        mod = str(scene.get("module") or "")
+        if mod in PHOTO_BLOCKED_MODULES:
+            return True
+        if mod == "FREEFORM_MOTION_CANVAS":
+            props = scene.get("props") or {}
+            layers = props.get("layers") or []
+            if any(
+                isinstance(layer, dict) and layer.get("type") == "image"
+                for layer in layers
+            ):
+                return True
+    return False
+
+
 async def recall_top_recipes(
     db: AsyncSession,
     query_text: str,
@@ -416,10 +439,13 @@ async def recall_top_recipes(
     limit: int = 3,
     *,
     increment_usage: bool = True,
+    exclude_photo_modules: bool = False,
 ) -> list[RecalledRecipe]:
     """
     Search VERIFIED recipes (quality_score >= 1.0) in pgvector using combined ranking:
         score = 0.75 * cosine_similarity + 0.25 * normalized_quality_score
+    When `exclude_photo_modules=True` (Zero-Photo / Pure-Lyrics mode), filters out ALL
+    photo-collage recipes so they are NEVER injected into zero-photo projects.
     Increments `usage_count += 1` for returned recipes when `increment_usage=True`.
     """
     full_query = f"Style: {primary_style or 'ANY'}\nQuery: {query_text}"
@@ -434,6 +460,9 @@ async def recall_top_recipes(
         "combined_score"
     )
 
+    safe_limit = max(1, min(limit, 10))
+    fetch_limit = max(safe_limit * 5, 15) if exclude_photo_modules else safe_limit
+
     stmt = (
         select(AIMotionRecipe, cosine_sim, combined_score)
         .where(
@@ -441,15 +470,21 @@ async def recall_top_recipes(
             AIMotionRecipe.quality_score >= 1.0,
         )
         .order_by(combined_score.desc())
-        .limit(max(1, min(limit, 10)))
+        .limit(fetch_limit)
     )
 
     rows = (await db.execute(stmt)).all()
 
     recalled: list[RecalledRecipe] = []
+    used_any = False
     for recipe, sim_val, comb_val in rows:
+        if exclude_photo_modules and recipe_uses_photo_modules(
+            recipe.recipe_payload_json
+        ):
+            continue
         if increment_usage:
             recipe.usage_count = (recipe.usage_count or 0) + 1
+            used_any = True
         recalled.append(
             RecalledRecipe(
                 id=str(recipe.id),
@@ -465,8 +500,10 @@ async def recall_top_recipes(
                 usage_count=int(recipe.usage_count or 0),
             )
         )
+        if len(recalled) >= safe_limit:
+            break
 
-    if increment_usage and rows:
+    if increment_usage and used_any:
         await db.commit()
 
     return recalled

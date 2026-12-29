@@ -132,7 +132,27 @@ export const SyncedLyricsView: React.FC<SyncedLyricsViewProps> = ({
                     src={coverSrc}
                     style={{ width: "100%", height: "100%", objectFit: "cover" }}
                   />
-                ) : null}
+                ) : (
+                  <div
+                    style={{
+                      width: "100%",
+                      height: "100%",
+                      background: `linear-gradient(135deg, ${theme.accentColor}CC, ${theme.secondaryAccent}CC)`,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
+                    <AudioWaveform
+                      color="#FFFFFF"
+                      barCount={5}
+                      height={54}
+                      width={66}
+                      barWidth={6}
+                      gap={6}
+                    />
+                  </div>
+                )}
               </div>
               <div
                 style={{

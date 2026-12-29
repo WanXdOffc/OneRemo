@@ -208,7 +208,7 @@ def test_expanded_core_visual_engine_schema_sync(
     assert list(get_args(CuratedFont)) == defs["CuratedFont"]["enum"]
     assert len(defs["CuratedFont"]["enum"]) == 58
     assert list(get_args(TextAnimationPreset)) == defs["TextAnimationPreset"]["enum"]
-    assert len(defs["TextAnimationPreset"]["enum"]) == 14
+    assert len(defs["TextAnimationPreset"]["enum"]) == 15
     assert list(get_args(TextStylePreset)) == defs["TextStylePreset"]["enum"]
     assert len(defs["TextStylePreset"]["enum"]) == 11
     assert list(get_args(TransitionType)) == defs["TransitionType"]["enum"]
@@ -764,7 +764,7 @@ def test_catalog_registry_and_ai_director_sync(blueprint_json_schema: dict) -> N
     assert stats["scene_modules"] == 33
     assert stats["curated_fonts"] == 58
     assert stats["transitions"] == 22
-    assert stats["text_animations"] == 14
+    assert stats["text_animations"] == 15
     assert stats["text_styles"] == 11
     assert stats["shake_presets"] == 9
     assert stats["post_fx_sliders"] == 9

@@ -142,6 +142,7 @@ export const TextAnimationPresetSchema = z.enum([
   "wave_bounce",
   "fade_tracking_expand",
   "karaoke_fill",
+  "char_spring_bounce",
 ]);
 
 export const TextStylePresetSchema = z.enum([
@@ -497,9 +498,27 @@ export const TransitionConfigSchema = z
   })
   .strict();
 
+export const PaletteLockSchema = z
+  .object({
+    background: HexColorSchema,
+    primaryText: HexColorSchema,
+    accent: HexColorSchema,
+    secondaryAccent: HexColorSchema,
+    surface: HexColorSchema.optional(),
+  })
+  .strict();
+
+export const ArtDirectionConfigSchema = z
+  .object({
+    paletteLock: PaletteLockSchema.optional(),
+    mood: z.string().max(120).optional(),
+  })
+  .strict();
+
 export const TimedWordSchema = z
   .object({
     text: z.string().min(1).max(80),
+    textSlotId: z.string().optional(),
     atFrame: z.number().int().min(0),
     endFrame: z.number().int().min(1).optional(),
     highlight: z.boolean().default(false),
@@ -566,6 +585,7 @@ export const ScenePhoneMockupStageSchema = z
 export const SyncedLyricLineSchema = z
   .object({
     text: z.string().min(1),
+    textSlotId: z.string().optional(),
     startFrame: z.number().int().min(0),
     endFrame: z.number().int().min(1),
     isFocusLine: z.boolean().default(false),
@@ -1116,7 +1136,9 @@ export const FreeformCameraKeyframeSchema = z
     y: z.number().optional(),
     z: z.number().optional(),
     scale: z.number().min(0.1).max(8).optional(),
+    zoom: z.number().min(0.1).max(8).optional(),
     rotate: z.number().optional(),
+    rotateZ: z.number().optional(),
     rotateX: z.number().optional(),
     rotateY: z.number().optional(),
     easing: KeyframeEasingSchema.optional(),
@@ -1166,7 +1188,10 @@ export const FreeformLayerStyleSchema = z
     stickerOutline: z.boolean().optional(),
     duotoneEchoColor: HexColorSchema.optional(),
     textStyle: TextStylePresetSchema.optional(),
+    textAnimation: TextAnimationPresetSchema.optional(),
     bubbleTail: ComicBubbleTailSchema.optional(),
+    zPx: z.number().min(-3000).max(3000).optional(),
+    depthBlurPx: z.number().min(0).max(60).optional(),
   })
   .strict();
 
@@ -1210,6 +1235,8 @@ export const FreeformLayerSchema = z
     id: z.string().min(1).max(80),
     type: FreeformLayerTypeSchema,
     zIndex: z.number().int(),
+    zPx: z.number().min(-3000).max(3000).optional(),
+    depthBlurPx: z.number().min(0).max(60).optional(),
     startFrame: z.number().int().min(0),
     endFrame: z.number().int().min(1),
     photoSlotId: z.string().optional(),
@@ -1227,6 +1254,9 @@ export const FreeformMotionCanvasPropsSchema = z
     canvasBackground: FreeformCanvasBackgroundSchema,
     stopMotionFps: StopMotionFpsSchema.default(60),
     perspectivePx: z.number().min(200).max(4000).default(1200),
+    worldSpaceMode: z.boolean().default(false),
+    motionBlurIntensity: z.number().min(0).max(3).default(1),
+    driftIntensity: z.number().min(0).max(2).default(1),
     cameraKeyframes: z.array(FreeformCameraKeyframeSchema).default([]),
     layers: z.array(FreeformLayerSchema).min(1).max(20),
   })
@@ -1457,6 +1487,7 @@ export const MotionTemplateBlueprintSchema = z
     editableSlots: EditableSlotsSchema,
     globalFx: GlobalFxConfigSchema.optional(),
     colorGrade: ColorGradePresetSchema.optional(),
+    artDirection: ArtDirectionConfigSchema.optional(),
     scenes: z.array(SceneSchema).min(1).max(30),
   })
   .strict();
@@ -1602,6 +1633,8 @@ export type ScenePostageStampLetterFinale = z.infer<
   typeof ScenePostageStampLetterFinaleSchema
 >;
 
+export type PaletteLock = z.infer<typeof PaletteLockSchema>;
+export type ArtDirectionConfig = z.infer<typeof ArtDirectionConfigSchema>;
 export type Scene = z.infer<typeof SceneSchema>;
 export type MotionTemplateBlueprint = z.infer<typeof MotionTemplateBlueprintSchema>;
 export type MotionTemplateBlueprintInput = z.input<typeof MotionTemplateBlueprintSchema>;

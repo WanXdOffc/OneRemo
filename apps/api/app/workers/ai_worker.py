@@ -38,6 +38,7 @@ from app.models import (
 )
 from app.services.audio_analyzer import MediaAnalysisResult, analyze_reference_media
 from app.services.gemini_ai import generate_blueprint_from_ai
+from app.services.lyrics_aligner import align_audio_lyrics
 from app.services.tiktok_scraper import cleanup_scrape_dir, scrape_reference_video
 
 logger = logging.getLogger("oneremo.ai_worker")
@@ -646,7 +647,9 @@ async def run_ai_generate_job(ctx: dict[str, Any], ai_job_id: str) -> dict[str, 
 
         video_path: Optional[Path] = None
         reference_audio_url: Optional[str] = None
+        audio_local_path: Optional[Path] = None
         analysis: Optional[MediaAnalysisResult] = None
+        aligned_words: list[dict[str, Any]] = []
 
         # Step 1 & 2: SCRAPING -> ANALYZING (when tiktok_url / reference video provided)
         if tiktok_url and tiktok_url.strip():
@@ -665,6 +668,7 @@ async def run_ai_generate_job(ctx: dict[str, Any], ai_job_id: str) -> dict[str, 
             scrape_dir = scraped.scrape_dir
             video_path = scraped.video_path
             reference_audio_url = scraped.public_audio_url
+            audio_local_path = scraped.audio_local_path or scraped.audio_wav_path
 
             if await _is_job_terminated(job_uuid):
                 return {"status": "CANCELLED"}
@@ -717,6 +721,28 @@ async def run_ai_generate_job(ctx: dict[str, Any], ai_job_id: str) -> dict[str, 
                 flush=True,
             )
 
+        # Fallback to user-uploaded AUDIO_TRACK if no reference video audio was extracted
+        if audio_local_path is None:
+            for a in user_assets_dicts:
+                if a.get("role") == "AUDIO_TRACK" and a.get("storage_key"):
+                    cand = settings.resolved_local_storage_path / str(a["storage_key"])
+                    if cand.is_file():
+                        audio_local_path = cand
+                        break
+
+        # Step 2.5: Local Word-Level Lyrics Alignment (faster-whisper CPU int8, 45s timeout)
+        if audio_local_path is not None and audio_local_path.is_file():
+            await _set_progress_detail(
+                job_uuid,
+                "Lyrics Aligner: Mengekstrak timestamp lirik per kata (faster-whisper)...",
+            )
+            align_res = await align_audio_lyrics(
+                audio_local_path,
+                fps=60,
+                timeout_sec=45.0,
+            )
+            aligned_words = align_res.to_prompt_list()
+
         # Step 3: GENERATING -> POLISHING (3-Pass Vision + Smart Skill Composer + Pass 3 Critic)
         if not await _set_job_status(
             job_uuid,
@@ -757,6 +783,7 @@ async def run_ai_generate_job(ctx: dict[str, Any], ai_job_id: str) -> dict[str, 
             user_assets=user_assets_dicts,
             video_path=video_path,
             reference_audio_url=reference_audio_url,
+            aligned_words=aligned_words,
             job_id=ai_job_id,
             scrape_dir=scrape_dir,
             on_progress=_report_progress,

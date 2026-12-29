@@ -279,7 +279,7 @@ function collectPropSlotValues(
             textIds.add(item);
           }
         }
-      } else if (lower === "messages" || lower === "lines" || lower === "bubbles") {
+      } else if (lower === "messages" || lower === "lines" || lower === "bubbles" || lower === "words") {
         for (const item of val) {
           if (
             item &&

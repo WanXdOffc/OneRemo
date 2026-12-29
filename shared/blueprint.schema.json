@@ -202,6 +202,9 @@
         "colorGrade": {
             "$ref": "#/$defs/ColorGradePreset"
         },
+        "artDirection": {
+            "$ref": "#/$defs/ArtDirectionConfig"
+        },
         "scenes": {
             "type": "array",
             "minItems": 1,
@@ -447,7 +450,8 @@
                 "highlighter_sweep",
                 "wave_bounce",
                 "fade_tracking_expand",
-                "karaoke_fill"
+                "karaoke_fill",
+                "char_spring_bounce"
             ]
         },
         "TextStylePreset": {
@@ -529,6 +533,46 @@
                 "stamp_scallop",
                 "crt_bezel"
             ]
+        },
+        "PaletteLock": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "background",
+                "primaryText",
+                "accent",
+                "secondaryAccent"
+            ],
+            "properties": {
+                "background": {
+                    "$ref": "#/$defs/HexColor"
+                },
+                "primaryText": {
+                    "$ref": "#/$defs/HexColor"
+                },
+                "accent": {
+                    "$ref": "#/$defs/HexColor"
+                },
+                "secondaryAccent": {
+                    "$ref": "#/$defs/HexColor"
+                },
+                "surface": {
+                    "$ref": "#/$defs/HexColor"
+                }
+            }
+        },
+        "ArtDirectionConfig": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "paletteLock": {
+                    "$ref": "#/$defs/PaletteLock"
+                },
+                "mood": {
+                    "type": "string",
+                    "maxLength": 120
+                }
+            }
         },
         "GlobalFxConfig": {
             "type": "object",
@@ -789,6 +833,9 @@
                     "minLength": 1,
                     "maxLength": 80
                 },
+                "textSlotId": {
+                    "type": "string"
+                },
                 "atFrame": {
                     "type": "integer",
                     "minimum": 0
@@ -1009,6 +1056,9 @@
                                     "text": {
                                         "type": "string",
                                         "minLength": 1
+                                    },
+                                    "textSlotId": {
+                                        "type": "string"
                                     },
                                     "startFrame": {
                                         "type": "integer",
@@ -2642,7 +2692,15 @@
                     "minimum": 0.1,
                     "maximum": 8
                 },
+                "zoom": {
+                    "type": "number",
+                    "minimum": 0.1,
+                    "maximum": 8
+                },
                 "rotate": {
+                    "type": "number"
+                },
+                "rotateZ": {
                     "type": "number"
                 },
                 "rotateX": {
@@ -2756,8 +2814,21 @@
                 "textStyle": {
                     "$ref": "#/$defs/TextStylePreset"
                 },
+                "textAnimation": {
+                    "$ref": "#/$defs/TextAnimationPreset"
+                },
                 "bubbleTail": {
                     "$ref": "#/$defs/ComicBubbleTail"
+                },
+                "zPx": {
+                    "type": "number",
+                    "minimum": -3000,
+                    "maximum": 3000
+                },
+                "depthBlurPx": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 60
                 }
             }
         },
@@ -2920,6 +2991,16 @@
                 "zIndex": {
                     "type": "integer"
                 },
+                "zPx": {
+                    "type": "number",
+                    "minimum": -3000,
+                    "maximum": 3000
+                },
+                "depthBlurPx": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 60
+                },
                 "startFrame": {
                     "type": "integer",
                     "minimum": 0
@@ -2992,6 +3073,22 @@
                             "minimum": 200,
                             "maximum": 4000,
                             "default": 1200
+                        },
+                        "worldSpaceMode": {
+                            "type": "boolean",
+                            "default": false
+                        },
+                        "motionBlurIntensity": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 3,
+                            "default": 1
+                        },
+                        "driftIntensity": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 2,
+                            "default": 1
                         },
                         "cameraKeyframes": {
                             "type": "array",

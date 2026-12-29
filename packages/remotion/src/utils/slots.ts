@@ -27,6 +27,8 @@ export interface CustomBlueprintProps {
   texts?: Record<string, string>;
   assets?: Record<string, string>;
   audio?: CustomAudioOverride | null;
+  /** Real-time lyrics sync offset in milliseconds (-1000..+1000, default 0) */
+  lyricsOffsetMs?: number;
   theme?: Partial<BlueprintTheme>;
   globalFx?: Partial<GlobalFxConfig>;
   colorGrade?: ColorGradePreset;
@@ -51,6 +53,8 @@ export interface SceneRenderContext {
   sceneDurationInFrames: number;
   sceneStartFrame: number;
   beatFrames?: number[];
+  /** Lyrics timing offset in frames derived from customProps.lyricsOffsetMs */
+  lyricsOffsetFrames?: number;
   backgroundColor: string;
   foregroundColor: string;
   isDarkSurface: boolean;

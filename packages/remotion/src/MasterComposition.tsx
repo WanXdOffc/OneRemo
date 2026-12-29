@@ -10,6 +10,8 @@ import type {
   GlobalFxConfig,
   MotionTemplateBlueprint,
   Scene,
+  TimedWord,
+  TransitionConfig,
 } from "./schema";
 import {
   AirmailAirplaneReveal,
@@ -58,6 +60,240 @@ export type MasterCompositionProps = {
   blueprint: MotionTemplateBlueprint;
   customProps?: CustomBlueprintProps;
 };
+
+export interface ScheduledSceneEntry {
+  scene: Scene;
+  /** Absolute Sequence `from` frame — ALWAYS equals `scene.startFrame` (0 frame drift!) */
+  from: number;
+  /** Compensated Sequence `durationInFrames` = `scene.durationInFrames + overlapOut` (clamped to totalDurationInFrames) */
+  mountedDuration: number;
+  /** Exact trailing overlap frames shared with the incoming next scene */
+  overlapOut: number;
+  /** Incoming transition synchronized symmetrically with previous scene's `overlapOut` */
+  transitionIn?: TransitionConfig;
+  /** Outgoing transition aligned to the trailing `overlapOut` window */
+  transitionOut: TransitionConfig;
+}
+
+/**
+ * Computes a strictly Zero-Drift scene schedule for `<MasterComposition>`.
+ *
+ * HUKUM MUTLAK:
+ * 1. Scene `k` ALWAYS mounts at `from = scene.startFrame` (absolute frame synced to Track A1).
+ *    Prior scenes' `overlapFrames` NEVER shift subsequent scenes earlier or later (0 drift across N scenes).
+ * 2. Outgoing non-cut transitions extend ONLY the outgoing scene's `<Sequence>` by `overlapOut` frames
+ *    while clamping cleanly against both adjacent scenes' durations and `totalDurationInFrames`.
+ * 3. Total visual timeline length matches `totalDurationInFrames` with zero accumulation drift.
+ */
+export function computeZeroDriftSceneSchedule(
+  scenes: readonly Scene[],
+  totalDurationInFrames: number
+): ScheduledSceneEntry[] {
+  const sorted = [...scenes].sort((a, b) => a.startFrame - b.startFrame);
+  const safeTotal = Math.max(1, Math.round(totalDurationInFrames));
+  const entries: ScheduledSceneEntry[] = [];
+
+  for (let idx = 0; idx < sorted.length; idx++) {
+    const scene = sorted[idx];
+    const nextScene = idx < sorted.length - 1 ? sorted[idx + 1] : undefined;
+    const prevEntry = idx > 0 ? entries[idx - 1] : undefined;
+
+    // Absolute startFrame is NEVER accumulated or shifted by previous overlaps
+    const from = Math.max(0, scene.startFrame);
+    const remainingTotal = Math.max(1, safeTotal - from);
+    const baseDuration = Math.min(scene.durationInFrames, remainingTotal);
+
+    let overlapOut = 0;
+    if (
+      nextScene &&
+      scene.transitionOut.type !== "cut" &&
+      scene.transitionOut.durationFrames > 0
+    ) {
+      const requestedOverlap = clampTransitionOverlap(
+        scene.transitionOut.durationFrames
+      );
+      const maxOverlapByTotal = Math.max(0, remainingTotal - baseDuration);
+      const maxOverlapByCurrent = Math.floor(baseDuration / 2);
+      const maxOverlapByNext = Math.floor(nextScene.durationInFrames / 2);
+      // Only extend into the next scene cleanly when scenes meet contiguously
+      const gapToNext = Math.max(0, nextScene.startFrame - (from + baseDuration));
+      overlapOut =
+        gapToNext > 0
+          ? 0
+          : Math.max(
+              0,
+              Math.min(
+                requestedOverlap,
+                maxOverlapByTotal,
+                maxOverlapByCurrent,
+                maxOverlapByNext
+              )
+            );
+    }
+
+    const mountedDuration = Math.min(remainingTotal, baseDuration + overlapOut);
+
+    const transitionIn: TransitionConfig | undefined =
+      prevEntry && prevEntry.overlapOut > 0 && prevEntry.transitionOut.type !== "cut"
+        ? {
+            type: prevEntry.transitionOut.type,
+            durationFrames: prevEntry.overlapOut,
+          }
+        : undefined;
+
+    const transitionOut: TransitionConfig =
+      overlapOut > 0
+        ? {
+            type: scene.transitionOut.type,
+            durationFrames: overlapOut,
+          }
+        : { type: "cut", durationFrames: 0 };
+
+    entries.push({
+      scene,
+      from,
+      mountedDuration,
+      overlapOut,
+      transitionIn,
+      transitionOut,
+    });
+  }
+
+  return entries;
+}
+
+function shiftFrame(frame: number, delta: number, minVal: number = 0): number {
+  return Math.max(minVal, Math.round(frame + delta));
+}
+
+function applyOffsetAndSlotsToWords(
+  words: readonly TimedWord[],
+  offsetFrames: number,
+  textSlots: Record<string, string>
+): TimedWord[] {
+  return words.map((w) => {
+    const resolvedText =
+      w.textSlotId && textSlots[w.textSlotId] !== undefined
+        ? textSlots[w.textSlotId]
+        : w.text;
+    const nextAt = shiftFrame(w.atFrame, offsetFrames, 0);
+    const nextEnd =
+      w.endFrame !== undefined
+        ? Math.max(nextAt + 1, shiftFrame(w.endFrame, offsetFrames, 1))
+        : undefined;
+    return {
+      ...w,
+      text: resolvedText,
+      atFrame: nextAt,
+      ...(nextEnd !== undefined ? { endFrame: nextEnd } : {}),
+    };
+  });
+}
+
+/**
+ * Applies real-time `lyricsOffsetFrames` and `textSlotId` overrides across every scene module
+ * without mutating the original blueprint or shifting Track A1 audio.
+ */
+export function applyLyricsOffsetAndSlotsToScene(
+  scene: Scene,
+  offsetFrames: number,
+  textSlots: Record<string, string>
+): Scene {
+  const hasOffset = offsetFrames !== 0;
+  const propsAny = scene.props as Record<string, unknown>;
+  let changed = false;
+  const nextProps: Record<string, unknown> = { ...propsAny };
+
+  if (Array.isArray(propsAny.words)) {
+    nextProps.words = applyOffsetAndSlotsToWords(
+      propsAny.words as TimedWord[],
+      offsetFrames,
+      textSlots
+    );
+    changed = true;
+  }
+
+  if (scene.module === "SYNCED_LYRICS_VIEW") {
+    nextProps.lines = scene.props.lines.map((line) => {
+      const nextStart = shiftFrame(line.startFrame, offsetFrames, 0);
+      const nextEnd = Math.max(
+        nextStart + 1,
+        shiftFrame(line.endFrame, offsetFrames, 1)
+      );
+      const resolvedText =
+        line.textSlotId && textSlots[line.textSlotId] !== undefined
+          ? textSlots[line.textSlotId]
+          : line.text;
+      return {
+        ...line,
+        text: resolvedText,
+        startFrame: nextStart,
+        endFrame: nextEnd,
+      };
+    });
+    changed = true;
+  } else if (scene.module === "NOTES_STORY_TYPING" && hasOffset) {
+    nextProps.lines = scene.props.lines.map((line) => {
+      const nextStart = shiftFrame(line.startFrame, offsetFrames, 0);
+      const nextEnd = Math.max(
+        nextStart + 1,
+        shiftFrame(line.endFrame, offsetFrames, 1)
+      );
+      return { ...line, startFrame: nextStart, endFrame: nextEnd };
+    });
+    changed = true;
+  } else if (scene.module === "POPART_SPEECH_STARBURST" && hasOffset) {
+    nextProps.bubbles = scene.props.bubbles.map((b) => {
+      const nextAt = shiftFrame(b.atFrame, offsetFrames, 0);
+      const nextEnd =
+        b.endFrame !== undefined
+          ? Math.max(nextAt + 1, shiftFrame(b.endFrame, offsetFrames, 1))
+          : undefined;
+      return {
+        ...b,
+        atFrame: nextAt,
+        ...(nextEnd !== undefined ? { endFrame: nextEnd } : {}),
+      };
+    });
+    changed = true;
+  } else if (scene.module === "IOS_CHAT_NOTIFICATION" && hasOffset) {
+    nextProps.messages = scene.props.messages.map((m) => ({
+      ...m,
+      atFrame: shiftFrame(m.atFrame, offsetFrames, 0),
+    }));
+    changed = true;
+  } else if (scene.module === "FREEFORM_MOTION_CANVAS" && hasOffset) {
+    nextProps.layers = scene.props.layers.map((layer) => {
+      if (layer.type !== "text" && layer.type !== "stamp_badge") {
+        return layer;
+      }
+      const nextStart = shiftFrame(layer.startFrame, offsetFrames, 0);
+      const nextEnd = Math.max(
+        nextStart + 1,
+        shiftFrame(layer.endFrame, offsetFrames, 1)
+      );
+      const nextKfs = layer.keyframes.map((kf) => ({
+        ...kf,
+        frame: shiftFrame(kf.frame, offsetFrames, 0),
+      }));
+      return {
+        ...layer,
+        startFrame: nextStart,
+        endFrame: nextEnd,
+        keyframes: nextKfs,
+      };
+    });
+    changed = true;
+  }
+
+  if (!changed) {
+    return scene;
+  }
+  return {
+    ...scene,
+    props: nextProps,
+  } as Scene;
+}
 
 function renderSceneModule(scene: Scene, context: SceneRenderContext): React.ReactNode {
   switch (scene.module) {
@@ -226,22 +462,43 @@ export const MasterComposition: React.FC<MasterCompositionProps> = ({
 
   const mergedColorGrade = customProps?.colorGrade ?? blueprint.colorGrade;
 
-  const sortedScenes = useMemo(() => {
+  const lyricsOffsetFrames = useMemo(() => {
+    const ms = customProps?.lyricsOffsetMs;
+    if (typeof ms !== "number" || !Number.isFinite(ms)) return 0;
+    const clampedMs = Math.max(-1000, Math.min(1000, ms));
+    return Math.round((clampedMs / 1000) * fps);
+  }, [customProps?.lyricsOffsetMs, fps]);
+
+  const scheduledScenes = useMemo(() => {
     const overrides = customProps?.sceneOverrides;
-    return [...blueprint.scenes]
-      .sort((a, b) => a.startFrame - b.startFrame)
-      .map((scene) => {
-        const ov = overrides?.[scene.id];
-        if (!ov) return scene;
-        return {
-          ...scene,
-          camera: ov.camera ? { ...scene.camera, ...ov.camera } : scene.camera,
-          transitionOut: ov.transitionOut
-            ? { ...scene.transitionOut, ...ov.transitionOut }
-            : scene.transitionOut,
-        };
-      });
-  }, [blueprint.scenes, customProps?.sceneOverrides]);
+    const preparedScenes = blueprint.scenes.map((rawScene) => {
+      const ov = overrides?.[rawScene.id];
+      const withOverride = ov
+        ? {
+            ...rawScene,
+            camera: ov.camera ? { ...rawScene.camera, ...ov.camera } : rawScene.camera,
+            transitionOut: ov.transitionOut
+              ? { ...rawScene.transitionOut, ...ov.transitionOut }
+              : rawScene.transitionOut,
+          }
+        : rawScene;
+      return applyLyricsOffsetAndSlotsToScene(
+        withOverride,
+        lyricsOffsetFrames,
+        resolvedSlots.texts
+      );
+    });
+    return computeZeroDriftSceneSchedule(
+      preparedScenes,
+      blueprint.meta.durationInFrames
+    );
+  }, [
+    blueprint.scenes,
+    blueprint.meta.durationInFrames,
+    customProps?.sceneOverrides,
+    lyricsOffsetFrames,
+    resolvedSlots.texts,
+  ]);
 
   return (
     <AbsoluteFill
@@ -265,36 +522,8 @@ export const MasterComposition: React.FC<MasterCompositionProps> = ({
         colorGrade={mergedColorGrade}
         beatFrames={blueprint.meta.beatFrames}
       >
-        {sortedScenes.map((scene, idx) => {
-          const prevScene = idx > 0 ? sortedScenes[idx - 1] : undefined;
-          const hasNextScene = idx < sortedScenes.length - 1;
-
-          const transitionIn =
-            prevScene && prevScene.transitionOut.type !== "cut"
-              ? {
-                  type: prevScene.transitionOut.type,
-                  durationFrames: clampTransitionOverlap(
-                    prevScene.transitionOut.durationFrames
-                  ),
-                }
-              : undefined;
-
-          // Rule 4: Extend outgoing scene by 10–18 overlap frames so outgoing & incoming
-          // scenes physically overlap simultaneously during the whip/dissolve transition.
-          const overlapOut =
-            hasNextScene && scene.transitionOut.type !== "cut"
-              ? clampTransitionOverlap(scene.transitionOut.durationFrames)
-              : 0;
-
-          const effectiveTransitionOut =
-            overlapOut > 0
-              ? {
-                  type: scene.transitionOut.type,
-                  durationFrames: overlapOut,
-                }
-              : { type: "cut" as const, durationFrames: 0 };
-
-          const mountedDuration = scene.durationInFrames + overlapOut;
+        {scheduledScenes.map((entry) => {
+          const { scene, from, mountedDuration, transitionIn, transitionOut } = entry;
 
           const colors = resolveSceneColors(
             mergedTheme,
@@ -306,8 +535,9 @@ export const MasterComposition: React.FC<MasterCompositionProps> = ({
             theme: mergedTheme,
             slots: resolvedSlots,
             sceneDurationInFrames: scene.durationInFrames,
-            sceneStartFrame: scene.startFrame,
+            sceneStartFrame: from,
             beatFrames: blueprint.meta.beatFrames,
+            lyricsOffsetFrames,
             backgroundColor: colors.backgroundColor,
             foregroundColor: colors.foregroundColor,
             isDarkSurface: colors.isDarkSurface,
@@ -318,18 +548,18 @@ export const MasterComposition: React.FC<MasterCompositionProps> = ({
             <Sequence
               key={scene.id}
               name={`${scene.id} (${scene.module})`}
-              from={scene.startFrame}
+              from={from}
               durationInFrames={mountedDuration}
             >
               <TransitionWrapper
                 durationInFrames={mountedDuration}
                 transitionIn={transitionIn}
-                transitionOut={effectiveTransitionOut}
+                transitionOut={transitionOut}
               >
                 <CameraRig
                   camera={scene.camera}
                   durationInFrames={scene.durationInFrames}
-                  sceneStartFrame={scene.startFrame}
+                  sceneStartFrame={from}
                   beatFrames={blueprint.meta.beatFrames}
                 >
                   {renderSceneModule(scene, context)}

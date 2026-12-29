@@ -45,6 +45,7 @@ export const NotebookStampCollage: React.FC<NotebookStampCollageProps> = ({
     context.slots,
     props.photoSlot
   );
+  const hasPhoto = Boolean(photoUrl && photoUrl.trim().length > 0);
   const resolvedStampText =
     (props.stampTextSlot && context.slots.texts[props.stampTextSlot]) ||
     props.stampText;
@@ -128,9 +129,10 @@ export const NotebookStampCollage: React.FC<NotebookStampCollageProps> = ({
         <AbsoluteFill
           style={{
             display: "flex",
-            flexDirection: isLandscape ? "row" : "column",
+            flexDirection: isLandscape && hasPhoto ? "row" : "column",
             alignItems: "center",
-            justifyContent: "space-between",
+            justifyContent: hasPhoto ? "space-between" : "center",
+            gap: hasPhoto ? 0 : 48,
             padding: isLandscape
               ? `${Math.round(height * 0.08)}px ${Math.round(width * 0.09)}px`
               : `${Math.round(height * 0.08)}px ${Math.round(width * 0.07)}px`,
@@ -142,11 +144,11 @@ export const NotebookStampCollage: React.FC<NotebookStampCollageProps> = ({
               position: "relative",
               display: "flex",
               flexDirection: "column",
-              alignItems: isLandscape ? "flex-start" : "center",
+              alignItems: isLandscape && hasPhoto ? "flex-start" : "center",
               justifyContent: "center",
               gap: 16,
-              zIndex: 5,
-              flex: isLandscape ? "0 0 42%" : "0 0 auto",
+              zIndex: 10,
+              flex: isLandscape && hasPhoto ? "0 0 42%" : "0 0 auto",
             }}
           >
             <RubberStampText
@@ -183,79 +185,89 @@ export const NotebookStampCollage: React.FC<NotebookStampCollageProps> = ({
               </div>
             )}
 
-            {/* In landscape, place words neatly under the stamp on the left column */}
-            {isLandscape && activeWords.length > 0 && (
+            {/* In landscape with photo, place words neatly under the stamp on the left column */}
+            {isLandscape && hasPhoto && activeWords.length > 0 && (
               <div
                 style={{
                   position: "relative",
                   marginTop: 22,
                   display: "flex",
-                  flexWrap: "wrap",
-                  gap: 14,
-                  alignItems: "center",
-                  justifyContent: "flex-start",
+                  flexDirection: "column",
+                  alignItems: "flex-start",
+                  gap: 10,
                 }}
               >
-                {activeWords.map((w, idx) => (
-                  <KineticText
-                    key={`${w.text}-${idx}`}
-                    word={{
-                      ...w,
-                      textStyle: w.textStyle === "solid" ? "sticker_outline" : w.textStyle,
-                    }}
-                    font={context.theme.fontHeading}
-                    fontSize={wordFontSize}
-                    textColor="#181512"
-                    accentColor={context.theme.accentColor}
-                    align="left"
-                  />
-                ))}
+                <div
+                  style={{
+                    position: "relative",
+                    zIndex: 10,
+                    display: "flex",
+                    flexWrap: "wrap",
+                    gap: 14,
+                    alignItems: "center",
+                    justifyContent: "flex-start",
+                  }}
+                >
+                  {activeWords.map((w, idx) => (
+                    <KineticText
+                      key={`${w.text}-${idx}`}
+                      word={{
+                        ...w,
+                        textStyle: w.textStyle === "solid" ? "sticker_outline" : w.textStyle,
+                      }}
+                      font={context.theme.fontHeading}
+                      fontSize={wordFontSize}
+                      textColor="#181512"
+                      accentColor={context.theme.accentColor}
+                      align="left"
+                    />
+                  ))}
+                </div>
                 <PencilScribbleAction
                   startFrame={props.scribbleAtFrame}
                   durationFrames={26}
                   mode="underline_zigzag"
                   width={Math.round(width * 0.34)}
-                  height={92}
+                  height={54}
                   strokeColor={props.stampColor}
-                  strokeWidth={9}
+                  strokeWidth={8}
                   pencilAssetUrl={pencilUrl}
                   style={{
-                    position: "absolute",
-                    left: -10,
-                    bottom: -44,
-                    zIndex: 12,
+                    position: "relative",
+                    marginTop: 4,
+                    zIndex: 2,
                   }}
                 />
               </div>
             )}
           </div>
 
-          {/* Center / Right Visual Focal: StarburstBadge + Subject StickerCutout */}
-          <div
-            style={{
-              position: "relative",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              width: starburstSize,
-              height: starburstSize,
-              zIndex: 3,
-            }}
-          >
-            <div style={{ position: "absolute" }}>
-              <StarburstBadge
-                size={starburstSize}
-                points={16}
-                innerRatio={0.64}
-                fillColor={props.starburstColor}
-                outerOutlineColor="#FFFFFF"
-                inkOutlineColor="#141210"
-                startFrame={14}
-                spinDegPerSec={12}
-              />
-            </div>
+          {/* Center / Right Visual Focal: ONLY render StarburstBadge + Subject when a real photo exists */}
+          {hasPhoto && photoUrl && (
+            <div
+              style={{
+                position: "relative",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                width: starburstSize,
+                height: starburstSize,
+                zIndex: 3,
+              }}
+            >
+              <div style={{ position: "absolute" }}>
+                <StarburstBadge
+                  size={starburstSize}
+                  points={16}
+                  innerRatio={0.64}
+                  fillColor={props.starburstColor}
+                  outerOutlineColor="#FFFFFF"
+                  inkOutlineColor="#141210"
+                  startFrame={14}
+                  spinDegPerSec={12}
+                />
+              </div>
 
-            {photoUrl && (
               <div
                 style={{
                   position: "relative",
@@ -306,11 +318,11 @@ export const NotebookStampCollage: React.FC<NotebookStampCollageProps> = ({
                   )}
                 </StickerCutout>
               </div>
-            )}
-          </div>
+            </div>
+          )}
 
-          {/* Bottom Portrait/Square/4:5 Words + Animated Pencil Scribble Underline */}
-          {!isLandscape && (
+          {/* Bottom Portrait/Square/4:5 (or no-photo centered) Words + Non-Overlapping Pencil Scribble Underline */}
+          {(!isLandscape || !hasPhoto) && (
             <div
               style={{
                 position: "relative",
@@ -318,6 +330,7 @@ export const NotebookStampCollage: React.FC<NotebookStampCollageProps> = ({
                 flexDirection: "column",
                 alignItems: "center",
                 justifyContent: "center",
+                gap: 12,
                 minHeight: Math.round(height * 0.18),
                 width: "100%",
                 zIndex: 8,
@@ -325,6 +338,8 @@ export const NotebookStampCollage: React.FC<NotebookStampCollageProps> = ({
             >
               <div
                 style={{
+                  position: "relative",
+                  zIndex: 10,
                   display: "flex",
                   flexWrap: "wrap",
                   alignItems: "center",
@@ -352,17 +367,15 @@ export const NotebookStampCollage: React.FC<NotebookStampCollageProps> = ({
                 startFrame={props.scribbleAtFrame}
                 durationFrames={26}
                 mode="underline_zigzag"
-                width={Math.round(width * 0.64)}
-                height={96}
+                width={Math.round(width * 0.62)}
+                height={56}
                 strokeColor={props.stampColor}
-                strokeWidth={9}
+                strokeWidth={8}
                 pencilAssetUrl={pencilUrl}
                 style={{
-                  position: "absolute",
-                  bottom: -8,
-                  left: "50%",
-                  transform: "translateX(-50%)",
-                  zIndex: 12,
+                  position: "relative",
+                  marginTop: 4,
+                  zIndex: 2,
                 }}
               />
             </div>

@@ -48,6 +48,7 @@ class ScrapedMedia:
     audio_filename: Optional[str]
     source_title: str
     duration_hint_sec: Optional[float] = None
+    audio_local_path: Optional[Path] = None
 
 
 def _resolve_local_video_source(video_source: str) -> Optional[Path]:
@@ -319,6 +320,7 @@ async def scrape_reference_video(job_id: str, video_source: str) -> ScrapedMedia
         audio_filename=audio_filename,
         source_title=title,
         duration_hint_sec=duration_hint,
+        audio_local_path=saved_audio_path,
     )
 
 
