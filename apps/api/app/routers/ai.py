@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.core.deps import require_premium_user
+from app.core.deps import require_premium_or_admin
 from app.models import (
     AIJob,
     AIJobMode,
@@ -127,7 +127,7 @@ async def get_ai_pipeline_health(
 @router.post("/storyboard", response_model=StoryboardDraft)
 async def create_ai_storyboard(
     body: AIStoryboardRequest,
-    premium_user: User = Depends(require_premium_user),
+    premium_user: User = Depends(require_premium_or_admin),
     db: AsyncSession = Depends(get_db),
 ) -> StoryboardDraft:
     """Generate an editable scene-by-scene storyboard draft (PROMPT / HYBRID)."""
@@ -161,7 +161,7 @@ async def create_ai_storyboard(
 )
 async def start_ai_generate_job(
     body: AIGenerateRequest,
-    premium_user: User = Depends(require_premium_user),
+    premium_user: User = Depends(require_premium_or_admin),
     db: AsyncSession = Depends(get_db),
 ) -> AIJobResponse:
     """Validate PREMIUM + AI quota, deduct 1 quota atomically, and dispatch to ARQ or inline fallback."""
@@ -248,7 +248,7 @@ async def start_ai_generate_job(
 
 @router.get("/jobs", response_model=list[AIJobResponse])
 async def list_my_ai_jobs(
-    premium_user: User = Depends(require_premium_user),
+    premium_user: User = Depends(require_premium_or_admin),
     db: AsyncSession = Depends(get_db),
 ) -> list[AIJobResponse]:
     await recover_stale_ai_jobs(db)
@@ -265,7 +265,7 @@ async def list_my_ai_jobs(
 @router.get("/jobs/{job_id}", response_model=AIJobResponse)
 async def get_ai_job(
     job_id: UUID,
-    premium_user: User = Depends(require_premium_user),
+    premium_user: User = Depends(require_premium_or_admin),
     db: AsyncSession = Depends(get_db),
 ) -> AIJobResponse:
     await recover_stale_ai_jobs(db, job_id=job_id)
@@ -287,7 +287,7 @@ async def get_ai_job(
 @router.post("/jobs/{job_id}/cancel", response_model=AIJobCancelResponse)
 async def cancel_ai_job(
     job_id: UUID,
-    premium_user: User = Depends(require_premium_user),
+    premium_user: User = Depends(require_premium_or_admin),
     db: AsyncSession = Depends(get_db),
 ) -> AIJobCancelResponse:
     """Cancel an active/queued AI job and idempotently refund 1 AI quota."""

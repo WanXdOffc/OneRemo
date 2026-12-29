@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ArrowUpRight, LogOut } from "lucide-react";
+import { ArrowUpRight, Lock, LogOut } from "lucide-react";
 import { useAuthModal } from "@/components/auth/auth-modal-context";
 import { useAuth } from "@/components/providers/auth-provider";
 import { cn } from "@/lib/utils";
@@ -75,6 +75,20 @@ export function PublicNavbar() {
               )}
             >
               AI Studio
+            </Link>
+          )}
+          {isAuthenticated && user?.role === "ADMIN" && (
+            <Link
+              href="/admin"
+              className={cn(
+                "inline-flex items-center gap-1.5 border border-white/[0.1] bg-[#0F1115] px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] transition-colors",
+                pathname.startsWith("/admin")
+                  ? "border-[#E6FF2A] text-[#E6FF2A]"
+                  : "text-[#8A909E] hover:border-white/25 hover:text-[#F4F5F7]"
+              )}
+            >
+              <Lock className="h-2.5 w-2.5" />
+              Admin Panel
             </Link>
           )}
         </nav>

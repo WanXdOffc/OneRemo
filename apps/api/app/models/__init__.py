@@ -1,5 +1,6 @@
 from app.models.models import (
     AcquiredVia,
+    AdminAuditLog,
     AIJob,
     AIJobMode,
     AIJobStatus,
@@ -14,9 +15,11 @@ from app.models.models import (
     RecipeType,
     RenderJob,
     RenderJobStatus,
+    SystemSetting,
     Template,
     TemplateCategory,
     TemplateSourceType,
+    TemplateStatus,
     Transaction,
     TransactionItemType,
     TransactionStatus,
@@ -24,10 +27,13 @@ from app.models.models import (
     UserAsset,
     UserRole,
     UserTemplate,
+    Voucher,
+    VoucherDiscountType,
 )
 
 __all__ = [
     "AcquiredVia",
+    "AdminAuditLog",
     "AIJob",
     "AIJobMode",
     "AIJobStatus",
@@ -42,9 +48,11 @@ __all__ = [
     "RecipeType",
     "RenderJob",
     "RenderJobStatus",
+    "SystemSetting",
     "Template",
     "TemplateCategory",
     "TemplateSourceType",
+    "TemplateStatus",
     "Transaction",
     "TransactionItemType",
     "TransactionStatus",
@@ -52,4 +60,6 @@ __all__ = [
     "UserAsset",
     "UserRole",
     "UserTemplate",
+    "Voucher",
+    "VoucherDiscountType",
 ]

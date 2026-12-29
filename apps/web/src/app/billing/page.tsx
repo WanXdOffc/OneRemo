@@ -16,6 +16,7 @@ import {
 import {
   api,
   type BillingSummaryResponse,
+  type PublicPricingResponse,
   type TransactionResponse,
 } from "@/lib/api";
 import { formatIdr, formatRelativeDate } from "@/lib/format";
@@ -45,6 +46,9 @@ function getTxItemTitle(tx: TransactionResponse): string {
 function BillingContent() {
   const { refreshUser } = useAuth();
   const [summary, setSummary] = useState<BillingSummaryResponse | null>(null);
+  const [livePricing, setLivePricing] = useState<PublicPricingResponse | null>(
+    null
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [checkoutTarget, setCheckoutTarget] = useState<CheckoutTarget | null>(
@@ -53,8 +57,12 @@ function BillingContent() {
 
   const loadSummary = useCallback(async () => {
     try {
-      const data = await api.billing.summary();
+      const [data, pricingData] = await Promise.all([
+        api.billing.summary(),
+        api.pricing.get().catch(() => null),
+      ]);
       setSummary(data);
+      if (pricingData) setLivePricing(pricingData);
       setError(null);
     } catch (err) {
       setError(
@@ -152,26 +160,50 @@ function BillingContent() {
                         . Termasuk akses penuh AI Studio (/create).
                       </>
                     ) : (
-                      "Upgrade ke Premium untuk membuka AI Studio (TikTok Link + Prompt + Upload Aset), 30x AI Generate, & +50x Render MP4."
+                      `Upgrade ke Premium untuk membuka AI Studio (TikTok Link + Prompt + Upload Aset), ${livePricing?.premium_monthly.ai_quota ?? summary.premium_monthly_ai_quota}x AI Generate, & +${livePricing?.premium_monthly.render_quota ?? summary.premium_monthly_render_quota}x Render MP4.`
                     )}
                   </p>
 
-                  <Button
-                    type="button"
-                    size="sm"
-                    className="w-full"
-                    variant={isPremium ? "outline" : "default"}
-                    onClick={() =>
-                      setCheckoutTarget({
-                        kind: "premium",
-                        priceIdr: summary.premium_monthly_price_idr,
-                      })
-                    }
-                  >
-                    {isPremium
-                      ? `Perpanjang +30 Hari (${formatIdr(summary.premium_monthly_price_idr)})`
-                      : `Upgrade Premium — ${formatIdr(summary.premium_monthly_price_idr)}`}
-                  </Button>
+                  {(() => {
+                    const activePremiumPrice =
+                      livePricing?.premium_monthly.price_idr ??
+                      summary.premium_monthly_price_idr;
+                    const originalPremiumPrice =
+                      livePricing?.premium_monthly.original_price_idr ?? 0;
+                    const premiumEnabled =
+                      livePricing?.premium_monthly.is_active ?? true;
+                    return (
+                      <div className="space-y-2">
+                        {originalPremiumPrice > activePremiumPrice && (
+                          <p className="font-mono-tabular text-[11px] text-muted-foreground">
+                            Harga normal{" "}
+                            <span className="line-through">
+                              {formatIdr(originalPremiumPrice)}
+                            </span>
+                          </p>
+                        )}
+                        <Button
+                          type="button"
+                          size="sm"
+                          className="w-full"
+                          disabled={!premiumEnabled}
+                          variant={isPremium ? "outline" : "default"}
+                          onClick={() =>
+                            setCheckoutTarget({
+                              kind: "premium",
+                              priceIdr: activePremiumPrice,
+                            })
+                          }
+                        >
+                          {!premiumEnabled
+                            ? "Paket Premium Nonaktif Sementara"
+                            : isPremium
+                              ? `Perpanjang +30 Hari (${formatIdr(activePremiumPrice)})`
+                              : `Upgrade Premium — ${formatIdr(activePremiumPrice)}`}
+                        </Button>
+                      </div>
+                    );
+                  })()}
                 </CardContent>
               </Card>
 

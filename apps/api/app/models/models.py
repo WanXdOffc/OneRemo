@@ -30,13 +30,27 @@ from app.core.database import Base
 
 
 class UserRole(str, enum.Enum):
-    USER = "USER"
+    FREE = "FREE"
+    PREMIUM = "PREMIUM"
     ADMIN = "ADMIN"
+    # Legacy alias retained for backward compatibility with existing rows/tests
+    USER = "USER"
 
 
 class PlanType(str, enum.Enum):
     FREE = "FREE"
     PREMIUM = "PREMIUM"
+
+
+class TemplateStatus(str, enum.Enum):
+    DRAFT = "DRAFT"
+    PUBLISHED = "PUBLISHED"
+    ARCHIVED = "ARCHIVED"
+
+
+class VoucherDiscountType(str, enum.Enum):
+    PERCENT = "PERCENT"
+    FIXED_IDR = "FIXED_IDR"
 
 
 class AssetFileType(str, enum.Enum):
@@ -153,8 +167,8 @@ class User(Base):
     role: Mapped[UserRole] = mapped_column(
         SAEnum(UserRole, name="user_role"),
         nullable=False,
-        default=UserRole.USER,
-        server_default=UserRole.USER.value,
+        default=UserRole.FREE,
+        server_default=UserRole.FREE.value,
     )
     plan: Mapped[PlanType] = mapped_column(
         SAEnum(PlanType, name="plan_type"),
@@ -163,6 +177,16 @@ class User(Base):
         server_default=PlanType.FREE.value,
     )
     plan_expires_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    premium_expires_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    is_banned: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
+    ban_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    banned_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
     ai_quota_left: Mapped[int] = mapped_column(
@@ -243,8 +267,23 @@ class Template(Base):
     is_public_store: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"
     )
+    is_featured: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
+    status: Mapped[TemplateStatus] = mapped_column(
+        SAEnum(TemplateStatus, name="template_status"),
+        nullable=False,
+        default=TemplateStatus.PUBLISHED,
+        server_default=TemplateStatus.PUBLISHED.value,
+    )
+    sort_order: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
     price_idr: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, server_default="0"
+    )
+    original_price_idr: Mapped[Optional[int]] = mapped_column(
+        Integer, nullable=True
     )
     preview_video_url: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     thumbnail_url: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
@@ -447,6 +486,11 @@ class Transaction(Base):
         UUID(as_uuid=True), ForeignKey("templates.id", ondelete="SET NULL"), nullable=True
     )
     amount_idr: Mapped[int] = mapped_column(Integer, nullable=False)
+    amount_paid: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    voucher_code: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    plan_snapshot_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSONB, nullable=True
+    )
     status: Mapped[TransactionStatus] = mapped_column(
         SAEnum(TransactionStatus, name="transaction_status"),
         nullable=False,
@@ -587,3 +631,86 @@ class RecipeFeedback(Base):
     )
 
     recipe: Mapped["AIMotionRecipe"] = relationship(back_populates="feedbacks")
+
+
+# =============================================================================
+# 11. system_settings (Live Dynamic Pricing, Quotas & Retention Policies)
+# =============================================================================
+
+
+class SystemSetting(Base):
+    __tablename__ = "system_settings"
+
+    key: Mapped[str] = mapped_column(String(120), primary_key=True)
+    value_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    updated_by: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        onupdate=func.now(),
+    )
+
+
+# =============================================================================
+# 12. vouchers (Promo & Discount Codes)
+# =============================================================================
+
+
+class Voucher(Base):
+    __tablename__ = "vouchers"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    code: Mapped[str] = mapped_column(
+        String(64), unique=True, nullable=False, index=True
+    )
+    discount_type: Mapped[VoucherDiscountType] = mapped_column(
+        SAEnum(VoucherDiscountType, name="voucher_discount_type"), nullable=False
+    )
+    discount_value: Mapped[int] = mapped_column(Integer, nullable=False)
+    max_uses: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    used_count: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    expires_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="true"
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+# =============================================================================
+# 13. admin_audit_logs (Immutable Trail of All Admin Mutations)
+# =============================================================================
+
+
+class AdminAuditLog(Base):
+    __tablename__ = "admin_audit_logs"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    admin_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    action: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
+    target_type: Mapped[str] = mapped_column(String(40), nullable=False, index=True)
+    target_id: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
+    before_json: Mapped[Optional[dict[str, Any]]] = mapped_column(JSONB, nullable=True)
+    after_json: Mapped[Optional[dict[str, Any]]] = mapped_column(JSONB, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now(), index=True
+    )

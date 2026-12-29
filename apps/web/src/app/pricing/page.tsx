@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -11,6 +11,8 @@ import {
   Terminal,
   Zap,
 } from "lucide-react";
+import { api, type PublicPricingResponse } from "@/lib/api";
+import { formatIdr } from "@/lib/format";
 import { useAuthModal } from "@/components/auth/auth-modal-context";
 import {
   CheckoutModal,
@@ -23,58 +25,105 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-const COMPARISON_ROWS: {
-  feature: string;
-  satuan: string | boolean;
-  premium: string | boolean;
-}[] = [
-  {
-    feature: "Akses Katalog Template Store",
-    satuan: "Bayar per template (permanen)",
-    premium: "Bisa beli satuan + buat tak terbatas via AI",
-  },
-  {
-    feature: "Web Studio Editor Real-Time 60fps",
-    satuan: true,
-    premium: true,
-  },
-  {
-    feature: "Bonus Kuota Render MP4",
-    satuan: "5x Render per template dibeli",
-    premium: "50x Render MP4 / bulan",
-  },
-  {
-    feature: "Top-Up Kuota Render Tambahan",
-    satuan: true,
-    premium: true,
-  },
-  {
-    feature: "AI Template Studio (/create) dari Link TikTok",
-    satuan: false,
-    premium: "30x AI Generate / bulan",
-  },
-  {
-    feature: "AI Generate dari Prompt & Mode Hybrid",
-    satuan: false,
-    premium: true,
-  },
-  {
-    feature: "Upload Aset Kustom (Frame HP, Stiker, Logo, Audio)",
-    satuan: "Di Studio Editor",
-    premium: "Di Studio & AI Prompt Pipeline",
-  },
-  {
-    feature: "Auto-Refund Kuota Jika Render/AI Gagal",
-    satuan: true,
-    premium: true,
-  },
-];
-
 export default function PricingPage() {
   const { isAuthenticated, user } = useAuth();
   const { openAuthModal } = useAuthModal();
+  const [pricing, setPricing] = useState<PublicPricingResponse | null>(null);
   const [checkoutTarget, setCheckoutTarget] = useState<CheckoutTarget | null>(
     null
+  );
+
+  useEffect(() => {
+    let active = true;
+    api.pricing
+      .get()
+      .then((data) => {
+        if (active) setPricing(data);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const premium = pricing?.premium_monthly ?? {
+    price_idr: 149000,
+    original_price_idr: 199000,
+    ai_quota: 50,
+    render_quota: 50,
+    max_duration_sec: 60,
+    is_active: true,
+  };
+  const freeDefaults = pricing?.free_defaults ?? {
+    ai_quota: 1,
+    render_quota: 3,
+    max_duration_sec: 30,
+  };
+  const retentionHours = pricing?.retention_policy.render_mp4_hours ?? 48;
+  const bonusRenders = pricing?.single_template_bonus_renders ?? 5;
+  const starterPack = pricing?.quota_packs?.[0] ?? {
+    pack_id: "render_10",
+    label: "Starter +10 Render",
+    renders: 10,
+    amount_idr: 15000,
+    description: "Tambahan 10x kuota Render MP4 60fps.",
+  };
+
+  const comparisonRows = useMemo(
+    () => [
+      {
+        feature: "Akses Katalog Template Store",
+        satuan: "Bayar per template (permanen)",
+        premium: "Bisa beli satuan + buat tak terbatas via AI",
+      },
+      {
+        feature: "Web Studio Editor Real-Time 60fps",
+        satuan: true,
+        premium: true,
+      },
+      {
+        feature: "Bonus Kuota Render MP4",
+        satuan: `${bonusRenders}x Render per template dibeli`,
+        premium: `${premium.render_quota}x Render MP4 / bulan`,
+      },
+      {
+        feature: "Durasi Maksimal Video",
+        satuan: `Hingga ${freeDefaults.max_duration_sec} detik`,
+        premium: `Hingga ${premium.max_duration_sec} detik`,
+      },
+      {
+        feature: "Top-Up Kuota Render Tambahan",
+        satuan: true,
+        premium: true,
+      },
+      {
+        feature: "AI Template Studio (/create) dari Link TikTok",
+        satuan: false,
+        premium: `${premium.ai_quota}x AI Generate / bulan`,
+      },
+      {
+        feature: "AI Generate dari Prompt & Mode Hybrid",
+        satuan: false,
+        premium: true,
+      },
+      {
+        feature: "Upload Aset Kustom (Frame HP, Stiker, Logo, Audio)",
+        satuan: "Di Studio Editor",
+        premium: "Di Studio & AI Prompt Pipeline",
+      },
+      {
+        feature: "Auto-Refund Kuota Jika Render/AI Gagal",
+        satuan: true,
+        premium: true,
+      },
+    ],
+    [
+      bonusRenders,
+      freeDefaults.max_duration_sec,
+      premium.ai_quota,
+      premium.max_duration_sec,
+      premium.render_quota,
+    ]
   );
 
   const openOrRedirectLogin = (target: CheckoutTarget) => {
@@ -130,7 +179,8 @@ export default function PricingPage() {
                     </span>
                   </p>
                   <p className="mt-1 text-xs font-medium text-secondary">
-                    Sekali bayar · Akses permanen + Bonus 5x Render MP4
+                    Sekali bayar · Akses permanen + Bonus {bonusRenders}x Render
+                    MP4
                   </p>
                 </div>
               </CardHeader>
@@ -138,9 +188,9 @@ export default function PricingPage() {
               <CardContent className="space-y-3 pt-2">
                 {[
                   "Miliki template secara permanen di Dashboard Anda",
-                  "Langsung dapat bonus 5x kuota Render MP4 60fps",
+                  `Langsung dapat bonus ${bonusRenders}x kuota Render MP4 60fps`,
                   "Edit foto, teks, lirik, potongan kode, warna & audio di browser",
-                  "Bisa Top-Up kuota render tambahan mulai Rp 15.000 (10x render)",
+                  `Bisa Top-Up kuota render tambahan mulai ${formatIdr(starterPack.amount_idr)} (${starterPack.renders}x render)`,
                   "Proteksi auto-refund kuota jika render MP4 gagal",
                 ].map((text) => (
                   <div key={text} className="flex items-start gap-2.5 text-sm">
@@ -177,15 +227,24 @@ export default function PricingPage() {
                   TikTok, Prompt Teks, dan Upload Aset Kustom Anda sendiri.
                 </p>
                 <div className="pt-4">
-                  <p className="font-mono-tabular text-4xl font-bold text-foreground">
-                    Rp 149.000
-                    <span className="font-sans text-sm font-normal text-muted-foreground">
-                      {" "}
-                      / bulan
-                    </span>
-                  </p>
+                  <div className="flex flex-wrap items-baseline gap-3">
+                    <p className="font-mono-tabular text-4xl font-bold text-foreground">
+                      {formatIdr(premium.price_idr)}
+                      <span className="font-sans text-sm font-normal text-muted-foreground">
+                        {" "}
+                        / bulan
+                      </span>
+                    </p>
+                    {premium.original_price_idr > premium.price_idr && (
+                      <span className="font-mono-tabular text-base text-muted-foreground line-through">
+                        {formatIdr(premium.original_price_idr)}
+                      </span>
+                    )}
+                  </div>
                   <p className="mt-1 text-xs font-medium text-accent">
-                    30x AI Generate + 50x Render MP4 60fps setiap bulan
+                    {premium.ai_quota}x AI Generate + {premium.render_quota}x
+                    Render MP4 60fps setiap bulan · maks{" "}
+                    {premium.max_duration_sec}s
                   </p>
                 </div>
               </CardHeader>
@@ -196,7 +255,7 @@ export default function PricingPage() {
                   "Akses eksklusif AI Studio (/create): Link TikTok, Prompt, & Hybrid",
                   "Upload Aset Kustom (Frame HP PNG, Subjek, Stiker, Logo, Audio)",
                   "Tahap Storyboard Preview sebelum Blueprint JSON dikonversi",
-                  "30x kuota AI Generate & 50x kuota Render MP4 60fps/bulan",
+                  `${premium.ai_quota}x kuota AI Generate & ${premium.render_quota}x kuota Render MP4 60fps/bulan`,
                   "Proteksi auto-refund penuh untuk AI Generate maupun Render MP4",
                 ].map((text) => (
                   <div key={text} className="flex items-start gap-2.5 text-sm">
@@ -212,14 +271,20 @@ export default function PricingPage() {
                 type="button"
                 size="lg"
                 className="w-full"
+                disabled={!premium.is_active}
                 onClick={() =>
-                  openOrRedirectLogin({ kind: "premium", priceIdr: 149_000 })
+                  openOrRedirectLogin({
+                    kind: "premium",
+                    priceIdr: premium.price_idr,
+                  })
                 }
               >
-                {user?.plan === "PREMIUM"
-                  ? "Perpanjang Premium (+30 Hari)"
-                  : "Upgrade ke Premium Sekarang"}
-                <ArrowRight className="h-4 w-4" />
+                {!premium.is_active
+                  ? "Paket Premium Sedang Ditutup Sementara"
+                  : user?.plan === "PREMIUM"
+                    ? "Perpanjang Premium (+30 Hari)"
+                    : "Upgrade ke Premium Sekarang"}
+                {premium.is_active && <ArrowRight className="h-4 w-4" />}
               </Button>
             </div>
           </Card>
@@ -249,15 +314,16 @@ export default function PricingPage() {
             onClick={() =>
               openOrRedirectLogin({
                 kind: "quota",
-                packId: "render_10",
-                label: "Starter +10 Render",
-                renders: 10,
-                priceIdr: 15_000,
+                packId: starterPack.pack_id,
+                label: starterPack.label,
+                renders: starterPack.renders,
+                priceIdr: starterPack.amount_idr,
               })
             }
           >
             <Zap className="h-4 w-4 text-accent" />
-            Top-Up +10 Render · Rp 15.000
+            Top-Up +{starterPack.renders} Render ·{" "}
+            {formatIdr(starterPack.amount_idr)}
           </Button>
         </div>
 
@@ -282,7 +348,7 @@ export default function PricingPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {COMPARISON_ROWS.map((row) => (
+                {comparisonRows.map((row) => (
                   <tr key={row.feature}>
                     <td className="px-6 py-4 font-medium text-foreground">
                       {row.feature}
@@ -323,7 +389,8 @@ export default function PricingPage() {
             <strong className="text-foreground">Proteksi Kuota Otomatis:</strong>{" "}
             Jika job render MP4 atau AI Generate berhenti dengan status{" "}
             <code className="font-mono text-xs">FAILED</code>, sistem otomatis
-            mengembalikan kuota Anda. File MP4 tersimpan aman selama 48 jam.
+            mengembalikan kuota Anda. File MP4 tersimpan aman selama{" "}
+            {retentionHours} jam.
           </span>
         </div>
       </main>

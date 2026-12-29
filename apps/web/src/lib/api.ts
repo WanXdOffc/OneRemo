@@ -9,8 +9,11 @@ export const IS_DEV_MODE = process.env.NEXT_PUBLIC_DEV_MODE === "true";
 
 export const AUTH_TOKEN_STORAGE_KEY = "oneremo_access_token";
 
-export type UserRole = "USER" | "ADMIN";
+export type UserRole = "FREE" | "PREMIUM" | "ADMIN" | "USER";
 export type PlanType = "FREE" | "PREMIUM";
+export type TemplateStatus = "DRAFT" | "PUBLISHED" | "ARCHIVED";
+export type VoucherDiscountType = "PERCENT" | "FIXED_IDR";
+export type RecipeStatus = "CANDIDATE" | "VERIFIED" | "REJECTED";
 export type TemplateCategory =
   | "LYRICS"
   | "SHOWCASE"
@@ -65,6 +68,10 @@ export interface UserResponse {
   role: UserRole;
   plan: PlanType;
   plan_expires_at: string | null;
+  premium_expires_at?: string | null;
+  is_banned?: boolean;
+  ban_reason?: string | null;
+  banned_at?: string | null;
   ai_quota_left: number;
   render_quota_left: number;
   created_at: string;
@@ -84,7 +91,11 @@ export interface TemplateSummary {
   category: TemplateCategory;
   source_type: TemplateSourceType;
   is_public_store: boolean;
+  is_featured?: boolean;
+  status?: TemplateStatus;
+  sort_order?: number;
   price_idr: number;
+  original_price_idr?: number | null;
   purchase_count: number;
   preview_video_url: string | null;
   thumbnail_url: string | null;
@@ -161,6 +172,9 @@ export interface TransactionResponse {
   template_title: string | null;
   template_slug: string | null;
   amount_idr: number;
+  amount_paid?: number | null;
+  voucher_code?: string | null;
+  plan_snapshot_json?: Record<string, unknown> | null;
   status: TransactionStatus;
   payment_provider: string;
   payment_ref: string;
@@ -343,6 +357,190 @@ export interface LeaderboardResponse {
   top_creators: LeaderboardCreatorEntry[];
 }
 
+export interface PremiumMonthlyPricing {
+  price_idr: number;
+  original_price_idr: number;
+  ai_quota: number;
+  render_quota: number;
+  max_duration_sec: number;
+  is_active: boolean;
+}
+
+export interface FreeDefaultsPricing {
+  ai_quota: number;
+  render_quota: number;
+  max_duration_sec: number;
+}
+
+export interface RetentionPolicyConfig {
+  render_mp4_hours: number;
+  failed_jobs_days: number;
+}
+
+export interface PublicPricingResponse {
+  premium_monthly: PremiumMonthlyPricing;
+  free_defaults: FreeDefaultsPricing;
+  retention_policy: RetentionPolicyConfig;
+  single_template_bonus_renders: number;
+  quota_packs: QuotaPackResponse[];
+}
+
+export interface AdminOverviewResponse {
+  users_by_role: { FREE: number; PREMIUM: number; ADMIN: number };
+  total_users: number;
+  active_banned_users: number;
+  total_revenue_idr: number;
+  paid_transactions_count: number;
+  store_templates_count: number;
+  total_templates_count: number;
+  recipes_count: number;
+  verified_recipes_count: number;
+  storage_usage_mb: number;
+  ai_jobs_24h: number;
+  render_jobs_24h: number;
+}
+
+export interface AdminUserListResponse {
+  items: UserResponse[];
+  total: number;
+  page: number;
+  page_size: number;
+  total_pages: number;
+}
+
+export interface AdminSystemSettingItem {
+  key: string;
+  value_json: Record<string, unknown>;
+  updated_by: string | null;
+  updated_at: string | null;
+}
+
+export interface AdminSettingsResponse {
+  items: AdminSystemSettingItem[];
+  settings: Record<string, Record<string, unknown>>;
+}
+
+export interface AdminVoucherItem {
+  id: string;
+  code: string;
+  discount_type: VoucherDiscountType;
+  discount_value: number;
+  max_uses: number | null;
+  used_count: number;
+  expires_at: string | null;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface AdminRecipeItem {
+  id: string;
+  source_template_id: string | null;
+  source_project_id: string | null;
+  creator_user_id: string | null;
+  title: string;
+  recipe_type: string;
+  primary_style: string;
+  tags: string[];
+  visual_description: string;
+  status: RecipeStatus;
+  quality_score: number;
+  usage_count: number;
+  upvotes: number;
+  downvotes: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ModerationProjectItem {
+  id: string;
+  user_id: string;
+  user_email: string | null;
+  user_name: string | null;
+  user_is_banned: boolean;
+  template_id: string;
+  title: string;
+  preview_urls: string[];
+  render_count: number;
+  latest_render_mp4_url: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ModerationAssetItem {
+  id: string;
+  user_id: string;
+  user_email: string | null;
+  user_name: string | null;
+  user_is_banned: boolean;
+  file_type: "IMAGE" | "VIDEO" | "AUDIO";
+  role: string;
+  original_name: string;
+  storage_key: string;
+  public_url: string;
+  cutout_url: string | null;
+  created_at: string;
+}
+
+export interface ModerationRenderItem {
+  id: string;
+  user_id: string;
+  user_email: string | null;
+  project_id: string;
+  status: string;
+  output_mp4_url: string | null;
+  expires_at: string | null;
+  created_at: string;
+}
+
+export interface ModerationMediaResponse {
+  projects: ModerationProjectItem[];
+  assets: ModerationAssetItem[];
+  renders: ModerationRenderItem[];
+}
+
+export interface StorageCategoryStats {
+  count: number;
+  size_mb: number;
+  sample_paths: string[];
+}
+
+export interface StorageAuditResponse {
+  retention_policy: RetentionPolicyConfig;
+  temp_scrape: StorageCategoryStats;
+  expired_renders: StorageCategoryStats;
+  orphan_files: StorageCategoryStats;
+  old_failed_ai_jobs_count: number;
+  old_failed_render_jobs_count: number;
+  total_reclaimable_mb: number;
+}
+
+export interface MaintenanceCleanupResponse {
+  deleted_files_count: number;
+  freed_mb: number;
+  deleted_db_rows: number;
+  details: Record<string, number>;
+}
+
+export interface AuditLogItem {
+  id: string;
+  admin_id: string;
+  admin_email: string | null;
+  admin_name: string | null;
+  action: string;
+  target_type: string;
+  target_id: string | null;
+  before_json: Record<string, unknown> | null;
+  after_json: Record<string, unknown> | null;
+  created_at: string;
+}
+
+export interface AuditLogListResponse {
+  items: AuditLogItem[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
 export class ApiError extends Error {
   status: number;
   detail: string;
@@ -407,6 +605,10 @@ async function request<T>(
       const errBody = await response.json();
       if (typeof errBody?.detail === "string") {
         detail = errBody.detail;
+      } else if (errBody?.detail && typeof errBody.detail === "object" && !Array.isArray(errBody.detail)) {
+        const code = errBody.detail.code ? `[${errBody.detail.code}] ` : "";
+        const reason = errBody.detail.reason || errBody.detail.message || JSON.stringify(errBody.detail);
+        detail = `${code}${reason}`;
       } else if (Array.isArray(errBody?.detail)) {
         detail = errBody.detail
           .map((item: { msg?: string }) => item.msg || JSON.stringify(item))
@@ -574,21 +776,30 @@ export const api = {
   },
 
   billing: {
-    checkoutTemplate(templateId: string) {
+    checkoutTemplate(templateId: string, voucherCode?: string) {
       return request<CheckoutResponse>("/api/checkout/template", {
         method: "POST",
-        body: JSON.stringify({ template_id: templateId }),
+        body: JSON.stringify({
+          template_id: templateId,
+          ...(voucherCode?.trim() ? { voucher_code: voucherCode.trim() } : {}),
+        }),
       });
     },
-    checkoutPremium() {
+    checkoutPremium(voucherCode?: string) {
       return request<CheckoutResponse>("/api/checkout/premium", {
         method: "POST",
+        body: JSON.stringify(
+          voucherCode?.trim() ? { voucher_code: voucherCode.trim() } : {}
+        ),
       });
     },
-    checkoutQuota(packId = "render_10") {
+    checkoutQuota(packId = "render_10", voucherCode?: string) {
       return request<CheckoutResponse>("/api/checkout/quota", {
         method: "POST",
-        body: JSON.stringify({ pack_id: packId }),
+        body: JSON.stringify({
+          pack_id: packId,
+          ...(voucherCode?.trim() ? { voucher_code: voucherCode.trim() } : {}),
+        }),
       });
     },
     mockPay(transactionId: string) {
@@ -673,6 +884,297 @@ export const api = {
       const query = qs.toString();
       return request<RecipeMemoryItem[]>(
         `/api/recipes/memory${query ? `?${query}` : ""}`
+      );
+    },
+  },
+
+  pricing: {
+    get() {
+      return request<PublicPricingResponse>("/api/pricing", { token: null });
+    },
+  },
+
+  admin: {
+    overview() {
+      return request<AdminOverviewResponse>("/api/admin/overview");
+    },
+    listUsers(params?: {
+      page?: number;
+      page_size?: number;
+      q?: string;
+      role?: "FREE" | "PREMIUM" | "ADMIN";
+      is_banned?: boolean;
+    }) {
+      const qs = new URLSearchParams();
+      if (params?.page) qs.set("page", String(params.page));
+      if (params?.page_size) qs.set("page_size", String(params.page_size));
+      if (params?.q?.trim()) qs.set("q", params.q.trim());
+      if (params?.role) qs.set("role", params.role);
+      if (params?.is_banned !== undefined) qs.set("is_banned", String(params.is_banned));
+      const query = qs.toString();
+      return request<AdminUserListResponse>(
+        `/api/admin/users${query ? `?${query}` : ""}`
+      );
+    },
+    updateUser(
+      userId: string,
+      payload: {
+        role?: "FREE" | "PREMIUM" | "ADMIN";
+        ai_quota_left?: number;
+        render_quota_left?: number;
+        premium_expires_at?: string | null;
+      }
+    ) {
+      return request<UserResponse>(
+        `/api/admin/users/${encodeURIComponent(userId)}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify(payload),
+        }
+      );
+    },
+    banUser(userId: string, reason: string) {
+      return request<UserResponse>(
+        `/api/admin/users/${encodeURIComponent(userId)}/ban`,
+        {
+          method: "POST",
+          body: JSON.stringify({ reason }),
+        }
+      );
+    },
+    unbanUser(userId: string) {
+      return request<UserResponse>(
+        `/api/admin/users/${encodeURIComponent(userId)}/unban`,
+        { method: "POST" }
+      );
+    },
+    listTemplates(params?: {
+      category?: TemplateCategory;
+      status?: TemplateStatus;
+      is_public_store?: boolean;
+      q?: string;
+      limit?: number;
+      offset?: number;
+    }) {
+      const qs = new URLSearchParams();
+      if (params?.category) qs.set("category", params.category);
+      if (params?.status) qs.set("status", params.status);
+      if (params?.is_public_store !== undefined)
+        qs.set("is_public_store", String(params.is_public_store));
+      if (params?.q?.trim()) qs.set("q", params.q.trim());
+      if (params?.limit) qs.set("limit", String(params.limit));
+      if (params?.offset) qs.set("offset", String(params.offset));
+      const query = qs.toString();
+      return request<TemplateDetail[]>(
+        `/api/admin/templates${query ? `?${query}` : ""}`
+      );
+    },
+    updateTemplate(
+      templateId: string,
+      payload: {
+        title?: string;
+        description?: string;
+        category?: TemplateCategory;
+        price_idr?: number;
+        original_price_idr?: number | null;
+        is_public_store?: boolean;
+        is_featured?: boolean;
+        status?: TemplateStatus;
+        sort_order?: number;
+      }
+    ) {
+      return request<TemplateDetail>(
+        `/api/admin/templates/${encodeURIComponent(templateId)}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify(payload),
+        }
+      );
+    },
+    deleteTemplate(templateId: string) {
+      return request<{ deleted: boolean; template_id: string }>(
+        `/api/admin/templates/${encodeURIComponent(templateId)}`,
+        { method: "DELETE" }
+      );
+    },
+    getSettings() {
+      return request<AdminSettingsResponse>("/api/admin/settings");
+    },
+    updateSettings(payload: {
+      key?: string;
+      value_json?: Record<string, unknown>;
+      settings?: Record<string, Record<string, unknown>>;
+    }) {
+      return request<AdminSettingsResponse>("/api/admin/settings", {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      });
+    },
+    listVouchers(params?: { is_active?: boolean; q?: string }) {
+      const qs = new URLSearchParams();
+      if (params?.is_active !== undefined)
+        qs.set("is_active", String(params.is_active));
+      if (params?.q?.trim()) qs.set("q", params.q.trim());
+      const query = qs.toString();
+      return request<AdminVoucherItem[]>(
+        `/api/admin/vouchers${query ? `?${query}` : ""}`
+      );
+    },
+    createVoucher(payload: {
+      code: string;
+      discount_type: VoucherDiscountType;
+      discount_value: number;
+      max_uses?: number | null;
+      expires_at?: string | null;
+      is_active?: boolean;
+    }) {
+      return request<AdminVoucherItem>("/api/admin/vouchers", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+    },
+    updateVoucher(
+      voucherId: string,
+      payload: {
+        discount_type?: VoucherDiscountType;
+        discount_value?: number;
+        max_uses?: number | null;
+        expires_at?: string | null;
+        is_active?: boolean;
+      }
+    ) {
+      return request<AdminVoucherItem>(
+        `/api/admin/vouchers/${encodeURIComponent(voucherId)}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify(payload),
+        }
+      );
+    },
+    deleteVoucher(voucherId: string) {
+      return request<{ deleted: boolean; voucher_id: string }>(
+        `/api/admin/vouchers/${encodeURIComponent(voucherId)}`,
+        { method: "DELETE" }
+      );
+    },
+    listRecipes(params?: {
+      status?: RecipeStatus;
+      primary_style?: string;
+      q?: string;
+      limit?: number;
+      offset?: number;
+    }) {
+      const qs = new URLSearchParams();
+      if (params?.status) qs.set("status", params.status);
+      if (params?.primary_style?.trim())
+        qs.set("primary_style", params.primary_style.trim());
+      if (params?.q?.trim()) qs.set("q", params.q.trim());
+      if (params?.limit) qs.set("limit", String(params.limit));
+      if (params?.offset) qs.set("offset", String(params.offset));
+      const query = qs.toString();
+      return request<AdminRecipeItem[]>(
+        `/api/admin/recipes${query ? `?${query}` : ""}`
+      );
+    },
+    updateRecipe(
+      recipeId: string,
+      payload: {
+        status?: RecipeStatus;
+        quality_score?: number;
+        title?: string;
+        tags?: string[];
+      }
+    ) {
+      return request<AdminRecipeItem>(
+        `/api/admin/recipes/${encodeURIComponent(recipeId)}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify(payload),
+        }
+      );
+    },
+    deleteRecipe(recipeId: string) {
+      return request<{ deleted: boolean; recipe_id: string }>(
+        `/api/admin/recipes/${encodeURIComponent(recipeId)}`,
+        { method: "DELETE" }
+      );
+    },
+    listModerationMedia(params?: {
+      user_id?: string;
+      kind?: "all" | "projects" | "assets" | "renders";
+      file_type?: "IMAGE" | "VIDEO" | "AUDIO";
+      limit?: number;
+      offset?: number;
+    }) {
+      const qs = new URLSearchParams();
+      if (params?.user_id?.trim()) qs.set("user_id", params.user_id.trim());
+      if (params?.kind) qs.set("kind", params.kind);
+      if (params?.file_type) qs.set("file_type", params.file_type);
+      if (params?.limit) qs.set("limit", String(params.limit));
+      if (params?.offset) qs.set("offset", String(params.offset));
+      const query = qs.toString();
+      return request<ModerationMediaResponse>(
+        `/api/admin/moderation/media${query ? `?${query}` : ""}`
+      );
+    },
+    deleteModerationProject(
+      projectId: string,
+      options?: { also_ban_user?: boolean; ban_reason?: string }
+    ) {
+      return request<Record<string, unknown>>(
+        `/api/admin/moderation/projects/${encodeURIComponent(projectId)}`,
+        {
+          method: "DELETE",
+          body: JSON.stringify(options ?? {}),
+        }
+      );
+    },
+    deleteModerationAsset(
+      assetId: string,
+      options?: { also_ban_user?: boolean; ban_reason?: string }
+    ) {
+      return request<Record<string, unknown>>(
+        `/api/admin/moderation/assets/${encodeURIComponent(assetId)}`,
+        {
+          method: "DELETE",
+          body: JSON.stringify(options ?? {}),
+        }
+      );
+    },
+    storageAudit() {
+      return request<StorageAuditResponse>(
+        "/api/admin/maintenance/storage-audit"
+      );
+    },
+    runCleanup(payload: {
+      clean_temp_scrape: boolean;
+      clean_expired_renders: boolean;
+      clean_orphan_files: boolean;
+      clean_old_failed_jobs: boolean;
+    }) {
+      return request<MaintenanceCleanupResponse>(
+        "/api/admin/maintenance/cleanup",
+        {
+          method: "POST",
+          body: JSON.stringify(payload),
+        }
+      );
+    },
+    listAuditLogs(params?: {
+      action?: string;
+      target_type?: string;
+      limit?: number;
+      offset?: number;
+    }) {
+      const qs = new URLSearchParams();
+      if (params?.action?.trim()) qs.set("action", params.action.trim());
+      if (params?.target_type?.trim())
+        qs.set("target_type", params.target_type.trim());
+      if (params?.limit) qs.set("limit", String(params.limit));
+      if (params?.offset) qs.set("offset", String(params.offset));
+      const query = qs.toString();
+      return request<AuditLogListResponse>(
+        `/api/admin/audit-logs${query ? `?${query}` : ""}`
       );
     },
   },

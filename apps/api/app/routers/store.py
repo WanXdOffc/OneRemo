@@ -18,6 +18,7 @@ from app.models import (
     RenderJobStatus,
     Template,
     TemplateCategory,
+    TemplateStatus,
     Transaction,
     TransactionItemType,
     TransactionStatus,
@@ -102,7 +103,11 @@ def _to_summary(tpl: Template, purchase_count: int) -> TemplateSummaryResponse:
         category=tpl.category,
         source_type=tpl.source_type,
         is_public_store=tpl.is_public_store,
+        is_featured=bool(getattr(tpl, "is_featured", False)),
+        status=getattr(tpl, "status", TemplateStatus.PUBLISHED),
+        sort_order=int(getattr(tpl, "sort_order", 0) or 0),
         price_idr=tpl.price_idr,
+        original_price_idr=getattr(tpl, "original_price_idr", None),
         purchase_count=purchase_count,
         preview_video_url=tpl.preview_video_url,
         thumbnail_url=tpl.thumbnail_url,
@@ -120,7 +125,11 @@ def _to_detail(tpl: Template, purchase_count: int) -> TemplateDetailResponse:
         category=tpl.category,
         source_type=tpl.source_type,
         is_public_store=tpl.is_public_store,
+        is_featured=bool(getattr(tpl, "is_featured", False)),
+        status=getattr(tpl, "status", TemplateStatus.PUBLISHED),
+        sort_order=int(getattr(tpl, "sort_order", 0) or 0),
         price_idr=tpl.price_idr,
+        original_price_idr=getattr(tpl, "original_price_idr", None),
         purchase_count=purchase_count,
         preview_video_url=tpl.preview_video_url,
         thumbnail_url=tpl.thumbnail_url,
@@ -155,7 +164,10 @@ async def list_store_templates(
     offset: int = Query(default=0, ge=0),
     db: AsyncSession = Depends(get_db),
 ) -> list[TemplateSummaryResponse]:
-    stmt = select(Template).where(Template.is_public_store.is_(True))
+    stmt = select(Template).where(
+        Template.is_public_store.is_(True),
+        Template.status == TemplateStatus.PUBLISHED,
+    )
     if category is not None:
         stmt = stmt.where(Template.category == category)
     if q:
@@ -174,7 +186,7 @@ async def list_store_templates(
 
     items = [_to_summary(t, counts.get(t.id, 0)) for t in templates]
     if sort == "popular":
-        items.sort(key=lambda x: (-x.purchase_count, x.created_at), reverse=False)
+        items.sort(key=lambda x: (not x.is_featured, x.sort_order, -x.purchase_count))
     elif sort == "newest":
         items.sort(key=lambda x: x.created_at, reverse=True)
     elif sort == "price_asc":

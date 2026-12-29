@@ -2,10 +2,10 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime, timedelta, timezone
-from typing import Any
+from typing import Any, Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Body, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -17,14 +17,17 @@ from app.models import (
     AcquiredVia,
     PlanType,
     Template,
+    TemplateStatus,
     Transaction,
     TransactionItemType,
     TransactionStatus,
     User,
+    UserRole,
     UserTemplate,
 )
 from app.schemas.api import (
     BillingSummaryResponse,
+    CheckoutPremiumRequest,
     CheckoutQuotaRequest,
     CheckoutResponse,
     CheckoutTemplateRequest,
@@ -38,6 +41,10 @@ from app.services.payment import (
     QUOTA_PACKS,
     get_payment_provider,
     parse_quota_pack_from_ref,
+)
+from app.services.system_settings import (
+    get_system_setting,
+    validate_and_apply_voucher,
 )
 
 router = APIRouter(tags=["Billing & Checkout"])
@@ -56,6 +63,9 @@ def _serialize_transaction(
         template_title=tpl.title if tpl else None,
         template_slug=tpl.slug if tpl else None,
         amount_idr=tx.amount_idr,
+        amount_paid=tx.amount_paid if tx.amount_paid is not None else tx.amount_idr,
+        voucher_code=tx.voucher_code,
+        plan_snapshot_json=tx.plan_snapshot_json,
         status=tx.status,
         payment_provider=tx.payment_provider,
         payment_ref=tx.payment_ref,
@@ -113,18 +123,32 @@ async def fulfill_paid_transaction(
         )
 
     elif tx.item_type == TransactionItemType.PREMIUM_SUB:
+        snapshot = tx.plan_snapshot_json or await get_system_setting(
+            db, "pricing_premium_monthly"
+        )
+        ai_q = int(snapshot.get("ai_quota", settings.premium_monthly_ai_quota))
+        render_q = int(
+            snapshot.get("render_quota", settings.premium_monthly_render_quota)
+        )
+        existing_exp = user.premium_expires_at or user.plan_expires_at
+        if existing_exp is not None and existing_exp.tzinfo is None:
+            existing_exp = existing_exp.replace(tzinfo=timezone.utc)
         base_expiry = (
-            user.plan_expires_at
-            if (user.plan_expires_at is not None and user.plan_expires_at > now)
+            existing_exp
+            if (existing_exp is not None and existing_exp > now)
             else now
         )
+        new_expiry = base_expiry + timedelta(days=30)
         user.plan = PlanType.PREMIUM
-        user.plan_expires_at = base_expiry + timedelta(days=30)
-        user.ai_quota_left = settings.premium_monthly_ai_quota
-        user.render_quota_left += settings.premium_monthly_render_quota
+        if user.role != UserRole.ADMIN:
+            user.role = UserRole.PREMIUM
+        user.plan_expires_at = new_expiry
+        user.premium_expires_at = new_expiry
+        user.ai_quota_left = ai_q
+        user.render_quota_left += render_q
         benefit_applied = (
             f"Akun upgraded ke PREMIUM (+30 hari), AI quota diset ke "
-            f"{settings.premium_monthly_ai_quota}, dan kuota render +{settings.premium_monthly_render_quota}."
+            f"{ai_q}, dan kuota render +{render_q}."
         )
 
     elif tx.item_type == TransactionItemType.RENDER_QUOTA:
@@ -156,6 +180,7 @@ async def checkout_template(
         select(Template).where(
             Template.id == body.template_id,
             Template.is_public_store.is_(True),
+            Template.status == TemplateStatus.PUBLISHED,
         )
     )
     template = tpl_res.scalar_one_or_none()
@@ -178,12 +203,19 @@ async def checkout_template(
             detail="Anda sudah memiliki template ini di Dashboard.",
         )
 
+    final_amount, discount_idr, voucher = await validate_and_apply_voucher(
+        db,
+        voucher_code=body.voucher_code,
+        base_amount_idr=template.price_idr,
+        consume=True,
+    )
+
     provider = get_payment_provider()
     tx_id = uuid.uuid4()
     checkout = await provider.create_checkout(
         transaction_id=tx_id,
         item_label=template.title,
-        amount_idr=template.price_idr,
+        amount_idr=final_amount,
         ref_tag="tpl",
         customer_email=current_user.email,
     )
@@ -193,7 +225,17 @@ async def checkout_template(
         user_id=current_user.id,
         item_type=TransactionItemType.TEMPLATE,
         template_id=template.id,
-        amount_idr=template.price_idr,
+        amount_idr=final_amount,
+        amount_paid=final_amount,
+        voucher_code=voucher.code if voucher else None,
+        plan_snapshot_json={
+            "type": "TEMPLATE",
+            "template_slug": template.slug,
+            "base_price_idr": template.price_idr,
+            "original_price_idr": template.original_price_idr,
+            "discount_idr": discount_idr,
+            "bonus_renders": settings.single_template_bonus_renders,
+        },
         status=TransactionStatus.PENDING,
         payment_provider=checkout.payment_provider,
         payment_ref=checkout.payment_ref,
@@ -222,9 +264,28 @@ async def checkout_template(
     status_code=status.HTTP_201_CREATED,
 )
 async def checkout_premium(
+    body: Optional[CheckoutPremiumRequest] = Body(default=None),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> CheckoutResponse:
+    pricing = await get_system_setting(db, "pricing_premium_monthly")
+    if not pricing.get("is_active", True):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Paket Premium Bulanan sedang tidak tersedia saat ini.",
+        )
+
+    base_price = int(pricing.get("price_idr", PREMIUM_MONTHLY_PRICE_IDR))
+    ai_q = int(pricing.get("ai_quota", settings.premium_monthly_ai_quota))
+    render_q = int(pricing.get("render_quota", settings.premium_monthly_render_quota))
+
+    final_amount, discount_idr, voucher = await validate_and_apply_voucher(
+        db,
+        voucher_code=body.voucher_code if body else None,
+        base_amount_idr=base_price,
+        consume=True,
+    )
+
     provider = get_payment_provider()
     tx_id = uuid.uuid4()
     item_label = "Paket Premium Bulanan (30 Hari)"
@@ -232,7 +293,7 @@ async def checkout_premium(
     checkout = await provider.create_checkout(
         transaction_id=tx_id,
         item_label=item_label,
-        amount_idr=PREMIUM_MONTHLY_PRICE_IDR,
+        amount_idr=final_amount,
         ref_tag="prem",
         customer_email=current_user.email,
     )
@@ -242,7 +303,15 @@ async def checkout_premium(
         user_id=current_user.id,
         item_type=TransactionItemType.PREMIUM_SUB,
         template_id=None,
-        amount_idr=PREMIUM_MONTHLY_PRICE_IDR,
+        amount_idr=final_amount,
+        amount_paid=final_amount,
+        voucher_code=voucher.code if voucher else None,
+        plan_snapshot_json={
+            **pricing,
+            "base_price_idr": base_price,
+            "discount_idr": discount_idr,
+            "amount_paid": final_amount,
+        },
         status=TransactionStatus.PENDING,
         payment_provider=checkout.payment_provider,
         payment_ref=checkout.payment_ref,
@@ -255,8 +324,8 @@ async def checkout_premium(
         transaction=_serialize_transaction(tx),
         item_label=item_label,
         benefit_summary=(
-            f"Plan PREMIUM aktif 30 hari, {settings.premium_monthly_ai_quota}x AI Generate, "
-            f"dan +{settings.premium_monthly_render_quota}x kuota Render MP4 60fps"
+            f"Plan PREMIUM aktif 30 hari, {ai_q}x AI Generate, "
+            f"dan +{render_q}x kuota Render MP4 60fps"
         ),
         payment_provider=checkout.payment_provider,
         payment_url=checkout.payment_url,
@@ -284,12 +353,19 @@ async def checkout_quota_topup(
             detail=f"Paket kuota tidak dikenal. Pilihan tersedia: {valid}.",
         )
 
+    final_amount, discount_idr, voucher = await validate_and_apply_voucher(
+        db,
+        voucher_code=body.voucher_code,
+        base_amount_idr=pack.amount_idr,
+        consume=True,
+    )
+
     provider = get_payment_provider()
     tx_id = uuid.uuid4()
     checkout = await provider.create_checkout(
         transaction_id=tx_id,
         item_label=pack.label,
-        amount_idr=pack.amount_idr,
+        amount_idr=final_amount,
         ref_tag=f"quota-{pack.pack_id}",
         customer_email=current_user.email,
     )
@@ -299,7 +375,16 @@ async def checkout_quota_topup(
         user_id=current_user.id,
         item_type=TransactionItemType.RENDER_QUOTA,
         template_id=None,
-        amount_idr=pack.amount_idr,
+        amount_idr=final_amount,
+        amount_paid=final_amount,
+        voucher_code=voucher.code if voucher else None,
+        plan_snapshot_json={
+            "type": "RENDER_QUOTA",
+            "pack_id": pack.pack_id,
+            "renders": pack.renders,
+            "base_price_idr": pack.amount_idr,
+            "discount_idr": discount_idr,
+        },
         status=TransactionStatus.PENDING,
         payment_provider=checkout.payment_provider,
         payment_ref=checkout.payment_ref,
@@ -436,13 +521,14 @@ async def get_billing_summary(
     )
     txs = list(res.scalars().all())
     tpl_map = await _load_templates_for_transactions(db, txs)
+    pricing = await get_system_setting(db, "pricing_premium_monthly")
 
     return BillingSummaryResponse(
         user=UserResponse.model_validate(current_user),
         payment_driver=settings.payment_driver,
-        premium_monthly_price_idr=PREMIUM_MONTHLY_PRICE_IDR,
-        premium_monthly_ai_quota=settings.premium_monthly_ai_quota,
-        premium_monthly_render_quota=settings.premium_monthly_render_quota,
+        premium_monthly_price_idr=int(pricing.get("price_idr", PREMIUM_MONTHLY_PRICE_IDR)),
+        premium_monthly_ai_quota=int(pricing.get("ai_quota", settings.premium_monthly_ai_quota)),
+        premium_monthly_render_quota=int(pricing.get("render_quota", settings.premium_monthly_render_quota)),
         single_template_bonus_renders=settings.single_template_bonus_renders,
         quota_packs=[
             QuotaPackResponse(

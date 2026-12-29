@@ -99,9 +99,9 @@ export function CheckoutModal({
             : "Top-Up Kuota Render MP4"),
         benefit_summary:
           tx.item_type === "TEMPLATE"
-            ? "Akses permanen ke template + bonus 5x kuota Render MP4 60fps"
+            ? "Akses permanen ke template + bonus kuota Render MP4 60fps"
             : tx.item_type === "PREMIUM_SUB"
-              ? "Plan PREMIUM 30 hari + 30x AI Generate + 50x Render MP4"
+              ? `Plan PREMIUM 30 hari + ${Number(tx.plan_snapshot_json?.ai_quota ?? 50)}x AI Generate + ${Number(tx.plan_snapshot_json?.render_quota ?? 50)}x Render MP4`
               : "Tambahan kuota Render MP4 60fps",
         payment_provider: tx.payment_provider,
         payment_url: null,

@@ -13,12 +13,16 @@ from app.models import (
     AssetFileType,
     AssetRole,
     PlanType,
+    RecipeStatus,
+    RecipeType,
     RenderJobStatus,
     TemplateCategory,
     TemplateSourceType,
+    TemplateStatus,
     TransactionItemType,
     TransactionStatus,
     UserRole,
+    VoucherDiscountType,
 )
 
 
@@ -39,6 +43,10 @@ class UserResponse(ORMModel):
     role: UserRole
     plan: PlanType
     plan_expires_at: Optional[datetime] = None
+    premium_expires_at: Optional[datetime] = None
+    is_banned: bool = False
+    ban_reason: Optional[str] = None
+    banned_at: Optional[datetime] = None
     ai_quota_left: int
     render_quota_left: int
     created_at: datetime
@@ -80,7 +88,11 @@ class TemplateSummaryResponse(ORMModel):
     category: TemplateCategory
     source_type: TemplateSourceType
     is_public_store: bool
+    is_featured: bool = False
+    status: TemplateStatus = TemplateStatus.PUBLISHED
+    sort_order: int = 0
     price_idr: int
+    original_price_idr: Optional[int] = None
     purchase_count: int = 0
     preview_video_url: Optional[str] = None
     thumbnail_url: Optional[str] = None
@@ -214,6 +226,11 @@ class QuotaPackResponse(BaseModel):
 
 class CheckoutTemplateRequest(BaseModel):
     template_id: UUID
+    voucher_code: Optional[str] = Field(default=None, max_length=64)
+
+
+class CheckoutPremiumRequest(BaseModel):
+    voucher_code: Optional[str] = Field(default=None, max_length=64)
 
 
 class CheckoutQuotaRequest(BaseModel):
@@ -221,6 +238,7 @@ class CheckoutQuotaRequest(BaseModel):
         default="render_10",
         description="Pilihan paket top-up kuota render: render_10, render_25, render_60.",
     )
+    voucher_code: Optional[str] = Field(default=None, max_length=64)
 
 
 class TransactionResponse(ORMModel):
@@ -231,6 +249,9 @@ class TransactionResponse(ORMModel):
     template_title: Optional[str] = None
     template_slug: Optional[str] = None
     amount_idr: int
+    amount_paid: Optional[int] = None
+    voucher_code: Optional[str] = None
+    plan_snapshot_json: Optional[dict[str, Any]] = None
     status: TransactionStatus
     payment_provider: str
     payment_ref: str
@@ -357,3 +378,16 @@ class LeaderboardCreatorEntry(BaseModel):
 class LeaderboardResponse(BaseModel):
     top_templates: list[LeaderboardTemplateEntry]
     top_creators: list[LeaderboardCreatorEntry]
+
+
+# -----------------------------------------------------------------------------
+# Public Live Pricing Schema (GET /api/pricing)
+# -----------------------------------------------------------------------------
+
+
+class PublicPricingResponse(BaseModel):
+    premium_monthly: dict[str, Any]
+    free_defaults: dict[str, Any]
+    retention_policy: dict[str, Any]
+    single_template_bonus_renders: int
+    quota_packs: list[QuotaPackResponse]

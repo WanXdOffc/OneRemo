@@ -45,6 +45,7 @@ class Settings(BaseSettings):
     google_client_id: str = ""
     google_client_secret: str = ""
     internal_api_secret: str = "dev-internal-secret"
+    admin_emails: str = ""
 
     # AI Studio (4-tier Gemini model chain: primary -> fallback 1 -> fallback 2 -> fallback 3)
     ai_execution_mode: Literal["auto", "arq", "inline"] = "auto"
@@ -60,6 +61,17 @@ class Settings(BaseSettings):
     premium_monthly_ai_quota: int = 30
     premium_monthly_render_quota: int = 50
     render_retention_hours: int = 48
+
+    @property
+    def admin_email_set(self) -> set[str]:
+        """Normalized lowercase set of owner/admin emails from ADMIN_EMAILS env var."""
+        if not self.admin_emails:
+            return set()
+        return {
+            item.strip().lower()
+            for item in self.admin_emails.split(",")
+            if item.strip()
+        }
 
     @property
     def gemini_model_chain(self) -> list[str]:

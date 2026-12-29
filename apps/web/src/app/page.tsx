@@ -6,10 +6,11 @@ import { motion, useMotionValueEvent, useScroll, useTransform } from "framer-mot
 import { ArrowRight, ArrowUpRight, Check, ShieldCheck } from "lucide-react";
 import {
   api,
+  type PublicPricingResponse,
   type StoreFilterCategory,
   type TemplateSummary,
 } from "@/lib/api";
-import { matchesStoreFilter } from "@/lib/format";
+import { formatIdr, matchesStoreFilter } from "@/lib/format";
 import { useAuthModal } from "@/components/auth/auth-modal-context";
 import {
   CheckoutModal,
@@ -105,6 +106,7 @@ export default function HomePage() {
   const heroTextOpacity = useTransform(heroScroll, [0, 0.85], [1, 0.15]);
 
   const [templates, setTemplates] = useState<TemplateSummary[]>([]);
+  const [pricing, setPricing] = useState<PublicPricingResponse | null>(null);
   const [ownedIds, setOwnedIds] = useState<Set<string>>(new Set());
   const [loadingCatalog, setLoadingCatalog] = useState(true);
   const [filter, setFilter] = useState<StoreFilterCategory>("ALL");
@@ -136,10 +138,23 @@ export default function HomePage() {
       .finally(() => {
         if (active) setLoadingCatalog(false);
       });
+    api.pricing
+      .get()
+      .then((data) => {
+        if (active) setPricing(data);
+      })
+      .catch(() => undefined);
     return () => {
       active = false;
     };
   }, []);
+
+  const premiumPriceIdr = pricing?.premium_monthly.price_idr ?? 149000;
+  const premiumOriginalPriceIdr =
+    pricing?.premium_monthly.original_price_idr ?? 0;
+  const premiumAiQuota = pricing?.premium_monthly.ai_quota ?? 50;
+  const premiumRenderQuota = pricing?.premium_monthly.render_quota ?? 50;
+  const bonusRenders = pricing?.single_template_bonus_renders ?? 5;
 
   useEffect(() => {
     void loadOwned();
@@ -389,7 +404,7 @@ export default function HomePage() {
                     <div className="mt-6 space-y-2.5 border-t border-white/[0.08] pt-6 text-sm text-[#A3A8B5]">
                       {[
                         "Akses permanen ke template di Dashboard",
-                        "Bonus 5x kuota Render MP4 1080p 60fps",
+                        `Bonus ${bonusRenders}x kuota Render MP4 1080p 60fps`,
                         "Edit slot foto, lirik, kode & audio real-time",
                         "Top-up kuota render kapan saja",
                       ].map((line) => (
@@ -421,18 +436,25 @@ export default function HomePage() {
                     <h3 className="font-display mt-3 text-2xl font-bold text-white">
                       Paket Premium Bulanan
                     </h3>
-                    <p className="font-mono-tabular mt-2 text-3xl font-bold text-[#E6FF2A]">
-                      Rp 149.000
-                      <span className="font-sans text-xs font-normal text-[#8A909E]">
-                        {" "}
-                        / 30 hari
-                      </span>
-                    </p>
+                    <div className="mt-2 flex flex-wrap items-baseline gap-2.5">
+                      <p className="font-mono-tabular text-3xl font-bold text-[#E6FF2A]">
+                        {formatIdr(premiumPriceIdr)}
+                        <span className="font-sans text-xs font-normal text-[#8A909E]">
+                          {" "}
+                          / 30 hari
+                        </span>
+                      </p>
+                      {premiumOriginalPriceIdr > premiumPriceIdr && (
+                        <span className="font-mono-tabular text-sm text-[#8A909E] line-through">
+                          {formatIdr(premiumOriginalPriceIdr)}
+                        </span>
+                      )}
+                    </div>
                     <div className="mt-6 space-y-2.5 border-t border-white/[0.08] pt-6 text-sm text-[#D7DAE2]">
                       {[
                         "Akses penuh AI Studio: Link TikTok, Prompt & Hybrid",
                         "Upload aset kustom (Frame HP, Foto, Stiker, Logo, Audio)",
-                        "30x AI Generate + 50x Render MP4 60fps per bulan",
+                        `${premiumAiQuota}x AI Generate + ${premiumRenderQuota}x Render MP4 60fps per bulan`,
                         "Storyboard Preview editable sebelum Blueprint dibuat",
                       ].map((line) => (
                         <div key={line} className="flex items-center gap-2.5">

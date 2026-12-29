@@ -6,7 +6,20 @@ from fastapi.staticfiles import StaticFiles
 from starlette.types import Receive, Scope, Send
 
 from app.core.config import settings
-from app.routers import ai, assets, auth, billing, projects, recipes, renders, store
+from app.routers import (
+    admin_catalog,
+    admin_maintenance,
+    admin_moderation,
+    admin_users,
+    ai,
+    assets,
+    auth,
+    billing,
+    projects,
+    recipes,
+    renders,
+    store,
+)
 from app.services.storage import LocalStorageProvider
 from app.workers.ai_worker import recover_stale_ai_jobs
 
@@ -117,8 +130,13 @@ app.include_router(projects.router)
 app.include_router(renders.router)
 app.include_router(renders.internal_router)
 app.include_router(billing.router)
+app.include_router(admin_catalog.public_pricing_router)
 app.include_router(ai.router)
 app.include_router(recipes.router)
+app.include_router(admin_users.router)
+app.include_router(admin_catalog.router)
+app.include_router(admin_moderation.router)
+app.include_router(admin_maintenance.router)
 
 
 @app.get("/health", tags=["System"])

@@ -9,9 +9,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.database import get_db
-from app.core.deps import get_current_user, require_premium_user, upsert_oauth_user
+from app.core.deps import get_current_user, require_premium_or_admin, upsert_oauth_user
 from app.core.security import create_access_token, verify_supabase_access_token
-from app.models import AcquiredVia, PlanType, Template, User, UserTemplate
+from app.models import AcquiredVia, PlanType, Template, User, UserRole, UserTemplate
 from app.schemas.api import (
     AuthTokenResponse,
     DevLoginRequest,
@@ -66,22 +66,31 @@ async def dev_quick_login(
     user = result.scalar_one_or_none()
 
     is_premium = body.plan == PlanType.PREMIUM
+    is_owner_admin = normalized_email in settings.admin_email_set
+    target_role = (
+        UserRole.ADMIN
+        if is_owner_admin
+        else (UserRole.PREMIUM if is_premium else UserRole.FREE)
+    )
+    expiry_dt = (
+        datetime.now(timezone.utc) + timedelta(days=30) if is_premium else None
+    )
     if user is None:
         user = User(
             email=normalized_email,
             name=body.name[:120],
-            plan=body.plan,
-            plan_expires_at=(
-                datetime.now(timezone.utc) + timedelta(days=30) if is_premium else None
-            ),
-            ai_quota_left=settings.premium_monthly_ai_quota if is_premium else 0,
+            role=target_role,
+            plan=PlanType.PREMIUM if (is_premium or is_owner_admin) else PlanType.FREE,
+            plan_expires_at=expiry_dt,
+            premium_expires_at=expiry_dt,
+            ai_quota_left=settings.premium_monthly_ai_quota if (is_premium or is_owner_admin) else 1,
             render_quota_left=(
                 settings.premium_monthly_render_quota
-                if is_premium
+                if (is_premium or is_owner_admin)
                 else (
                     settings.single_template_bonus_renders
                     if body.grant_store_templates
-                    else 0
+                    else 3
                 )
             ),
         )
@@ -89,9 +98,15 @@ async def dev_quick_login(
         await db.flush()
     else:
         user.name = body.name[:120]
-        user.plan = body.plan
+        if is_owner_admin:
+            user.role = UserRole.ADMIN
+            user.plan = PlanType.PREMIUM
+        elif user.role != UserRole.ADMIN:
+            user.role = target_role
+            user.plan = body.plan
         if is_premium:
-            user.plan_expires_at = datetime.now(timezone.utc) + timedelta(days=30)
+            user.plan_expires_at = expiry_dt
+            user.premium_expires_at = expiry_dt
             user.ai_quota_left = max(user.ai_quota_left, settings.premium_monthly_ai_quota)
             user.render_quota_left = max(
                 user.render_quota_left, settings.premium_monthly_render_quota
@@ -137,7 +152,7 @@ async def get_me(current_user: User = Depends(get_current_user)) -> UserResponse
 
 @router.get("/premium-check", response_model=UserResponse)
 async def check_premium_access(
-    premium_user: User = Depends(require_premium_user),
+    premium_user: User = Depends(require_premium_or_admin),
 ) -> UserResponse:
-    """Verify that the authenticated user has an active PREMIUM subscription."""
+    """Verify that the authenticated user has an active PREMIUM or ADMIN role."""
     return UserResponse.model_validate(premium_user)
