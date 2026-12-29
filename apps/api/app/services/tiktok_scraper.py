@@ -395,6 +395,57 @@ def compress_video_for_gemini(
     return proxy_path
 
 
+def extract_reference_keyframes(
+    video_path: Path,
+    target_timestamps_sec: list[float],
+    out_dir: Path,
+    max_dim: int = 540,
+) -> list[Path]:
+    """Extract 3-4 lightweight PNG keyframes (max 540px) from the reference video at target timestamps.
+    Saved into `out_dir` (inside `local_storage/temp_scrape/<job_id>/ref_frame_*.png`) so they are
+    automatically cleaned up in `finally` without touching `uploads/audio/`.
+    """
+    if not video_path.is_file() or not target_timestamps_sec:
+        return []
+
+    ffmpeg_bin = resolve_media_binary("ffmpeg")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    t0 = time.perf_counter()
+    extracted: list[Path] = []
+    safe_max = max(160, min(720, int(max_dim)))
+
+    for idx, ts in enumerate(target_timestamps_sec[:4]):
+        safe_ts = max(0.0, float(ts))
+        out_path = out_dir / f"ref_frame_{idx:02d}.png"
+        proc = subprocess.run(
+            [
+                ffmpeg_bin,
+                "-y",
+                "-ss",
+                f"{safe_ts:.3f}",
+                "-i",
+                str(video_path),
+                "-frames:v",
+                "1",
+                "-vf",
+                f"scale='min({safe_max},iw)':'min({safe_max},ih)':force_original_aspect_ratio=decrease",
+                str(out_path),
+            ],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            check=False,
+        )
+        if proc.returncode == 0 and out_path.is_file() and out_path.stat().st_size > 256:
+            extracted.append(out_path)
+
+    print(
+        f"[tiktok-scraper] Extracted {len(extracted)}/{min(4, len(target_timestamps_sec))} "
+        f"reference keyframes (max {safe_max}px) in {time.perf_counter() - t0:.2f}s -> {out_dir}",
+        flush=True,
+    )
+    return extracted
+
+
 def cleanup_scrape_dir(scrape_dir: Optional[Path]) -> None:
     """ONLY delete temporary files inside local_storage/temp_scrape/ — NEVER touch uploads/audio/."""
     if scrape_dir is None or not scrape_dir.exists():

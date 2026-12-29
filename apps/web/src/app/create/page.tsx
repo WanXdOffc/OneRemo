@@ -84,35 +84,55 @@ const PROMPT_PRESETS = [
   },
 ];
 
+type PipelineStageId =
+  | "QUEUED"
+  | "SCRAPING"
+  | "ANALYZING"
+  | "PASS1_VISION"
+  | "PASS2_SYNTHESIS"
+  | "PASS3_POLISH";
+
 const PIPELINE_STEPS: {
-  key: AIJobStatus;
+  id: PipelineStageId;
+  code: string;
   label: string;
   desc: string;
 }[] = [
   {
-    key: "QUEUED",
+    id: "QUEUED",
+    code: "01",
     label: "Queued",
     desc: "Masuk antrean ARQ Redis",
   },
   {
-    key: "SCRAPING",
-    label: "Scraping",
-    desc: "Unduh video referensi & ekstrak audio .wav",
+    id: "SCRAPING",
+    code: "02",
+    label: "Scraping & Keyframes",
+    desc: "Unduh video referensi, ekstrak audio permanen & keyframe 540px",
   },
   {
-    key: "ANALYZING",
-    label: "Analyzing",
-    desc: "Ekstrak BPM, beatFrames 60fps & scene cuts",
+    id: "ANALYZING",
+    code: "03",
+    label: "Audio & Beat Analysis",
+    desc: "Ekstrak BPM, sub-bass dropFrame, beatFrames 60fps & scene cuts",
   },
   {
-    key: "GENERATING",
-    label: "Generating Blueprint",
-    desc: "Gemini Structured Output + Pydantic auto-repair",
+    id: "PASS1_VISION",
+    code: "04",
+    label: "Pass 1 · Vision Deconstruction",
+    desc: "Bedah motion grammar, pacing, cutout, lirik verbatim & pilih skill",
   },
   {
-    key: "DONE",
-    label: "Siap di Studio",
-    desc: "Template & proyek otomatis tersimpan",
+    id: "PASS2_SYNTHESIS",
+    code: "05",
+    label: "Pass 2 · Skill Composer + Blueprint Synthesis",
+    desc: "Rakit Core(3) + Dynamic Skills + adaptasi resep pgvector",
+  },
+  {
+    id: "PASS3_POLISH",
+    code: "06",
+    label: "Pass 3 · Visual QA & Self-Polish",
+    desc: "Render still 540px, inspeksi visual side-by-side & auto-polish",
   },
 ];
 
@@ -144,9 +164,11 @@ function getStepOrder(status: AIJobStatus): number {
     case "ANALYZING":
       return 2;
     case "GENERATING":
-      return 3;
-    case "DONE":
       return 4;
+    case "POLISHING":
+      return 5;
+    case "DONE":
+      return 6;
     case "FAILED":
       return -1;
   }
@@ -848,22 +870,55 @@ function CreateStudioContent() {
               )}
             </div>
 
-            <div className="space-y-2.5">
+            <div className="space-y-2">
               {PIPELINE_STEPS.map((step, idx) => {
-                const isDone = activeOrder > idx || activeJob?.status === "DONE";
-                const isCurrent =
-                  activeJob?.status === step.key && activeJob.status !== "DONE";
+                const isPromptMode = activeJob?.mode === "PROMPT";
                 const isSkipped =
-                  activeJob &&
-                  activeJob.mode === "PROMPT" &&
-                  (step.key === "SCRAPING" || step.key === "ANALYZING") &&
-                  activeOrder >= 3;
+                  Boolean(activeJob) &&
+                  isPromptMode &&
+                  (step.id === "SCRAPING" ||
+                    step.id === "ANALYZING" ||
+                    step.id === "PASS1_VISION") &&
+                  activeOrder >= 4;
+
+                const isDone =
+                  !isSkipped &&
+                  (activeJob?.status === "DONE" || activeOrder > idx);
+                const isCurrent =
+                  !isSkipped &&
+                  activeJob !== null &&
+                  activeJob.status !== "DONE" &&
+                  activeJob.status !== "FAILED" &&
+                  ((step.id === "QUEUED" && activeJob.status === "QUEUED") ||
+                    (step.id === "SCRAPING" && activeJob.status === "SCRAPING") ||
+                    (step.id === "ANALYZING" && activeJob.status === "ANALYZING") ||
+                    (step.id === "PASS1_VISION" &&
+                      activeJob.status === "GENERATING" &&
+                      !isPromptMode &&
+                      (activeJob.active_skills?.length ?? 0) === 0) ||
+                    (step.id === "PASS2_SYNTHESIS" &&
+                      activeJob.status === "GENERATING" &&
+                      (isPromptMode ||
+                        (activeJob.active_skills?.length ?? 0) > 0)) ||
+                    (step.id === "PASS3_POLISH" &&
+                      activeJob.status === "POLISHING"));
+
+                const qa = activeJob?.qa_report_json;
+                const qaBadgeText =
+                  step.id === "PASS3_POLISH" &&
+                  activeJob?.status === "DONE" &&
+                  qa &&
+                  qa.overall_score !== null
+                    ? `QA ${qa.overall_score}/10 · ${qa.revised ? "Auto-polished" : "Passed"}`
+                    : step.id === "PASS3_POLISH" && activeJob?.status === "DONE"
+                      ? "QA · Pass 2 Validated"
+                      : null;
 
                 return (
                   <div
-                    key={step.key}
+                    key={step.id}
                     className={cn(
-                      "flex items-center gap-3 rounded-xl border px-3.5 py-2.5 transition-all",
+                      "flex flex-col gap-1.5 border px-3.5 py-2.5 transition-all",
                       isCurrent
                         ? "border-[#E6FF2A]/60 bg-[#E6FF2A]/10"
                         : isDone
@@ -871,35 +926,98 @@ function CreateStudioContent() {
                           : "border-white/[0.08] bg-[#07080A]"
                     )}
                   >
-                    <div
-                      className={cn(
-                        "flex h-6 w-6 shrink-0 items-center justify-center text-[11px] font-bold",
-                        isDone
-                          ? "bg-emerald-500 text-black"
-                          : isCurrent
-                            ? "bg-[#E6FF2A] text-[#07080A]"
-                            : "bg-[#161921] text-[#8A909E]"
-                      )}
-                    >
-                      {isDone ? (
-                        <Check className="h-3.5 w-3.5" />
-                      ) : isCurrent ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        idx + 1
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs font-semibold text-white">
-                        {step.label}
-                        {isSkipped && (
-                          <span className="ml-2 text-[10px] font-normal text-[#9499A6]">
-                            (dilewati pada mode Prompt)
-                          </span>
+                    <div className="flex items-center gap-3">
+                      <div
+                        className={cn(
+                          "flex h-6 w-6 shrink-0 items-center justify-center font-mono text-[10px] font-bold",
+                          isDone
+                            ? "bg-emerald-500 text-black"
+                            : isCurrent
+                              ? "bg-[#E6FF2A] text-[#07080A]"
+                              : "bg-[#161921] text-[#8A909E]"
                         )}
-                      </p>
-                      <p className="text-[11px] text-[#9499A6]">{step.desc}</p>
+                      >
+                        {isDone ? (
+                          <Check className="h-3.5 w-3.5" />
+                        ) : isCurrent ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          step.code
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="font-mono text-xs font-semibold text-white">
+                            {step.label}
+                            {isSkipped && (
+                              <span className="ml-2 text-[10px] font-normal text-[#7C8394]">
+                                [SKIPPED · PROMPT MODE]
+                              </span>
+                            )}
+                          </p>
+                          {qaBadgeText && (
+                            <span
+                              className={cn(
+                                "border px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider",
+                                qa?.revised
+                                  ? "border-[#E6FF2A]/60 bg-[#E6FF2A]/15 text-[#E6FF2A]"
+                                  : "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
+                              )}
+                            >
+                              {qaBadgeText}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-[#9499A6]">{step.desc}</p>
+                      </div>
                     </div>
+
+                    {/* Pass 2 Active Skills & pgvector Recipe Count */}
+                    {step.id === "PASS2_SYNTHESIS" &&
+                      activeJob &&
+                      (activeJob.active_skills?.length ?? 0) > 0 && (
+                        <div className="ml-9 flex flex-wrap items-center gap-1 pt-0.5">
+                          <span className="font-mono text-[9px] uppercase text-[#7C8394]">
+                            SKILLS ({activeJob.active_skills.length}):
+                          </span>
+                          {activeJob.active_skills.map((sid) => (
+                            <span
+                              key={sid}
+                              className="border border-white/[0.1] bg-[#12141A] px-1.5 py-0.5 font-mono text-[9px] text-[#D7DAE2]"
+                            >
+                              {sid.replace(/^\d+-/, "")}
+                            </span>
+                          ))}
+                          <span className="ml-1 font-mono text-[9px] text-[#E6FF2A]">
+                            · {activeJob.recalled_recipe_ids?.length ?? 0} pgvector
+                          </span>
+                        </div>
+                      )}
+
+                    {/* Pass 3 Reference Match & Issues Summary */}
+                    {step.id === "PASS3_POLISH" &&
+                      activeJob?.status === "DONE" &&
+                      qa &&
+                      qa.overall_score !== null && (
+                        <div className="ml-9 flex flex-wrap items-center gap-2 font-mono text-[10px] text-[#9499A6]">
+                          {qa.reference_match_score !== null && (
+                            <span>
+                              REF MATCH:{" "}
+                              <strong className="text-white">
+                                {qa.reference_match_score}/10
+                              </strong>
+                            </span>
+                          )}
+                          {qa.took_sec !== undefined && (
+                            <span>· {qa.took_sec.toFixed(1)}s</span>
+                          )}
+                          {qa.issues?.length > 0 && (
+                            <span className="truncate text-[#C8CDD8]">
+                              · {qa.issues[0]}
+                            </span>
+                          )}
+                        </div>
+                      )}
                   </div>
                 );
               })}

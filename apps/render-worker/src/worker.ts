@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -6,7 +7,12 @@ import dotenv from "dotenv";
 import { Worker, type Job } from "bullmq";
 import IORedis from "ioredis";
 import { bundle } from "@remotion/bundler";
-import { renderMedia, selectComposition } from "@remotion/renderer";
+import {
+  openBrowser,
+  renderMedia,
+  renderStill,
+  selectComposition,
+} from "@remotion/renderer";
 import { MotionTemplateBlueprintSchema } from "@oneremo/remotion/schema";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -40,15 +46,26 @@ const INTERNAL_API_SECRET =
 const PUBLIC_STORAGE_BASE_URL = (
   process.env.PUBLIC_STORAGE_BASE_URL || "http://localhost:8000/storage"
 ).replace(/\/+$/, "");
+const RENDER_STILL_PORT = Number(process.env.RENDER_STILL_PORT || 8010);
 
-function resolveLocalRendersDir(): string {
+function resolveLocalStorageBaseDir(): string {
   const configured = process.env.LOCAL_STORAGE_DIR || "./local_storage";
-  const baseDir = path.isAbsolute(configured)
+  return path.isAbsolute(configured)
     ? configured
     : path.resolve(REPO_ROOT, configured);
-  const rendersDir = path.join(baseDir, "renders");
+}
+
+function resolveLocalRendersDir(): string {
+  const rendersDir = path.join(resolveLocalStorageBaseDir(), "renders");
   fs.mkdirSync(rendersDir, { recursive: true });
   return rendersDir;
+}
+
+function resolveTempScrapeJobDir(jobId: string): string {
+  const safeId = jobId.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 80) || "critic";
+  const dir = path.join(resolveLocalStorageBaseDir(), "temp_scrape", safeId);
+  fs.mkdirSync(dir, { recursive: true });
+  return dir;
 }
 
 function normalizeRedisUrl(rawUrl: string): string {
@@ -88,16 +105,19 @@ export function createRedisConnection(): IORedis {
 // =============================================================================
 
 let cachedServeUrlPromise: Promise<string> | null = null;
+let bundleReady = false;
 
 export async function getCachedServeUrl(): Promise<string> {
   if (cachedServeUrlPromise) {
     try {
       const existing = await cachedServeUrlPromise;
       if (existing && fs.existsSync(existing)) {
+        bundleReady = true;
         return existing;
       }
     } catch {
       cachedServeUrlPromise = null;
+      bundleReady = false;
     }
   }
 
@@ -119,6 +139,7 @@ export async function getCachedServeUrl(): Promise<string> {
       }
     },
   }).then((serveUrl) => {
+    bundleReady = true;
     const elapsedSec = ((Date.now() - startedAt) / 1000).toFixed(1);
     console.log(
       `[render-worker] Remotion bundle cached in ${elapsedSec}s -> ${serveUrl}`
@@ -346,8 +367,185 @@ export async function processRenderJob(
   }
 }
 
+// =============================================================================
+// Fast Still Renderer for Pass 3 Visual Critic (`POST /internal/render-stills`)
+// Uses the already-cached Remotion webpack bundle + single shared browser instance
+// =============================================================================
+
+export interface RenderStillsRequest {
+  jobId: string;
+  blueprint: unknown;
+  customProps?: Record<string, unknown>;
+  frames: number[];
+}
+
+export interface RenderedStillEntry {
+  frame: number;
+  path: string;
+  sizeBytes: number;
+}
+
+export async function renderFastCriticStills(
+  req: RenderStillsRequest
+): Promise<{ jobId: string; frames: RenderedStillEntry[]; tookMs: number }> {
+  const startedAt = Date.now();
+  const blueprint = MotionTemplateBlueprintSchema.parse(
+    stripNullFields(req.blueprint)
+  );
+  const customProps = req.customProps ?? {};
+  const maxFrame = Math.max(0, blueprint.meta.durationInFrames - 1);
+
+  // Deduplicate & clamp to max 4 representative frames
+  const targetFrames: number[] = [];
+  for (const rawFrame of req.frames ?? []) {
+    const clamped = Math.max(0, Math.min(maxFrame, Math.round(Number(rawFrame) || 0)));
+    if (!targetFrames.includes(clamped)) {
+      targetFrames.push(clamped);
+    }
+    if (targetFrames.length >= 4) break;
+  }
+  if (targetFrames.length === 0) {
+    targetFrames.push(Math.floor(maxFrame / 2));
+  }
+
+  const serveUrl = await getCachedServeUrl();
+  const inputProps = { blueprint, customProps };
+  const outDir = resolveTempScrapeJobDir(req.jobId);
+
+  const browser = await openBrowser("chrome");
+  try {
+    const composition = await selectComposition({
+      serveUrl,
+      id: "MasterComposition",
+      inputProps,
+      puppeteerInstance: browser,
+    });
+
+    const results: RenderedStillEntry[] = [];
+    for (let i = 0; i < targetFrames.length; i++) {
+      const frame = targetFrames[i];
+      const outPath = path.join(
+        outDir,
+        `our_frame_${String(i).padStart(2, "0")}.jpg`
+      );
+      await renderStill({
+        composition,
+        serveUrl,
+        frame,
+        output: outPath,
+        inputProps,
+        scale: 0.5,
+        imageFormat: "jpeg",
+        jpegQuality: 85,
+        puppeteerInstance: browser,
+      });
+      const stats = fs.statSync(outPath);
+      results.push({ frame, path: outPath, sizeBytes: stats.size });
+    }
+
+    const tookMs = Date.now() - startedAt;
+    console.log(
+      `[render-worker] Fast critic stills job=${req.jobId}: ${results.length} frames @ scale=0.5 jpeg85 in ${(
+        tookMs / 1000
+      ).toFixed(2)}s`
+    );
+    return { jobId: req.jobId, frames: results, tookMs };
+  } finally {
+    await browser.close({ silent: true }).catch(() => undefined);
+  }
+}
+
+function readJsonBody(
+  req: http.IncomingMessage,
+  maxBytes = 10 * 1024 * 1024
+): Promise<unknown> {
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    let total = 0;
+    req.on("data", (chunk: Buffer) => {
+      total += chunk.length;
+      if (total > maxBytes) {
+        reject(new Error("Payload too large"));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on("end", () => {
+      try {
+        const raw = Buffer.concat(chunks).toString("utf-8");
+        resolve(raw ? JSON.parse(raw) : {});
+      } catch (err) {
+        reject(err);
+      }
+    });
+    req.on("error", reject);
+  });
+}
+
+export function startStillCriticServer(
+  port = RENDER_STILL_PORT
+): http.Server {
+  const server = http.createServer(async (req, res) => {
+    const urlPath = (req.url || "").split("?")[0];
+
+    if (req.method === "GET" && urlPath === "/health") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(
+        JSON.stringify({
+          status: "ok",
+          bundleCached: cachedServeUrlPromise !== null,
+          bundleReady,
+        })
+      );
+      return;
+    }
+
+    if (req.method === "POST" && urlPath === "/internal/render-stills") {
+      const secret = req.headers["x-internal-secret"];
+      if (secret !== INTERNAL_API_SECRET) {
+        res.writeHead(401, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "Invalid X-Internal-Secret" }));
+        return;
+      }
+
+      try {
+        const body = (await readJsonBody(req)) as RenderStillsRequest;
+        if (!body || !body.jobId || !body.blueprint) {
+          res.writeHead(400, { "Content-Type": "application/json" });
+          res.end(
+            JSON.stringify({ error: "Missing jobId or blueprint in payload" })
+          );
+          return;
+        }
+        const result = await renderFastCriticStills(body);
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify(result));
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        console.error("[render-worker] /internal/render-stills error:", msg);
+        res.writeHead(500, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: msg.slice(0, 800) }));
+      }
+      return;
+    }
+
+    res.writeHead(404, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ error: "Not found" }));
+  });
+
+  server.listen(port, "127.0.0.1", () => {
+    console.log(
+      `[render-worker] Fast Still Critic HTTP server listening on http://127.0.0.1:${port}/internal/render-stills`
+    );
+  });
+
+  return server;
+}
+
 export function startRenderWorker(): Worker<RenderJobPayload> {
   const connection = createRedisConnection();
+  const stillServer = startStillCriticServer(RENDER_STILL_PORT);
 
   // Warm the Remotion webpack bundle in the background on startup
   void getCachedServeUrl().catch((err) => {
@@ -387,6 +585,7 @@ export function startRenderWorker(): Worker<RenderJobPayload> {
 
   const shutdown = async () => {
     console.log("[render-worker] Shutting down gracefully...");
+    stillServer.close();
     await worker.close();
     await connection.quit().catch(() => undefined);
     process.exit(0);

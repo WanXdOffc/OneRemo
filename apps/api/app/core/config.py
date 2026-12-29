@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     app_debug: bool = True
     frontend_url: str = "http://localhost:3000"
     api_url: str = "http://localhost:8000"
+    render_still_url: str = "http://127.0.0.1:8010"
 
     # Cloud PostgreSQL (Neon / Supabase) & Redis (Upstash)
     database_url: str = (

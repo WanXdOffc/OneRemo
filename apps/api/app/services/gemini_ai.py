@@ -4,9 +4,11 @@ import asyncio
 import json
 import re
 import time
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Literal, Optional
+from typing import Any, Awaitable, Callable, Literal, Optional
 
+import httpx
 from pydantic import BaseModel, Field, ValidationError
 
 from app.core.config import REPO_ROOT, settings
@@ -35,8 +37,12 @@ from app.services.catalog_registry import (
 from app.services.skill_loader import (
     compose_pass2_skills_block,
     get_pass1_deconstruction_skill_block,
+    load_skill_markdown,
 )
-from app.services.tiktok_scraper import compress_video_for_gemini
+from app.services.tiktok_scraper import (
+    compress_video_for_gemini,
+    extract_reference_keyframes,
+)
 
 EXAMPLES_DIR = REPO_ROOT / "shared" / "examples"
 
@@ -172,6 +178,26 @@ class VisionObservation(BaseModel):
     needsFreeformCanvas: bool = Field(default=False)
     novelVisualTechniques: list[str] = Field(default_factory=list)
     moodSummary: str = Field(default="", max_length=400)
+
+
+class Pass3CritiqueReport(BaseModel):
+    overallScore: int = Field(ge=1, le=10)
+    referenceMatchScore: Optional[int] = Field(default=None, ge=1, le=10)
+    visualIssues: list[str] = Field(default_factory=list)
+    shouldRevise: bool = Field(default=False)
+    revisedBlueprint: Optional[dict[str, Any]] = Field(default=None)
+
+
+@dataclass
+class AIGenerationResult:
+    blueprint: MotionTemplateBlueprint
+    category: str
+    description: str
+    model_used: str
+    recalled_recipe_ids: list[str]
+    used_freeform_canvas: bool
+    active_skills: list[str]
+    qa_report: dict[str, Any]
 
 
 # =============================================================================
@@ -1211,7 +1237,7 @@ def _run_pass2_and_cleanup_sync(
     user_assets: list[dict[str, Any]],
     reference_audio_url: Optional[str],
     t_total: float,
-) -> tuple[MotionTemplateBlueprint, str, str, str, list[str], bool]:
+) -> tuple[MotionTemplateBlueprint, str, str, str, list[str], bool, list[str]]:
     """PASS 2 Synthesis with recalled pgvector recipes (ADAPT & EVOLVE) + FREEFORM_MOTION_CANVAS support + cleanup."""
     from google.genai import types
 
@@ -1527,7 +1553,15 @@ PREVIOUS INVALID JSON:
                     f"audio={validated.editableSlots.audio.defaultUrl if validated.editableSlots.audio else 'none'}",
                     flush=True,
                 )
-                return validated, category, description, model_used, recalled_ids, used_freeform
+                return (
+                    validated,
+                    category,
+                    description,
+                    model_used,
+                    recalled_ids,
+                    used_freeform,
+                    list(composed_skills.all_ids),
+                )
 
             except (ValidationError, json.JSONDecodeError, ValueError) as exc:
                 last_error_text = str(exc)
@@ -1632,6 +1666,282 @@ async def _auto_generate_hero_cutouts_if_needed(
     return updated_assets
 
 
+# =============================================================================
+# Pass 3: Visual Side-by-Side Self-Critique & Auto-Polish Loop
+# =============================================================================
+
+
+def pick_representative_frames(
+    blueprint: MotionTemplateBlueprint,
+    max_frames: int = 4,
+) -> list[tuple[int, float]]:
+    """Select up to `max_frames` representative mid-scene frames [(frame, sec), ...]."""
+    scenes = sorted(blueprint.scenes, key=lambda s: s.startFrame)
+    if not scenes:
+        return [(0, 0.0)]
+
+    fps = max(1, blueprint.meta.fps)
+    max_frame_idx = max(0, blueprint.meta.durationInFrames - 1)
+
+    if len(scenes) <= max_frames:
+        chosen_scenes = scenes
+    else:
+        # Evenly spread indices across the whole arc (Hook -> Middle -> Climax -> Outro)
+        chosen_scenes = []
+        for i in range(max_frames):
+            idx = round(i * (len(scenes) - 1) / max(1, max_frames - 1))
+            if scenes[idx] not in chosen_scenes:
+                chosen_scenes.append(scenes[idx])
+
+    result: list[tuple[int, float]] = []
+    for sc in chosen_scenes[:max_frames]:
+        mid = sc.startFrame + int(sc.durationInFrames * 0.52)
+        clamped = max(0, min(max_frame_idx, mid))
+        result.append((clamped, round(clamped / fps, 3)))
+    return result
+
+
+async def request_fast_stills(
+    *,
+    job_id: str,
+    blueprint: MotionTemplateBlueprint,
+    frames: list[int],
+    timeout_sec: float = 15.0,
+) -> list[Path]:
+    """Call render-worker's cached `POST /internal/render-stills` with strict 15s timeout.
+    Gracefully returns `[]` if worker is offline or busy so Pass 2 output is never lost.
+    """
+    endpoint = f"{settings.render_still_url.rstrip('/')}/internal/render-stills"
+    payload = {
+        "jobId": str(job_id),
+        "blueprint": blueprint.model_dump(mode="json", exclude_none=True),
+        "customProps": {},
+        "frames": [int(f) for f in frames[:4]],
+    }
+    try:
+        async with httpx.AsyncClient(timeout=timeout_sec) as http_client:
+            resp = await http_client.post(
+                endpoint,
+                json=payload,
+                headers={"X-Internal-Secret": settings.internal_api_secret},
+            )
+            if resp.status_code != 200:
+                print(
+                    f"[VISION PASS 3] Fast still worker returned HTTP {resp.status_code}: {resp.text[:200]}",
+                    flush=True,
+                )
+                return []
+            data = resp.json()
+            paths: list[Path] = []
+            for entry in data.get("frames") or []:
+                p = Path(str(entry.get("path") or ""))
+                if p.is_file():
+                    paths.append(p)
+            print(
+                f"[VISION PASS 3] Render-worker delivered {len(paths)} stills in {data.get('tookMs', 0) / 1000:.2f}s",
+                flush=True,
+            )
+            return paths
+    except Exception as exc:
+        print(
+            f"[VISION PASS 3] Fast still worker unavailable/timeout ({type(exc).__name__}: {exc}); "
+            "continuing safely with Pass 2 Blueprint.",
+            flush=True,
+        )
+        return []
+
+
+def _run_vision_pass_3_critic_sync(
+    *,
+    pass2_blueprint: MotionTemplateBlueprint,
+    our_frame_paths: list[Path],
+    ref_frame_paths: list[Path],
+    sampled_pairs: list[tuple[int, float]],
+    user_assets: list[dict[str, Any]],
+    reference_audio_url: Optional[str],
+    no_text: bool,
+    analysis: Optional[MediaAnalysisResult],
+    observation: Optional[VisionObservation],
+    model_chain: list[str],
+) -> tuple[MotionTemplateBlueprint, dict[str, Any]]:
+    """PASS 3: Visual Side-by-Side Critic & Auto-Polish using Gemini Vision."""
+    from google.genai import types
+
+    t0 = time.perf_counter()
+    client = _create_genai_client()
+
+    has_ref = len(ref_frame_paths) > 0
+    skill_01 = load_skill_markdown("01-remotion-technical-laws")
+    skill_03 = load_skill_markdown("03-anti-monotony-direction")
+    skill_08 = load_skill_markdown("08-composition-and-hierarchy")
+
+    bp_json_str = json.dumps(
+        pass2_blueprint.model_dump(mode="json", exclude_none=True),
+        ensure_ascii=False,
+        separators=(",", ":"),
+    )
+    schema_json = json.dumps(
+        _compact_json_schema(MotionTemplateBlueprint.model_json_schema()),
+        ensure_ascii=False,
+        separators=(",", ":"),
+    )
+
+    contents: list[Any] = []
+    for idx, our_path in enumerate(our_frame_paths):
+        fr, sec = sampled_pairs[idx] if idx < len(sampled_pairs) else (0, 0.0)
+        contents.append(f"[OUR RENDER #{idx + 1} @ frame {fr} ({sec:.2f}s)]")
+        contents.append(
+            types.Part.from_bytes(
+                data=our_path.read_bytes(),
+                mime_type="image/jpeg",
+            )
+        )
+        if idx < len(ref_frame_paths):
+            contents.append(f"[REFERENCE VIDEO #{idx + 1} @ {sec:.2f}s]")
+            contents.append(
+                types.Part.from_bytes(
+                    data=ref_frame_paths[idx].read_bytes(),
+                    mime_type="image/png",
+                )
+            )
+
+    ref_clause = (
+        "Bandingkan LANGSUNG `[OUR RENDER #i]` berdampingan dengan `[REFERENCE VIDEO #i]` pada warna, mood, kepadatan layout, kontras teks, gaya grafis, dan komposisi!"
+        if has_ref
+        else "Evaluasi tajam `[OUR RENDER #i]` dari sisi keterbacaan teks, safe-zone, kontras, variasi antar-scene, kedalaman visual, dan kualitas desain grafis!"
+    )
+
+    critic_prompt = f"""
+Kamu adalah **Senior Visual QA & Art Director (PASS 3 CRITIC)** untuk OneRemo Motion Studio.
+Lihat gambar-gambar hasil render nyata di atas! {ref_clause}
+
+PERIKSA 6 KRITERIA KRITIS INI (berbasis 3 Core Skills di bawah):
+1. **Safe-Zone & Overflow:** Apakah ada teks kepotong, keluar batas margin aman TikTok/Reels (`yPct > 82%` pada 9:16), atau menabrak tepi layar?
+2. **Kontras Bacaan (`>= 4.5:1`):** Apakah ada teks tenggelam/sulit dibaca di atas foto/latar terang/ramai karena kurang scrim, outline, atau warna kontras?
+3. **Anti-CSS-Datar & Kualitas Visual:** Apakah latar terlalu polos/kosong tak beralasan, kotak CSS kaku, atau foto/cutout terlihat tidak menyatu?
+4. **Anti-Monotoni & Kontras Antar-Babak:** Apakah frame `#1..#4` terlihat terlalu mirip/identik (warna, skala, modul, atau posisi teks monoton)?
+5. **Tumpang-Tindih / Cacat Layout:** Apakah ada elemen saling menabrak wajah subjek atau menumpuk jelek?
+6. {"**Kemiripan Referensi (`referenceMatchScore`):** Seberapa dekat atmosfer, palet warna, tipografi, dan energi visual kita dengan `[REFERENCE VIDEO]`?" if has_ref else "**Kesesuaian Prompt & Estetika Studio:** Apakah visual tampak seperti karya studio profesional?"}
+
+ATURAN REVISI (`revisedBlueprint`):
+- Jika `overallScore < 8` ATAU ada masalah kritis di `visualIssues[]`, set `shouldRevise: true` dan keluarkan `revisedBlueprint` (Blueprint JSON lengkap yang sudah diperbaiki secara presisi: perbaiki koordinat/fontSize/warna/scrim/globalFx/layer `FREEFORM_MOTION_CANVAS`, atau ganti modul yang kurang pas).
+- Jika `overallScore >= 8` dan tidak ada cacat kritis, set `shouldRevise: false` dan `revisedBlueprint: null`.
+- **WAJIB:** Jika merevisi, PERTAHANKAN 100% seluruh `editableSlots.photos` (beserta `cutoutUrl` bila ada), `editableSlots.texts` (lirik verbatim), dan `editableSlots.audio`! Semua field wajib valid terhadap Strict JSON Schema (`extra=forbid`, tanpa nilai `null` selain `audio`/`revisedBlueprint`).
+
+=== REFERENCE SKILLS ===
+{skill_01}
+
+---
+
+{skill_03}
+
+---
+
+{skill_08}
+
+=== CURRENT PASS 2 BLUEPRINT JSON ===
+{bp_json_str}
+
+=== STRICT BLUEPRINT JSON SCHEMA (UNTUK revisedBlueprint) ===
+{schema_json}
+
+Kembalikan HANYA 1 objek JSON valid (tanpa markdown fence) dengan struktur:
+{{
+  "overallScore": 8,
+  "referenceMatchScore": {"8" if has_ref else "null"},
+  "visualIssues": ["deskripsi masalah konkret jika ada"],
+  "shouldRevise": false,
+  "revisedBlueprint": null
+}}
+""".strip()
+
+    contents.append(critic_prompt)
+
+    try:
+        resp, critic_model = _call_gemini_transparent(
+            client,
+            contents=contents,
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                temperature=0.2,
+                thinking_config=types.ThinkingConfig(thinking_budget=1536),
+            ),
+            model_chain=model_chain,
+        )
+        raw_report = _extract_json_object(resp.text or "{}")
+        report = Pass3CritiqueReport.model_validate(raw_report)
+    except Exception as exc:
+        took = round(time.perf_counter() - t0, 2)
+        print(
+            f"[VISION PASS 3 CRITIC] skipped due to error ({type(exc).__name__}: {str(exc)[:180]}) | took={took}s",
+            flush=True,
+        )
+        return pass2_blueprint, {
+            "overall_score": None,
+            "reference_match_score": None,
+            "issues": [],
+            "revised": False,
+            "skipped_reason": f"critic_error: {str(exc)[:160]}",
+            "took_sec": took,
+        }
+
+    final_blueprint = pass2_blueprint
+    did_revise = False
+    wants_revise = bool(report.shouldRevise or report.overallScore < 8)
+
+    if wants_revise and isinstance(report.revisedBlueprint, dict):
+        try:
+            candidate = bind_user_assets_and_sanitize(
+                report.revisedBlueprint,
+                user_assets,
+                reference_audio_url=reference_audio_url,
+                no_text=no_text,
+                analysis=analysis,
+                observation=observation,
+            )
+            # Guard: ensure Pass 3 never accidentally wipes out user text slots or photo slots
+            if (
+                len(candidate.editableSlots.photos) >= len(pass2_blueprint.editableSlots.photos)
+                and (no_text or len(candidate.editableSlots.texts) >= len(pass2_blueprint.editableSlots.texts))
+            ):
+                final_blueprint = candidate
+                did_revise = True
+            else:
+                print(
+                    "[VISION PASS 3 CRITIC] Revised blueprint dropped editableSlots; keeping Pass 2 blueprint.",
+                    flush=True,
+                )
+        except Exception as val_exc:
+            print(
+                f"[VISION PASS 3 CRITIC] Revised blueprint failed Pydantic validation ({str(val_exc)[:180]}); "
+                "safely falling back to Pass 2 blueprint.",
+                flush=True,
+            )
+
+    took = round(time.perf_counter() - t0, 2)
+    ref_str = (
+        f"{report.referenceMatchScore}/10"
+        if report.referenceMatchScore is not None
+        else "n/a"
+    )
+    print(
+        f"[VISION PASS 3 CRITIC] score={report.overallScore}/10 | ref_match={ref_str} | "
+        f"issues={report.visualIssues[:5]} | revised={str(did_revise).lower()} | took={took}s | model={critic_model}",
+        flush=True,
+    )
+
+    qa_report = {
+        "overall_score": report.overallScore,
+        "reference_match_score": report.referenceMatchScore,
+        "issues": report.visualIssues[:8],
+        "revised": did_revise,
+        "frames_inspected": len(our_frame_paths),
+        "reference_frames_compared": len(ref_frame_paths),
+        "took_sec": took,
+    }
+    return final_blueprint, qa_report
+
+
 async def generate_blueprint_from_ai(
     *,
     mode: str,
@@ -1641,15 +1951,27 @@ async def generate_blueprint_from_ai(
     user_assets: list[dict[str, Any]],
     video_path: Optional[Path] = None,
     reference_audio_url: Optional[str] = None,
-) -> tuple[MotionTemplateBlueprint, str, str, str, list[str], bool]:
+    job_id: Optional[str] = None,
+    scrape_dir: Optional[Path] = None,
+    on_pass3_start: Optional[Callable[[list[str], list[str]], Awaitable[None]]] = None,
+) -> AIGenerationResult:
     """
-    Full async 2-Pass Vision + Auto-Cutout (rembg) + pgvector Recipe Memory Recall + Freeform Motion Director pipeline.
-    Returns: (blueprint, category, description, model_used, recalled_recipe_ids, used_freeform_canvas).
+    Full async 3-Pass Vision Pipeline:
+    Pass 1 (Genre-Free Deconstruction) -> Auto-Cutout (rembg) -> pgvector Recipe Recall
+    -> Pass 2 (Smart Skill Composer + Blueprint Synthesis)
+    -> Pass 3 (Fast Still Render + Side-by-Side Visual Critic & Auto-Polish).
     """
+    import uuid as _uuid
     from app.core.database import AsyncSessionLocal
     from app.services.recipe_memory import recall_top_recipes
 
     t_total = time.perf_counter()
+    safe_job_id = str(job_id or _uuid.uuid4())
+    work_temp_dir = (
+        scrape_dir
+        if scrape_dir is not None
+        else settings.resolved_local_storage_path / "temp_scrape" / safe_job_id
+    )
 
     # Step 1: Compress video proxy (if any), upload to Gemini Files API, and run Pass 1 Vision Observation
     (
@@ -1701,8 +2023,16 @@ async def generate_blueprint_from_ai(
             flush=True,
         )
 
-    # Step 3: Pass 2 Synthesis (ADAPT & EVOLVE + Pack C + Freeform Motion Canvas) + guaranteed cleanup
-    return await asyncio.to_thread(
+    # Step 3: Pass 2 Synthesis (Smart Skill Composer + ADAPT & EVOLVE + Pack C + Freeform)
+    (
+        pass2_blueprint,
+        category,
+        description,
+        model_used,
+        recalled_ids,
+        used_freeform,
+        active_skills,
+    ) = await asyncio.to_thread(
         _run_pass2_and_cleanup_sync,
         client=client,
         uploaded_file=uploaded_file,
@@ -1717,4 +2047,86 @@ async def generate_blueprint_from_ai(
         user_assets=enriched_user_assets,
         reference_audio_url=reference_audio_url,
         t_total=t_total,
+    )
+
+    # Step 4: PASS 3 — Visual Side-by-Side Self-Critique & Auto-Polish
+    if on_pass3_start is not None:
+        try:
+            await on_pass3_start(active_skills, recalled_ids)
+        except Exception:
+            pass
+
+    sampled_pairs = pick_representative_frames(pass2_blueprint, max_frames=4)
+    target_frames = [f for f, _ in sampled_pairs]
+    target_timestamps = [s for _, s in sampled_pairs]
+
+    # Extract reference keyframes (if video_path exists) & request fast stills in parallel
+    ref_frame_paths: list[Path] = []
+    if video_path is not None and video_path.is_file():
+        ref_frames_task = asyncio.to_thread(
+            extract_reference_keyframes,
+            video_path,
+            target_timestamps,
+            work_temp_dir,
+            540,
+        )
+        our_frames_task = request_fast_stills(
+            job_id=safe_job_id,
+            blueprint=pass2_blueprint,
+            frames=target_frames,
+            timeout_sec=15.0,
+        )
+        ref_frame_paths, our_frame_paths = await asyncio.gather(
+            ref_frames_task, our_frames_task
+        )
+    else:
+        our_frame_paths = await request_fast_stills(
+            job_id=safe_job_id,
+            blueprint=pass2_blueprint,
+            frames=target_frames,
+            timeout_sec=15.0,
+        )
+
+    final_blueprint = pass2_blueprint
+    qa_report: dict[str, Any] = {
+        "overall_score": None,
+        "reference_match_score": None,
+        "issues": [],
+        "revised": False,
+        "skipped_reason": "render_worker_stills_unavailable",
+        "took_sec": 0.0,
+    }
+
+    if our_frame_paths:
+        final_blueprint, qa_report = await asyncio.to_thread(
+            _run_vision_pass_3_critic_sync,
+            pass2_blueprint=pass2_blueprint,
+            our_frame_paths=our_frame_paths,
+            ref_frame_paths=ref_frame_paths,
+            sampled_pairs=sampled_pairs,
+            user_assets=enriched_user_assets,
+            reference_audio_url=reference_audio_url,
+            no_text=_wants_no_text(prompt_text),
+            analysis=analysis,
+            observation=observation,
+            model_chain=pass2_model_chain,
+        )
+        used_freeform = any(
+            s.module == "FREEFORM_MOTION_CANVAS" for s in final_blueprint.scenes
+        )
+    else:
+        print(
+            "[VISION PASS 3 CRITIC] score=n/a | ref_match=n/a | issues=[] | revised=false | took=0.0s (worker offline/timeout, kept Pass 2)",
+            flush=True,
+        )
+
+    return AIGenerationResult(
+        blueprint=final_blueprint,
+        category=category,
+        description=description,
+        model_used=model_used,
+        recalled_recipe_ids=recalled_ids,
+        used_freeform_canvas=used_freeform,
+        active_skills=active_skills,
+        qa_report=qa_report,
     )

@@ -86,6 +86,7 @@ class AIJobStatus(str, enum.Enum):
     SCRAPING = "SCRAPING"
     ANALYZING = "ANALYZING"
     GENERATING = "GENERATING"
+    POLISHING = "POLISHING"
     DONE = "DONE"
     FAILED = "FAILED"
 
@@ -357,6 +358,12 @@ class AIJob(Base):
     )
     recalled_recipe_ids: Mapped[list[str]] = mapped_column(
         JSONB, nullable=False, default=list, server_default="[]"
+    )
+    active_skills: Mapped[list[str]] = mapped_column(
+        JSONB, nullable=False, default=list, server_default="[]"
+    )
+    qa_report_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSONB, nullable=True
     )
     used_freeform_canvas: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"

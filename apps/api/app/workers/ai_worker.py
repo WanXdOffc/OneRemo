@@ -150,9 +150,12 @@ async def _fail_job_and_refund_quota(job_uuid: uuid.UUID, error_message: str) ->
 
 
 async def run_ai_generate_job(ctx: dict[str, Any], ai_job_id: str) -> dict[str, Any]:
-    """Full asynchronous AI Template Studio pipeline executed by ARQ."""
+    """Full asynchronous 3-Pass AI Template Studio pipeline executed by ARQ."""
     job_uuid = uuid.UUID(ai_job_id)
-    scrape_dir: Optional[Path] = None
+    # Always track temp_scrape/<job_id> so ref_frame_* and our_frame_* are guaranteed cleaned in finally
+    scrape_dir: Optional[Path] = (
+        settings.resolved_local_storage_path / "temp_scrape" / str(ai_job_id)
+    )
 
     logger.info("[ai-worker] Picked up AI job %s", ai_job_id)
 
@@ -249,16 +252,20 @@ async def run_ai_generate_job(ctx: dict[str, Any], ai_job_id: str) -> dict[str, 
                 flush=True,
             )
 
-        # Step 3: GENERATING (2-Pass Vision + pgvector Recipe Recall + Freeform Motion Director)
+        # Step 3: GENERATING -> POLISHING (3-Pass Vision + Smart Skill Composer + Pass 3 Critic)
         await _set_job_status(job_uuid, AIJobStatus.GENERATING)
-        (
-            blueprint,
-            category_str,
-            description,
-            model_used,
-            recalled_recipe_ids,
-            used_freeform_canvas,
-        ) = await generate_blueprint_from_ai(
+
+        async def _mark_polishing(active_skills: list[str], recalled_ids: list[str]) -> None:
+            async with AsyncSessionLocal() as db:
+                res = await db.execute(select(AIJob).where(AIJob.id == job_uuid))
+                j = res.scalar_one_or_none()
+                if j is not None:
+                    j.status = AIJobStatus.POLISHING
+                    j.active_skills = active_skills
+                    j.recalled_recipe_ids = recalled_ids
+                    await db.commit()
+
+        gen_res = await generate_blueprint_from_ai(
             mode=mode.value,
             prompt_text=prompt_text,
             storyboard=storyboard_json,
@@ -266,11 +273,24 @@ async def run_ai_generate_job(ctx: dict[str, Any], ai_job_id: str) -> dict[str, 
             user_assets=user_assets_dicts,
             video_path=video_path,
             reference_audio_url=reference_audio_url,
+            job_id=ai_job_id,
+            scrape_dir=scrape_dir,
+            on_pass3_start=_mark_polishing,
         )
+        blueprint = gen_res.blueprint
+        category_str = gen_res.category
+        description = gen_res.description
+        model_used = gen_res.model_used
+        recalled_recipe_ids = gen_res.recalled_recipe_ids
+        used_freeform_canvas = gen_res.used_freeform_canvas
+        active_skills = gen_res.active_skills
+        qa_report = gen_res.qa_report
+
         print(
             f"[ai-worker] job={ai_job_id} GENERATED: model={model_used}, "
             f"scenes={len(blueprint.scenes)}, duration={blueprint.meta.durationInFrames}f, "
-            f"recalled={len(recalled_recipe_ids)}, used_freeform={used_freeform_canvas}",
+            f"skills={len(active_skills)}, recalled={len(recalled_recipe_ids)}, "
+            f"used_freeform={used_freeform_canvas}, qa_score={qa_report.get('overall_score')}",
             flush=True,
         )
 
@@ -321,6 +341,8 @@ async def run_ai_generate_job(ctx: dict[str, Any], ai_job_id: str) -> dict[str, 
             locked_job = job_res.scalar_one()
             locked_job.result_template_id = tpl.id
             locked_job.recalled_recipe_ids = recalled_recipe_ids
+            locked_job.active_skills = active_skills
+            locked_job.qa_report_json = qa_report
             locked_job.used_freeform_canvas = used_freeform_canvas
             locked_job.status = AIJobStatus.DONE
             locked_job.completed_at = datetime.now(timezone.utc)

@@ -52,6 +52,7 @@ export type AIJobStatus =
   | "SCRAPING"
   | "ANALYZING"
   | "GENERATING"
+  | "POLISHING"
   | "DONE"
   | "FAILED";
 
@@ -227,6 +228,17 @@ export interface StoryboardDraft {
   scenes: StoryboardSceneDraft[];
 }
 
+export interface AIQAReport {
+  overall_score: number | null;
+  reference_match_score: number | null;
+  issues: string[];
+  revised: boolean;
+  frames_inspected?: number;
+  reference_frames_compared?: number;
+  skipped_reason?: string;
+  took_sec?: number;
+}
+
 export interface AIJobResponse {
   id: string;
   user_id: string;
@@ -239,6 +251,8 @@ export interface AIJobResponse {
   result_template_id: string | null;
   result_template_title: string | null;
   recalled_recipe_ids: string[];
+  active_skills: string[];
+  qa_report_json: AIQAReport | null;
   used_freeform_canvas: boolean;
   project_id: string | null;
   error_message: string | null;
