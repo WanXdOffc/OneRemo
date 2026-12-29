@@ -11,6 +11,7 @@ Capabilities:
 
 from __future__ import annotations
 
+import asyncio
 import copy
 import hashlib
 import json
@@ -422,7 +423,7 @@ async def recall_top_recipes(
     Increments `usage_count += 1` for returned recipes when `increment_usage=True`.
     """
     full_query = f"Style: {primary_style or 'ANY'}\nQuery: {query_text}"
-    query_vec = generate_recipe_embedding(full_query)
+    query_vec = await asyncio.to_thread(generate_recipe_embedding, full_query)
 
     cosine_dist = AIMotionRecipe.embedding.cosine_distance(query_vec)
     cosine_sim = (1.0 - cosine_dist).label("cosine_similarity")
@@ -511,7 +512,9 @@ async def get_or_create_recipe_for_project(
                 tags=list(existing.tags or []),
                 visual_description=existing.visual_description,
             )
-            existing.embedding = generate_recipe_embedding(emb_text)
+            existing.embedding = await asyncio.to_thread(
+                generate_recipe_embedding, emb_text
+            )
         return existing
 
     # Load template blueprint if needed
@@ -540,7 +543,7 @@ async def get_or_create_recipe_for_project(
         tags=meta["tags"],
         visual_description=meta["visual_description"],
     )
-    embedding = generate_recipe_embedding(emb_text)
+    embedding = await asyncio.to_thread(generate_recipe_embedding, emb_text)
 
     recipe = AIMotionRecipe(
         source_template_id=tpl.id,
@@ -670,7 +673,7 @@ async def seed_initial_recipes(
                 tags=meta["tags"],
                 visual_description=meta["visual_description"],
             )
-            embedding = generate_recipe_embedding(emb_text)
+            embedding = await asyncio.to_thread(generate_recipe_embedding, emb_text)
 
             recipe = AIMotionRecipe(
                 source_template_id=None,

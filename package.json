@@ -4,7 +4,10 @@
   "private": true,
   "packageManager": "pnpm@10.8.0",
   "scripts": {
+    "dev:all": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dev-all.ps1",
     "dev:web": "pnpm --filter @oneremo/web dev",
+    "dev:api": "uv run --directory apps/api uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload",
+    "dev:arq": "uv run --directory apps/api arq app.workers.ai_worker.WorkerSettings",
     "dev:worker": "pnpm --filter @oneremo/render-worker dev",
     "dev:remotion": "pnpm --filter @oneremo/remotion studio",
     "build:web": "pnpm --filter @oneremo/web build",

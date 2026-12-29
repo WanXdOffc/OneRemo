@@ -1,3 +1,5 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -6,6 +8,21 @@ from starlette.types import Receive, Scope, Send
 from app.core.config import settings
 from app.routers import ai, assets, auth, billing, projects, recipes, renders, store
 from app.services.storage import LocalStorageProvider
+from app.workers.ai_worker import recover_stale_ai_jobs
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    try:
+        recovered = await recover_stale_ai_jobs()
+        if recovered > 0:
+            print(
+                f"[startup] Recovered {recovered} stale AI job(s) and refunded quota.",
+                flush=True,
+            )
+    except Exception as exc:
+        print(f"[startup] Non-fatal stale AI job check skipped: {exc}", flush=True)
+    yield
 
 
 class CORSStaticFiles(StaticFiles):
@@ -65,6 +82,7 @@ class CORSStaticFiles(StaticFiles):
 app = FastAPI(
     title="OneRemo API",
     version="0.2.0",
+    lifespan=lifespan,
     description=(
         "Backend API & AI Orchestration for OneRemo Motion Studio. "
         "Supports Supabase Google Auth, Dev Quick Login (`POST /api/auth/dev-login` in development), "

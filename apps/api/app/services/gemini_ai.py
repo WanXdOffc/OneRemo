@@ -121,14 +121,7 @@ class ObservedText(BaseModel):
     text: str = Field(min_length=1, max_length=200)
     startSec: float = Field(ge=0.0)
     endSec: float = Field(ge=0.0)
-    styleHint: Literal[
-        "pill_tag",
-        "serif_center",
-        "kinetic_bold",
-        "code_line",
-        "caption_bar",
-        "lyric_line",
-    ] = "pill_tag"
+    styleHint: str = Field(default="pill_tag", max_length=60)
 
 
 class VisionObservation(BaseModel):

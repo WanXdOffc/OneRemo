@@ -1,17 +1,21 @@
 from __future__ import annotations
 
+import asyncio
 import logging
+import os
 import re
 import uuid
-from datetime import datetime, timezone
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Optional
 from urllib.parse import urlparse
 
 from arq import create_pool, cron
 from arq.connections import RedisSettings
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.database import AsyncSessionLocal
@@ -38,19 +42,77 @@ from app.services.tiktok_scraper import cleanup_scrape_dir, scrape_reference_vid
 logger = logging.getLogger("oneremo.ai_worker")
 
 AI_QUEUE_NAME = "arq:oneremo-ai"
+AI_WORKER_HEARTBEAT_KEY = "ai_worker:heartbeat"
+AI_WORKER_HEARTBEAT_TTL_SEC = 20
+AI_WORKER_HEARTBEAT_INTERVAL_SEC = 10
+
+STALE_QUEUED_TIMEOUT_SEC = 90
+STALE_ACTIVE_TIMEOUT_SEC = 300
+
+TERMINAL_AI_STATUSES: tuple[AIJobStatus, ...] = (
+    AIJobStatus.DONE,
+    AIJobStatus.FAILED,
+    AIJobStatus.CANCELLED,
+)
+
+ACTIVE_AI_STATUSES: tuple[AIJobStatus, ...] = (
+    AIJobStatus.SCRAPING,
+    AIJobStatus.ANALYZING,
+    AIJobStatus.GENERATING,
+    AIJobStatus.POLISHING,
+)
+
+# Registry of in-process inline fallback tasks (prevents GC & enables instant cancel)
+_INLINE_AI_TASKS: dict[str, asyncio.Task[dict[str, Any]]] = {}
 
 
-def build_arq_redis_settings() -> RedisSettings:
-    """Parse REDIS_URL (local Redis or Upstash TLS) into ARQ RedisSettings."""
+@dataclass(frozen=True)
+class WorkerHealthStatus:
+    redis_ok: bool
+    arq_worker_alive: bool
+    execution_mode: str
+    effective_mode: str
+    active_queued_jobs: int
+    queue_name: str
+    worker_heartbeat_age_sec: Optional[float] = None
+    detail: Optional[str] = None
+
+
+def describe_redis_target() -> str:
+    """Return a password-redacted Redis target string for safe startup/diagnostic logging."""
     raw_url = settings.redis_url.strip()
     parsed = urlparse(raw_url)
     host = parsed.hostname or "localhost"
     port = parsed.port or 6379
-    username = parsed.username
-    password = parsed.password
+    database = int(parsed.path.lstrip("/") or 0) if parsed.path else 0
+    use_ssl = parsed.scheme == "rediss" or host.endswith(".upstash.io")
+    scheme = "rediss" if use_ssl else "redis"
+    return f"{scheme}://{host}:{port}/{database}"
+
+
+def build_arq_redis_settings(
+    *,
+    conn_timeout: int = 15,
+    conn_retries: int = 5,
+    conn_retry_delay: int = 1,
+) -> RedisSettings:
+    """Parse REDIS_URL (local Redis or Upstash TLS) into ARQ RedisSettings safely."""
+    raw_url = settings.redis_url.strip()
+    parsed = urlparse(raw_url)
+    host = parsed.hostname or "localhost"
+    port = parsed.port or 6379
+    username = parsed.username or None
+    password = parsed.password or None
     database = int(parsed.path.lstrip("/") or 0) if parsed.path else 0
 
-    use_ssl = parsed.scheme == "rediss" or host.endswith(".upstash.io")
+    query_lower = (parsed.query or "").lower()
+    use_ssl = (
+        parsed.scheme == "rediss"
+        or host.endswith(".upstash.io")
+        or "ssl=true" in query_lower
+        or "tls=true" in query_lower
+    )
+
     return RedisSettings(
         host=host,
         port=port,
@@ -59,8 +121,144 @@ def build_arq_redis_settings() -> RedisSettings:
         password=password,
         ssl=use_ssl,
         ssl_cert_reqs="none" if use_ssl else None,
-        conn_timeout=15,
-        conn_retries=5,
+        ssl_check_hostname=False if use_ssl else True,
+        conn_timeout=conn_timeout,
+        conn_retries=conn_retries,
+        conn_retry_delay=conn_retry_delay,
+    )
+
+
+async def _write_worker_heartbeat(redis_pool: Any) -> None:
+    payload = f"{datetime.now(timezone.utc).isoformat()}|pid={os.getpid()}|queue={AI_QUEUE_NAME}"
+    await redis_pool.set(
+        AI_WORKER_HEARTBEAT_KEY,
+        payload,
+        ex=AI_WORKER_HEARTBEAT_TTL_SEC,
+    )
+
+
+async def _heartbeat_loop(redis_pool: Any) -> None:
+    """Periodically refresh `ai_worker:heartbeat` (TTL 20s every 10s) and keep Upstash TLS alive."""
+    while True:
+        try:
+            await asyncio.sleep(AI_WORKER_HEARTBEAT_INTERVAL_SEC)
+            await _write_worker_heartbeat(redis_pool)
+        except asyncio.CancelledError:
+            break
+        except Exception as exc:
+            logger.warning(
+                "[ai-worker] Transient heartbeat refresh error (%s): %s",
+                type(exc).__name__,
+                exc,
+            )
+
+
+async def on_worker_startup(ctx: dict[str, Any]) -> None:
+    """ARQ startup hook: write initial heartbeat, start refresh loop, and print clear banner."""
+    redis_pool = ctx.get("redis")
+    if redis_pool is not None:
+        try:
+            await _write_worker_heartbeat(redis_pool)
+            ctx["heartbeat_task"] = asyncio.create_task(_heartbeat_loop(redis_pool))
+        except Exception as exc:
+            logger.warning("[ai-worker] Initial heartbeat write failed: %s", exc)
+
+    print(
+        f"[AI WORKER READY] queue={AI_QUEUE_NAME} redis={describe_redis_target()} "
+        f"heartbeat_key={AI_WORKER_HEARTBEAT_KEY} ttl={AI_WORKER_HEARTBEAT_TTL_SEC}s pid={os.getpid()}",
+        flush=True,
+    )
+
+
+async def on_worker_shutdown(ctx: dict[str, Any]) -> None:
+    """ARQ shutdown hook: stop heartbeat loop and remove heartbeat key so API detects offline immediately."""
+    hb_task = ctx.get("heartbeat_task")
+    if isinstance(hb_task, asyncio.Task):
+        hb_task.cancel()
+        try:
+            await hb_task
+        except asyncio.CancelledError:
+            pass
+
+    redis_pool = ctx.get("redis")
+    if redis_pool is not None:
+        try:
+            await redis_pool.delete(AI_WORKER_HEARTBEAT_KEY)
+        except Exception:
+            pass
+
+    print(f"[AI WORKER SHUTDOWN] queue={AI_QUEUE_NAME} heartbeat cleared", flush=True)
+
+
+async def probe_redis_and_worker(
+    *, timeout_sec: float = 4.0
+) -> tuple[bool, bool, Optional[float], Optional[str]]:
+    """Fast non-blocking probe checking Redis reachability and ARQ worker heartbeat key."""
+    pool = None
+    try:
+        pool = await asyncio.wait_for(
+            create_pool(
+                build_arq_redis_settings(
+                    conn_timeout=max(2, int(timeout_sec)),
+                    conn_retries=1,
+                    conn_retry_delay=1,
+                )
+            ),
+            timeout=timeout_sec + 1.0,
+        )
+        await asyncio.wait_for(pool.ping(), timeout=timeout_sec)
+        raw_hb = await asyncio.wait_for(
+            pool.get(AI_WORKER_HEARTBEAT_KEY), timeout=timeout_sec
+        )
+        if not raw_hb:
+            return True, False, None, "Redis terhubung, namun ARQ worker belum aktif."
+
+        hb_text = raw_hb.decode("utf-8", errors="ignore") if isinstance(raw_hb, (bytes, bytearray)) else str(raw_hb)
+        age_sec: Optional[float] = None
+        try:
+            ts_str = hb_text.split("|", 1)[0]
+            ts = datetime.fromisoformat(ts_str)
+            age_sec = max(0.0, round((datetime.now(timezone.utc) - ts).total_seconds(), 1))
+        except Exception:
+            age_sec = None
+
+        return True, True, age_sec, None
+    except Exception as exc:
+        return False, False, None, f"{type(exc).__name__}: {exc}"
+    finally:
+        if pool is not None:
+            try:
+                await pool.aclose()
+            except Exception:
+                pass
+
+
+async def check_ai_worker_health(db: AsyncSession) -> WorkerHealthStatus:
+    """Return full AI execution & worker health snapshot for `GET /api/ai/health`."""
+    redis_ok, arq_alive, hb_age, detail = await probe_redis_and_worker(timeout_sec=3.5)
+
+    queued_res = await db.execute(
+        select(func.count(AIJob.id)).where(AIJob.status == AIJobStatus.QUEUED)
+    )
+    active_queued = int(queued_res.scalar_one() or 0)
+
+    mode = settings.ai_execution_mode
+    if mode == "inline":
+        effective = "inline"
+    elif mode == "arq":
+        effective = "arq"
+    else:
+        effective = "arq" if (redis_ok and arq_alive) else "inline"
+
+    return WorkerHealthStatus(
+        redis_ok=redis_ok,
+        arq_worker_alive=arq_alive,
+        execution_mode=mode,
+        effective_mode=effective,
+        active_queued_jobs=active_queued,
+        queue_name=AI_QUEUE_NAME,
+        worker_heartbeat_age_sec=hb_age,
+        detail=detail,
     )
 
 
@@ -77,6 +275,69 @@ async def enqueue_ai_job(ai_job_id: str) -> str:
         return str(job.job_id) if job is not None else f"ai-{ai_job_id}"
     finally:
         await pool.aclose()
+
+
+def launch_inline_ai_job(ai_job_id: str) -> asyncio.Task[dict[str, Any]]:
+    """Run `run_ai_generate_job` asynchronously inside the FastAPI event loop (safe fallback)."""
+    existing = _INLINE_AI_TASKS.get(ai_job_id)
+    if existing is not None and not existing.done():
+        return existing
+
+    async def _runner() -> dict[str, Any]:
+        try:
+            return await run_ai_generate_job({"runner": "inline"}, ai_job_id)
+        finally:
+            _INLINE_AI_TASKS.pop(ai_job_id, None)
+
+    task = asyncio.create_task(_runner(), name=f"inline-ai-job-{ai_job_id}")
+    _INLINE_AI_TASKS[ai_job_id] = task
+    return task
+
+
+async def dispatch_ai_job(ai_job_id: str) -> str:
+    """
+    Dispatch AI job respecting `AI_EXECUTION_MODE` (`auto` | `arq` | `inline`):
+    - `inline`: always run asynchronously inside FastAPI process.
+    - `arq`: strictly enqueue into ARQ Redis queue (raises on Redis error).
+    - `auto`: enqueue to ARQ if Redis is healthy & ARQ worker heartbeat is alive;
+      otherwise immediately run inline so jobs NEVER stay stuck in QUEUED.
+    """
+    mode = settings.ai_execution_mode
+
+    if mode == "inline":
+        print(
+            f"[AI QUEUE FALLBACK] AI_EXECUTION_MODE=inline, running job inline (job_id={ai_job_id})",
+            flush=True,
+        )
+        launch_inline_ai_job(ai_job_id)
+        return "inline"
+
+    if mode == "arq":
+        await enqueue_ai_job(ai_job_id)
+        return "arq"
+
+    # mode == "auto"
+    redis_ok, arq_alive, _hb_age, detail = await probe_redis_and_worker(timeout_sec=3.5)
+    if redis_ok and arq_alive:
+        try:
+            await enqueue_ai_job(ai_job_id)
+            return "arq"
+        except Exception as exc:
+            print(
+                f"[AI QUEUE FALLBACK] ARQ enqueue failed ({type(exc).__name__}: {exc}), "
+                f"running job inline (job_id={ai_job_id})",
+                flush=True,
+            )
+            launch_inline_ai_job(ai_job_id)
+            return "inline"
+
+    print(
+        f"[AI QUEUE FALLBACK] ARQ worker offline, running job inline "
+        f"(job_id={ai_job_id}, redis_ok={redis_ok}, detail={detail})",
+        flush=True,
+    )
+    launch_inline_ai_job(ai_job_id)
+    return "inline"
 
 
 def _slugify(title: str) -> str:
@@ -99,37 +360,47 @@ def _map_category(cat_str: str) -> TemplateCategory:
         return TemplateCategory.SHOWCASE
 
 
+async def _is_job_terminated(job_uuid: uuid.UUID) -> bool:
+    async with AsyncSessionLocal() as db:
+        res = await db.execute(select(AIJob.status).where(AIJob.id == job_uuid))
+        cur = res.scalar_one_or_none()
+        return cur is None or cur in TERMINAL_AI_STATUSES
+
+
 async def _set_job_status(
     job_uuid: uuid.UUID,
     new_status: AIJobStatus,
     *,
     error_message: Optional[str] = None,
-) -> None:
-    async with AsyncSessionLocal() as db:
-        res = await db.execute(select(AIJob).where(AIJob.id == job_uuid))
-        job = res.scalar_one_or_none()
-        if job is None:
-            return
-        job.status = new_status
-        if error_message is not None:
-            job.error_message = error_message[:1500]
-        if new_status in (AIJobStatus.DONE, AIJobStatus.FAILED):
-            job.completed_at = datetime.now(timezone.utc)
-        await db.commit()
-
-
-async def _fail_job_and_refund_quota(job_uuid: uuid.UUID, error_message: str) -> None:
-    """Mark AI job FAILED and atomically refund 1 AI quota (idempotent)."""
+) -> bool:
+    """Update AIJob status & updated_at if job is still active (never overwrite CANCELLED/DONE/FAILED)."""
     async with AsyncSessionLocal() as db:
         res = await db.execute(
             select(AIJob).where(AIJob.id == job_uuid).with_for_update()
         )
         job = res.scalar_one_or_none()
-        if job is None:
-            return
+        if job is None or job.status in TERMINAL_AI_STATUSES:
+            return False
+        now = datetime.now(timezone.utc)
+        job.status = new_status
+        job.updated_at = now
+        if error_message is not None:
+            job.error_message = error_message[:1500]
+        if new_status in TERMINAL_AI_STATUSES:
+            job.completed_at = now
+        await db.commit()
+        return True
 
-        if job.status in (AIJobStatus.DONE, AIJobStatus.FAILED):
-            return
+
+async def _fail_job_and_refund_quota(job_uuid: uuid.UUID, error_message: str) -> bool:
+    """Mark AI job FAILED and atomically refund 1 AI quota (strictly idempotent)."""
+    async with AsyncSessionLocal() as db:
+        res = await db.execute(
+            select(AIJob).where(AIJob.id == job_uuid).with_for_update()
+        )
+        job = res.scalar_one_or_none()
+        if job is None or job.status in TERMINAL_AI_STATUSES:
+            return False
 
         user_res = await db.execute(
             select(User).where(User.id == job.user_id).with_for_update()
@@ -143,21 +414,165 @@ async def _fail_job_and_refund_quota(job_uuid: uuid.UUID, error_message: str) ->
                 flush=True,
             )
 
+        now = datetime.now(timezone.utc)
         job.status = AIJobStatus.FAILED
         job.error_message = error_message[:1500]
-        job.completed_at = datetime.now(timezone.utc)
+        job.updated_at = now
+        job.completed_at = now
         await db.commit()
+        return True
+
+
+async def recover_stale_ai_jobs(
+    db: Optional[AsyncSession] = None,
+    *,
+    job_id: Optional[uuid.UUID] = None,
+    queued_timeout_sec: int = STALE_QUEUED_TIMEOUT_SEC,
+    active_timeout_sec: int = STALE_ACTIVE_TIMEOUT_SEC,
+) -> int:
+    """
+    Auto-recover stuck AI jobs and refund `ai_quota_left += 1` (idempotent):
+    - `QUEUED` for > 90s without being picked up
+    - `SCRAPING`/`ANALYZING`/`GENERATING`/`POLISHING` for > 5 minutes without status update
+    """
+    owns_session = db is None
+    session = db if db is not None else AsyncSessionLocal()
+    recovered = 0
+    now = datetime.now(timezone.utc)
+    queued_cutoff = now - timedelta(seconds=queued_timeout_sec)
+    active_cutoff = now - timedelta(seconds=active_timeout_sec)
+
+    try:
+        stale_filter = or_(
+            (AIJob.status == AIJobStatus.QUEUED) & (AIJob.created_at < queued_cutoff),
+            (AIJob.status.in_(ACTIVE_AI_STATUSES))
+            & (func.coalesce(AIJob.updated_at, AIJob.created_at) < active_cutoff),
+        )
+        stmt = select(AIJob.id).where(stale_filter)
+        if job_id is not None:
+            stmt = stmt.where(AIJob.id == job_id)
+
+        candidate_ids = list((await session.execute(stmt)).scalars().all())
+        if not candidate_ids:
+            return 0
+
+        for cid in candidate_ids:
+            j_res = await session.execute(
+                select(AIJob).where(AIJob.id == cid).with_for_update()
+            )
+            locked_job = j_res.scalar_one_or_none()
+            if locked_job is None or locked_job.status in TERMINAL_AI_STATUSES:
+                continue
+
+            # Re-verify staleness under lock
+            ref_ts = locked_job.updated_at or locked_job.created_at
+            is_stale_queued = (
+                locked_job.status == AIJobStatus.QUEUED
+                and locked_job.created_at < queued_cutoff
+            )
+            is_stale_active = (
+                locked_job.status in ACTIVE_AI_STATUSES and ref_ts < active_cutoff
+            )
+            if not (is_stale_queued or is_stale_active):
+                continue
+
+            u_res = await session.execute(
+                select(User).where(User.id == locked_job.user_id).with_for_update()
+            )
+            locked_user = u_res.scalar_one_or_none()
+            if locked_user is not None:
+                locked_user.ai_quota_left += 1
+
+            prev_status = locked_job.status.value
+            locked_job.status = AIJobStatus.FAILED
+            locked_job.error_message = (
+                "Antrean timeout — worker tidak merespons. Kuota AI telah dikembalikan."
+                if is_stale_queued
+                else "Proses AI melebihi batas waktu tanpa progres. Kuota AI telah dikembalikan."
+            )
+            locked_job.updated_at = now
+            locked_job.completed_at = now
+            recovered += 1
+
+            # Cancel any lingering inline task if present
+            inline_task = _INLINE_AI_TASKS.pop(str(cid), None)
+            if inline_task is not None and not inline_task.done():
+                inline_task.cancel()
+
+            print(
+                f"[AI STALE RECOVERY] job_id={cid} prev_status={prev_status} -> FAILED "
+                f"(+1 ai_quota_left refunded)",
+                flush=True,
+            )
+
+        if recovered > 0:
+            await session.commit()
+        return recovered
+    finally:
+        if owns_session:
+            await session.close()
+
+
+async def cancel_ai_job_and_refund(
+    db: AsyncSession,
+    *,
+    job_id: uuid.UUID,
+    user_id: uuid.UUID,
+) -> tuple[Optional[AIJob], bool, int]:
+    """
+    Cancel a non-terminal AI job owned by `user_id` and refund +1 AI quota (strictly idempotent).
+    Returns `(job, quota_refunded, new_ai_quota_left)`.
+    """
+    j_res = await db.execute(
+        select(AIJob)
+        .where(AIJob.id == job_id, AIJob.user_id == user_id)
+        .with_for_update()
+    )
+    job = j_res.scalar_one_or_none()
+    if job is None:
+        return None, False, 0
+
+    u_res = await db.execute(
+        select(User).where(User.id == user_id).with_for_update()
+    )
+    user = u_res.scalar_one()
+
+    if job.status in TERMINAL_AI_STATUSES:
+        return job, False, int(user.ai_quota_left)
+
+    now = datetime.now(timezone.utc)
+    prev_status = job.status.value
+    job.status = AIJobStatus.CANCELLED
+    job.error_message = "Dibatalkan oleh pengguna. Kuota AI telah dikembalikan."
+    job.updated_at = now
+    job.completed_at = now
+    user.ai_quota_left += 1
+    await db.commit()
+    await db.refresh(job)
+
+    inline_task = _INLINE_AI_TASKS.pop(str(job_id), None)
+    if inline_task is not None and not inline_task.done():
+        inline_task.cancel()
+
+    print(
+        f"[AI JOB CANCELLED] job_id={job_id} prev_status={prev_status} "
+        f"user={user_id} refunded=+1 (new quota={user.ai_quota_left})",
+        flush=True,
+    )
+    return job, True, int(user.ai_quota_left)
 
 
 async def run_ai_generate_job(ctx: dict[str, Any], ai_job_id: str) -> dict[str, Any]:
-    """Full asynchronous 3-Pass AI Template Studio pipeline executed by ARQ."""
+    """Full asynchronous 3-Pass AI Template Studio pipeline executed by ARQ or inline fallback."""
     job_uuid = uuid.UUID(ai_job_id)
+    runner_label = str(ctx.get("runner") or "arq")
     # Always track temp_scrape/<job_id> so ref_frame_* and our_frame_* are guaranteed cleaned in finally
     scrape_dir: Optional[Path] = (
         settings.resolved_local_storage_path / "temp_scrape" / str(ai_job_id)
     )
 
-    logger.info("[ai-worker] Picked up AI job %s", ai_job_id)
+    print(f"[AI WORKER PICKED] job_id={ai_job_id} runner={runner_label}", flush=True)
+    logger.info("[ai-worker] Picked up AI job %s (runner=%s)", ai_job_id, runner_label)
 
     try:
         # Load job + user-attached assets
@@ -167,6 +582,12 @@ async def run_ai_generate_job(ctx: dict[str, Any], ai_job_id: str) -> dict[str, 
             if job is None:
                 logger.warning("[ai-worker] AIJob %s not found.", ai_job_id)
                 return {"status": "missing"}
+            if job.status in TERMINAL_AI_STATUSES:
+                print(
+                    f"[AI WORKER SKIP] job_id={ai_job_id} already {job.status.value}",
+                    flush=True,
+                )
+                return {"status": job.status.value}
 
             user_id = job.user_id
             mode = job.mode
@@ -208,11 +629,15 @@ async def run_ai_generate_job(ctx: dict[str, Any], ai_job_id: str) -> dict[str, 
 
         # Step 1 & 2: SCRAPING -> ANALYZING (when tiktok_url / reference video provided)
         if tiktok_url and tiktok_url.strip():
-            await _set_job_status(job_uuid, AIJobStatus.SCRAPING)
+            if not await _set_job_status(job_uuid, AIJobStatus.SCRAPING):
+                return {"status": "CANCELLED"}
             scraped = await scrape_reference_video(ai_job_id, tiktok_url.strip())
             scrape_dir = scraped.scrape_dir
             video_path = scraped.video_path
             reference_audio_url = scraped.public_audio_url
+
+            if await _is_job_terminated(job_uuid):
+                return {"status": "CANCELLED"}
 
             # Persist extracted reference audio permanently in user_assets (role=AUDIO_TRACK)
             if scraped.public_audio_url and scraped.audio_storage_key:
@@ -239,7 +664,8 @@ async def run_ai_generate_job(ctx: dict[str, Any], ai_job_id: str) -> dict[str, 
                 reference_audio_url,
             )
 
-            await _set_job_status(job_uuid, AIJobStatus.ANALYZING)
+            if not await _set_job_status(job_uuid, AIJobStatus.ANALYZING):
+                return {"status": "CANCELLED"}
             analysis = await analyze_reference_media(
                 video_path=scraped.video_path,
                 audio_wav_path=scraped.audio_wav_path,
@@ -253,16 +679,20 @@ async def run_ai_generate_job(ctx: dict[str, Any], ai_job_id: str) -> dict[str, 
             )
 
         # Step 3: GENERATING -> POLISHING (3-Pass Vision + Smart Skill Composer + Pass 3 Critic)
-        await _set_job_status(job_uuid, AIJobStatus.GENERATING)
+        if not await _set_job_status(job_uuid, AIJobStatus.GENERATING):
+            return {"status": "CANCELLED"}
 
         async def _mark_polishing(active_skills: list[str], recalled_ids: list[str]) -> None:
             async with AsyncSessionLocal() as db:
-                res = await db.execute(select(AIJob).where(AIJob.id == job_uuid))
+                res = await db.execute(
+                    select(AIJob).where(AIJob.id == job_uuid).with_for_update()
+                )
                 j = res.scalar_one_or_none()
-                if j is not None:
+                if j is not None and j.status not in TERMINAL_AI_STATUSES:
                     j.status = AIJobStatus.POLISHING
                     j.active_skills = active_skills
                     j.recalled_recipe_ids = recalled_ids
+                    j.updated_at = datetime.now(timezone.utc)
                     await db.commit()
 
         gen_res = await generate_blueprint_from_ai(
@@ -277,6 +707,14 @@ async def run_ai_generate_job(ctx: dict[str, Any], ai_job_id: str) -> dict[str, 
             scrape_dir=scrape_dir,
             on_pass3_start=_mark_polishing,
         )
+
+        if await _is_job_terminated(job_uuid):
+            print(
+                f"[AI WORKER ABORT] job_id={ai_job_id} was cancelled before saving result",
+                flush=True,
+            )
+            return {"status": "CANCELLED"}
+
         blueprint = gen_res.blueprint
         category_str = gen_res.category
         description = gen_res.description
@@ -303,6 +741,13 @@ async def run_ai_generate_job(ctx: dict[str, Any], ai_job_id: str) -> dict[str, 
 
         # Step 4: Save private Template + UserTemplate ownership + initial Studio Project
         async with AsyncSessionLocal() as db:
+            job_res = await db.execute(
+                select(AIJob).where(AIJob.id == job_uuid).with_for_update()
+            )
+            locked_job = job_res.scalar_one()
+            if locked_job.status in TERMINAL_AI_STATUSES:
+                return {"status": locked_job.status.value}
+
             tpl = Template(
                 slug=_slugify(blueprint.meta.title),
                 creator_id=user_id,
@@ -337,17 +782,22 @@ async def run_ai_generate_job(ctx: dict[str, Any], ai_job_id: str) -> dict[str, 
             db.add(project)
             await db.flush()
 
-            job_res = await db.execute(select(AIJob).where(AIJob.id == job_uuid))
-            locked_job = job_res.scalar_one()
+            now = datetime.now(timezone.utc)
             locked_job.result_template_id = tpl.id
             locked_job.recalled_recipe_ids = recalled_recipe_ids
             locked_job.active_skills = active_skills
             locked_job.qa_report_json = qa_report
             locked_job.used_freeform_canvas = used_freeform_canvas
             locked_job.status = AIJobStatus.DONE
-            locked_job.completed_at = datetime.now(timezone.utc)
+            locked_job.updated_at = now
+            locked_job.completed_at = now
             await db.commit()
 
+            print(
+                f"[AI WORKER DONE] job_id={ai_job_id} runner={runner_label} "
+                f"template={tpl.id} project={project.id}",
+                flush=True,
+            )
             logger.info(
                 "[ai-worker] DONE job=%s -> template=%s project=%s",
                 ai_job_id,
@@ -360,21 +810,27 @@ async def run_ai_generate_job(ctx: dict[str, Any], ai_job_id: str) -> dict[str, 
                 "project_id": str(project.id),
             }
 
+    except asyncio.CancelledError:
+        print(f"[AI WORKER CANCELLED] job_id={ai_job_id} task cancelled", flush=True)
+        return {"status": "CANCELLED"}
+
     except Exception as exc:
         logger.exception("[ai-worker] FAILED job=%s: %s", ai_job_id, exc)
         await _fail_job_and_refund_quota(job_uuid, str(exc))
         return {"status": "FAILED", "error": str(exc)}
 
     finally:
-        # ALWAYS clean up temporary scraped video & wav files
-        cleanup_scrape_dir(scrape_dir)
+        # ALWAYS clean up temporary scraped video & wav files (never touches uploads/audio/)
+        await asyncio.to_thread(cleanup_scrape_dir, scrape_dir)
 
 
 async def cleanup_expired_storage(ctx: dict[str, Any]) -> dict[str, int]:
-    """Periodic cleanup for stale temp_scrape folders and expired (>48h) MP4 renders."""
+    """Periodic cleanup for stale temp_scrape folders, stale AI jobs, and expired (>48h) MP4 renders."""
     removed_renders = 0
     now = datetime.now(timezone.utc)
     renders_dir = settings.resolved_local_storage_path / "renders"
+
+    recovered_jobs = await recover_stale_ai_jobs()
 
     async with AsyncSessionLocal() as db:
         res = await db.execute(
@@ -393,13 +849,18 @@ async def cleanup_expired_storage(ctx: dict[str, Any]) -> dict[str, int]:
                 except OSError:
                     pass
 
-    return {"removed_renders": removed_renders}
+    return {"removed_renders": removed_renders, "recovered_stale_jobs": recovered_jobs}
 
 
 class WorkerSettings:
     functions = [run_ai_generate_job]
     cron_jobs = [cron(cleanup_expired_storage, minute=0)]
+    on_startup = on_worker_startup
+    on_shutdown = on_worker_shutdown
     queue_name = AI_QUEUE_NAME
     redis_settings = build_arq_redis_settings()
     max_jobs = 2
     job_timeout = 420
+    poll_delay = 0.5
+    health_check_interval = AI_WORKER_HEARTBEAT_INTERVAL_SEC
+    keep_result = 3600

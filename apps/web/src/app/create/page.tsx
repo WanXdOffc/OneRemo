@@ -21,9 +21,11 @@ import {
   Terminal,
   Trash2,
   Upload,
+  XCircle,
 } from "lucide-react";
 import {
   api,
+  type AIHealthResponse,
   type AIJobMode,
   type AIJobResponse,
   type AIJobStatus,
@@ -170,8 +172,13 @@ function getStepOrder(status: AIJobStatus): number {
     case "DONE":
       return 6;
     case "FAILED":
+    case "CANCELLED":
       return -1;
   }
+}
+
+function isTerminalAIStatus(status: AIJobStatus): boolean {
+  return status === "DONE" || status === "FAILED" || status === "CANCELLED";
 }
 
 function FreePaywallView({ onUpgraded }: { onUpgraded: () => void }) {
@@ -285,10 +292,24 @@ function CreateStudioContent() {
   const [activeJob, setActiveJob] = useState<AIJobResponse | null>(null);
   const [recentJobs, setRecentJobs] = useState<AIJobResponse[]>([]);
   const [submittingJob, setSubmittingJob] = useState(false);
+  const [cancellingJobId, setCancellingJobId] = useState<string | null>(null);
+  const [pipelineHealth, setPipelineHealth] = useState<AIHealthResponse | null>(
+    null
+  );
+  const [queuedElapsedSec, setQueuedElapsedSec] = useState(0);
   const [memoryDrawerOpen, setMemoryDrawerOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const dropInputRef = useRef<HTMLInputElement>(null);
+
+  const loadPipelineHealth = useCallback(async () => {
+    try {
+      const health = await api.ai.health();
+      setPipelineHealth(health);
+    } catch {
+      // ignore transient network check
+    }
+  }, []);
 
   const loadRecentJobs = useCallback(async () => {
     if (!isPremium) return;
@@ -302,15 +323,36 @@ function CreateStudioContent() {
 
   useEffect(() => {
     void loadRecentJobs();
-  }, [loadRecentJobs]);
+    void loadPipelineHealth();
+    const healthTimer = window.setInterval(() => {
+      void loadPipelineHealth();
+    }, 15000);
+    return () => window.clearInterval(healthTimer);
+  }, [loadRecentJobs, loadPipelineHealth]);
 
-  // Poll active AI job every 2s until DONE or FAILED
+  // Track how long the active job has been sitting in QUEUED
   useEffect(() => {
-    if (
-      !activeJob ||
-      activeJob.status === "DONE" ||
-      activeJob.status === "FAILED"
-    ) {
+    if (!activeJob || activeJob.status !== "QUEUED") {
+      setQueuedElapsedSec(0);
+      return;
+    }
+
+    const computeElapsed = () => {
+      const createdMs = Date.parse(activeJob.created_at);
+      if (Number.isNaN(createdMs)) return 0;
+      return Math.max(0, Math.floor((Date.now() - createdMs) / 1000));
+    };
+
+    setQueuedElapsedSec(computeElapsed());
+    const tick = window.setInterval(() => {
+      setQueuedElapsedSec(computeElapsed());
+    }, 1000);
+    return () => window.clearInterval(tick);
+  }, [activeJob?.id, activeJob?.status, activeJob?.created_at]);
+
+  // Poll active AI job every 2s until DONE, FAILED, or CANCELLED
+  useEffect(() => {
+    if (!activeJob || isTerminalAIStatus(activeJob.status)) {
       return;
     }
 
@@ -322,9 +364,13 @@ function CreateStudioContent() {
         const updated = await api.ai.getJob(jobId);
         if (cancelled) return;
         setActiveJob(updated);
-        if (updated.status === "DONE" || updated.status === "FAILED") {
+        if (isTerminalAIStatus(updated.status)) {
           window.clearInterval(timer);
-          await Promise.all([refreshUser(), loadRecentJobs()]);
+          await Promise.all([
+            refreshUser(),
+            loadRecentJobs(),
+            loadPipelineHealth(),
+          ]);
         }
       } catch {
         // transient polling failure
@@ -335,7 +381,13 @@ function CreateStudioContent() {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [activeJob?.id, activeJob?.status, refreshUser, loadRecentJobs]);
+  }, [
+    activeJob?.id,
+    activeJob?.status,
+    refreshUser,
+    loadRecentJobs,
+    loadPipelineHealth,
+  ]);
 
   if (!isPremium) {
     return <FreePaywallView onUpgraded={() => void refreshUser()} />;
@@ -494,13 +546,45 @@ function CreateStudioContent() {
     });
   };
 
+  const handleCancelJob = async (jobId: string) => {
+    setError(null);
+    setCancellingJobId(jobId);
+    try {
+      const res = await api.ai.cancelJob(jobId);
+      if (activeJob?.id === jobId) {
+        setActiveJob(res.job);
+      }
+      await Promise.all([refreshUser(), loadRecentJobs(), loadPipelineHealth()]);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Gagal membatalkan job AI."
+      );
+    } finally {
+      setCancellingJobId(null);
+    }
+  };
+
   const isRunningJob =
     submittingJob ||
-    (activeJob !== null &&
-      activeJob.status !== "DONE" &&
-      activeJob.status !== "FAILED");
+    (activeJob !== null && !isTerminalAIStatus(activeJob.status));
 
   const activeOrder = activeJob ? getStepOrder(activeJob.status) : -2;
+
+  const healthLabel = !pipelineHealth
+    ? "PIPELINE: CHECKING"
+    : pipelineHealth.arq_worker_alive && pipelineHealth.redis_ok
+      ? "WORKER: ARQ ONLINE"
+      : pipelineHealth.effective_mode === "inline"
+        ? "MODE: LOCAL INLINE"
+        : "WORKER: ARQ OFFLINE";
+
+  const healthTone = !pipelineHealth
+    ? "border-white/10 bg-[#0D0E11] text-[#7C8394]"
+    : pipelineHealth.arq_worker_alive && pipelineHealth.redis_ok
+      ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-300"
+      : pipelineHealth.effective_mode === "inline"
+        ? "border-[#E6FF2A]/40 bg-[#E6FF2A]/10 text-[#E6FF2A]"
+        : "border-red-500/40 bg-red-500/10 text-red-300";
 
   return (
     <div className="studio-dark flex min-h-screen flex-col bg-[#0D0E11] text-[#F4F5F7]">
@@ -846,16 +930,42 @@ function CreateStudioContent() {
         <section className="space-y-5 lg:col-span-6">
           {/* Live Pipeline Progress Tracker */}
           <div className="rounded-2xl border border-[#262932] bg-[#16181D] p-5">
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="font-display text-base font-bold">
-                Live Pipeline Progress
-              </h2>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <h2 className="font-display text-base font-bold">
+                  Live Pipeline Progress
+                </h2>
+                <span
+                  title={
+                    pipelineHealth?.detail ||
+                    `Queue: ${pipelineHealth?.queue_name ?? "arq:oneremo-ai"} · Mode: ${pipelineHealth?.execution_mode ?? "auto"}`
+                  }
+                  className={cn(
+                    "inline-flex items-center gap-1.5 border px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.08em]",
+                    healthTone
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "h-1.5 w-1.5 rounded-full",
+                      pipelineHealth?.arq_worker_alive &&
+                        pipelineHealth?.redis_ok
+                        ? "bg-emerald-400"
+                        : pipelineHealth?.effective_mode === "inline"
+                          ? "bg-[#E6FF2A]"
+                          : "bg-red-400"
+                    )}
+                  />
+                  {healthLabel}
+                </span>
+              </div>
               {activeJob ? (
                 <Badge
                   variant={
                     activeJob.status === "DONE"
                       ? "secondary"
-                      : activeJob.status === "FAILED"
+                      : activeJob.status === "FAILED" ||
+                          activeJob.status === "CANCELLED"
                         ? "default"
                         : "studioAccent"
                   }
@@ -887,8 +997,7 @@ function CreateStudioContent() {
                 const isCurrent =
                   !isSkipped &&
                   activeJob !== null &&
-                  activeJob.status !== "DONE" &&
-                  activeJob.status !== "FAILED" &&
+                  !isTerminalAIStatus(activeJob.status) &&
                   ((step.id === "QUEUED" && activeJob.status === "QUEUED") ||
                     (step.id === "SCRAPING" && activeJob.status === "SCRAPING") ||
                     (step.id === "ANALYZING" && activeJob.status === "ANALYZING") ||
@@ -1041,7 +1150,7 @@ function CreateStudioContent() {
                         </span>
                       )}
                     </>
-                  ) : activeJob && activeJob.status !== "FAILED" ? (
+                  ) : activeJob && !isTerminalAIStatus(activeJob.status) ? (
                     <>
                       Memory Recall:{" "}
                       <span className="text-[#E6FF2A]">
@@ -1068,6 +1177,37 @@ function CreateStudioContent() {
               </button>
             </div>
 
+            {/* Stuck-in-QUEUED Diagnostic + Cancel & Refund Control (> 15s) */}
+            {activeJob?.status === "QUEUED" && queuedElapsedSec >= 15 && (
+              <div className="mt-4 flex flex-col gap-3 border border-amber-500/40 bg-amber-500/10 p-3.5 text-xs text-amber-100 sm:flex-row sm:items-center sm:justify-between">
+                <div className="space-y-0.5">
+                  <p className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-amber-300">
+                    Antrean &gt; {queuedElapsedSec}s · Diagnostik Pipeline
+                  </p>
+                  <p className="text-[11px] text-amber-100/85">
+                    Job masih menunggu worker ({healthLabel}). Anda dapat
+                    membatalkan sekarang untuk langsung mengembalikan +1 kuota
+                    AI (auto-timeout 90 detik).
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="studioOutline"
+                  disabled={cancellingJobId === activeJob.id}
+                  onClick={() => void handleCancelJob(activeJob.id)}
+                  className="shrink-0 border-amber-400/50 bg-[#0D0E11] font-mono text-[10px] uppercase tracking-[0.06em] text-amber-200 hover:border-red-400 hover:text-red-300"
+                >
+                  {cancellingJobId === activeJob.id ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <XCircle className="h-3.5 w-3.5" />
+                  )}
+                  Batalkan &amp; Kembalikan Kuota
+                </Button>
+              </div>
+            )}
+
             {/* Completed CTA -> Buka di Studio Editor */}
             {activeJob?.status === "DONE" && activeJob.project_id && (
               <div className="mt-4 space-y-3 rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-4">
@@ -1089,6 +1229,20 @@ function CreateStudioContent() {
                     <ArrowRight className="h-4 w-4" />
                   </Link>
                 </Button>
+              </div>
+            )}
+
+            {/* Cancelled Refund Box */}
+            {activeJob?.status === "CANCELLED" && (
+              <div className="mt-4 border border-white/15 bg-[#0D0E11] p-3.5 text-xs text-[#D7DAE2]">
+                <p className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-[#E6FF2A]">
+                  Job Dibatalkan — 1 Kuota AI Dikembalikan
+                </p>
+                {activeJob.error_message && (
+                  <p className="mt-1 text-[11px] text-[#9499A6]">
+                    {activeJob.error_message}
+                  </p>
+                )}
               </div>
             )}
 
@@ -1280,6 +1434,28 @@ function CreateStudioContent() {
                       <Button asChild size="sm" variant="studioOutline">
                         <Link href={`/studio/${job.project_id}`}>Studio</Link>
                       </Button>
+                    ) : !isTerminalAIStatus(job.status) ? (
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="studioOutline"
+                          onClick={() => setActiveJob(job)}
+                          className="font-mono text-[10px]"
+                        >
+                          Pantau
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="studioOutline"
+                          disabled={cancellingJobId === job.id}
+                          onClick={() => void handleCancelJob(job.id)}
+                          className="font-mono text-[10px] text-amber-300 hover:text-red-300"
+                        >
+                          {cancellingJobId === job.id ? "..." : "Batal"}
+                        </Button>
+                      </div>
                     ) : null}
                   </div>
                 ))}

@@ -54,7 +54,8 @@ export type AIJobStatus =
   | "GENERATING"
   | "POLISHING"
   | "DONE"
-  | "FAILED";
+  | "FAILED"
+  | "CANCELLED";
 
 export interface UserResponse {
   id: string;
@@ -257,7 +258,25 @@ export interface AIJobResponse {
   project_id: string | null;
   error_message: string | null;
   created_at: string;
+  updated_at?: string | null;
   completed_at: string | null;
+}
+
+export interface AIHealthResponse {
+  redis_ok: boolean;
+  arq_worker_alive: boolean;
+  execution_mode: "auto" | "arq" | "inline" | string;
+  effective_mode: "arq" | "inline" | string;
+  active_queued_jobs: number;
+  queue_name: string;
+  worker_heartbeat_age_sec: number | null;
+  detail: string | null;
+}
+
+export interface AIJobCancelResponse {
+  job: AIJobResponse;
+  quota_refunded: boolean;
+  ai_quota_left: number;
 }
 
 export type RecipeFeedbackRating = "UP" | "DOWN" | "SAVE_STYLE";
@@ -586,6 +605,9 @@ export const api = {
   },
 
   ai: {
+    health() {
+      return request<AIHealthResponse>("/api/ai/health", { token: null });
+    },
     storyboard(payload: {
       mode: AIJobMode;
       prompt_text?: string;
@@ -611,6 +633,12 @@ export const api = {
     },
     getJob(jobId: string) {
       return request<AIJobResponse>(`/api/ai/jobs/${encodeURIComponent(jobId)}`);
+    },
+    cancelJob(jobId: string) {
+      return request<AIJobCancelResponse>(
+        `/api/ai/jobs/${encodeURIComponent(jobId)}/cancel`,
+        { method: "POST" }
+      );
     },
     listJobs() {
       return request<AIJobResponse[]>("/api/ai/jobs");

@@ -47,6 +47,7 @@ class Settings(BaseSettings):
     internal_api_secret: str = "dev-internal-secret"
 
     # AI Studio (4-tier Gemini model chain: primary -> fallback 1 -> fallback 2 -> fallback 3)
+    ai_execution_mode: Literal["auto", "arq", "inline"] = "auto"
     gemini_api_key: str = ""
     gemini_model: str = "gemini-4-hydrogen"
     gemini_fallback_model: str = "gemini-4-carbon"

@@ -21,11 +21,18 @@ from app.models import (
 )
 from app.schemas.api import (
     AIGenerateRequest,
+    AIHealthResponse,
+    AIJobCancelResponse,
     AIJobResponse,
     AIStoryboardRequest,
 )
 from app.services.gemini_ai import StoryboardDraft, generate_storyboard_draft
-from app.workers.ai_worker import enqueue_ai_job
+from app.workers.ai_worker import (
+    cancel_ai_job_and_refund,
+    check_ai_worker_health,
+    dispatch_ai_job,
+    recover_stale_ai_jobs,
+)
 
 router = APIRouter(prefix="/api/ai", tags=["AI Studio (Premium)"])
 
@@ -93,7 +100,26 @@ async def _serialize_ai_job(db: AsyncSession, job: AIJob) -> AIJobResponse:
         project_id=project_id,
         error_message=job.error_message,
         created_at=job.created_at,
+        updated_at=getattr(job, "updated_at", None),
         completed_at=job.completed_at,
+    )
+
+
+@router.get("/health", response_model=AIHealthResponse)
+async def get_ai_pipeline_health(
+    db: AsyncSession = Depends(get_db),
+) -> AIHealthResponse:
+    """Return Redis connectivity, ARQ worker heartbeat status, execution mode, and queued jobs count."""
+    health = await check_ai_worker_health(db)
+    return AIHealthResponse(
+        redis_ok=health.redis_ok,
+        arq_worker_alive=health.arq_worker_alive,
+        execution_mode=health.execution_mode,
+        effective_mode=health.effective_mode,
+        active_queued_jobs=health.active_queued_jobs,
+        queue_name=health.queue_name,
+        worker_heartbeat_age_sec=health.worker_heartbeat_age_sec,
+        detail=health.detail,
     )
 
 
@@ -137,7 +163,7 @@ async def start_ai_generate_job(
     premium_user: User = Depends(require_premium_user),
     db: AsyncSession = Depends(get_db),
 ) -> AIJobResponse:
-    """Validate PREMIUM + AI quota, deduct 1 quota atomically, and enqueue ARQ worker."""
+    """Validate PREMIUM + AI quota, deduct 1 quota atomically, and dispatch to ARQ or inline fallback."""
     if body.mode == AIJobMode.TIKTOK_URL and not (
         body.tiktok_url and body.tiktok_url.strip()
     ):
@@ -174,6 +200,7 @@ async def start_ai_generate_job(
 
     locked_user.ai_quota_left -= 1
 
+    now = datetime.now(timezone.utc)
     job = AIJob(
         user_id=locked_user.id,
         mode=body.mode,
@@ -182,14 +209,15 @@ async def start_ai_generate_job(
         attached_asset_ids=[str(aid) for aid in body.attached_asset_ids],
         storyboard_json=body.storyboard_json,
         status=AIJobStatus.QUEUED,
+        updated_at=now,
     )
     db.add(job)
     await db.commit()
     await db.refresh(job)
 
-    # Enqueue to Python ARQ worker; auto-refund if enqueue fails
+    # Smart dispatch: ARQ Redis if worker alive, automatic inline fallback on mode=auto
     try:
-        await enqueue_ai_job(str(job.id))
+        await dispatch_ai_job(str(job.id))
     except Exception as exc:
         fail_job_res = await db.execute(
             select(AIJob).where(AIJob.id == job.id).with_for_update()
@@ -200,9 +228,11 @@ async def start_ai_generate_job(
         )
         fail_user = fail_user_res.scalar_one()
         if fail_job.status != AIJobStatus.FAILED:
+            fail_now = datetime.now(timezone.utc)
             fail_job.status = AIJobStatus.FAILED
             fail_job.error_message = f"Gagal mengirim job ke ARQ Redis: {exc}"
-            fail_job.completed_at = datetime.now(timezone.utc)
+            fail_job.updated_at = fail_now
+            fail_job.completed_at = fail_now
             fail_user.ai_quota_left += 1
             await db.commit()
 
@@ -219,6 +249,7 @@ async def list_my_ai_jobs(
     premium_user: User = Depends(require_premium_user),
     db: AsyncSession = Depends(get_db),
 ) -> list[AIJobResponse]:
+    await recover_stale_ai_jobs(db)
     res = await db.execute(
         select(AIJob)
         .where(AIJob.user_id == premium_user.id)
@@ -235,6 +266,7 @@ async def get_ai_job(
     premium_user: User = Depends(require_premium_user),
     db: AsyncSession = Depends(get_db),
 ) -> AIJobResponse:
+    await recover_stale_ai_jobs(db, job_id=job_id)
     res = await db.execute(
         select(AIJob).where(
             AIJob.id == job_id,
@@ -248,3 +280,26 @@ async def get_ai_job(
             detail="AI job tidak ditemukan.",
         )
     return await _serialize_ai_job(db, job)
+
+
+@router.post("/jobs/{job_id}/cancel", response_model=AIJobCancelResponse)
+async def cancel_ai_job(
+    job_id: UUID,
+    premium_user: User = Depends(require_premium_user),
+    db: AsyncSession = Depends(get_db),
+) -> AIJobCancelResponse:
+    """Cancel an active/queued AI job and idempotently refund 1 AI quota."""
+    job, refunded, new_quota = await cancel_ai_job_and_refund(
+        db, job_id=job_id, user_id=premium_user.id
+    )
+    if job is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="AI job tidak ditemukan.",
+        )
+    serialized = await _serialize_ai_job(db, job)
+    return AIJobCancelResponse(
+        job=serialized,
+        quota_refunded=refunded,
+        ai_quota_left=new_quota,
+    )

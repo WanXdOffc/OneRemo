@@ -385,6 +385,18 @@ export interface RenderedStillEntry {
   sizeBytes: number;
 }
 
+let cachedBrowserPromise: Promise<Awaited<ReturnType<typeof openBrowser>>> | null = null;
+
+async function getCachedCriticBrowser(): Promise<Awaited<ReturnType<typeof openBrowser>>> {
+  if (!cachedBrowserPromise) {
+    cachedBrowserPromise = openBrowser("chrome").catch((err) => {
+      cachedBrowserPromise = null;
+      throw err;
+    });
+  }
+  return cachedBrowserPromise;
+}
+
 export async function renderFastCriticStills(
   req: RenderStillsRequest
 ): Promise<{ jobId: string; frames: RenderedStillEntry[]; tookMs: number }> {
@@ -412,47 +424,43 @@ export async function renderFastCriticStills(
   const inputProps = { blueprint, customProps };
   const outDir = resolveTempScrapeJobDir(req.jobId);
 
-  const browser = await openBrowser("chrome");
-  try {
-    const composition = await selectComposition({
+  const browser = await getCachedCriticBrowser();
+  const composition = await selectComposition({
+    serveUrl,
+    id: "MasterComposition",
+    inputProps,
+    puppeteerInstance: browser,
+  });
+
+  const results: RenderedStillEntry[] = [];
+  for (let i = 0; i < targetFrames.length; i++) {
+    const frame = targetFrames[i];
+    const outPath = path.join(
+      outDir,
+      `our_frame_${String(i).padStart(2, "0")}.jpg`
+    );
+    await renderStill({
+      composition,
       serveUrl,
-      id: "MasterComposition",
+      frame,
+      output: outPath,
       inputProps,
+      scale: 0.5,
+      imageFormat: "jpeg",
+      jpegQuality: 85,
       puppeteerInstance: browser,
     });
-
-    const results: RenderedStillEntry[] = [];
-    for (let i = 0; i < targetFrames.length; i++) {
-      const frame = targetFrames[i];
-      const outPath = path.join(
-        outDir,
-        `our_frame_${String(i).padStart(2, "0")}.jpg`
-      );
-      await renderStill({
-        composition,
-        serveUrl,
-        frame,
-        output: outPath,
-        inputProps,
-        scale: 0.5,
-        imageFormat: "jpeg",
-        jpegQuality: 85,
-        puppeteerInstance: browser,
-      });
-      const stats = fs.statSync(outPath);
-      results.push({ frame, path: outPath, sizeBytes: stats.size });
-    }
-
-    const tookMs = Date.now() - startedAt;
-    console.log(
-      `[render-worker] Fast critic stills job=${req.jobId}: ${results.length} frames @ scale=0.5 jpeg85 in ${(
-        tookMs / 1000
-      ).toFixed(2)}s`
-    );
-    return { jobId: req.jobId, frames: results, tookMs };
-  } finally {
-    await browser.close({ silent: true }).catch(() => undefined);
+    const stats = fs.statSync(outPath);
+    results.push({ frame, path: outPath, sizeBytes: stats.size });
   }
+
+  const tookMs = Date.now() - startedAt;
+  console.log(
+    `[render-worker] Fast critic stills job=${req.jobId}: ${results.length} frames @ scale=0.5 jpeg85 in ${(
+      tookMs / 1000
+    ).toFixed(2)}s`
+  );
+  return { jobId: req.jobId, frames: results, tookMs };
 }
 
 function readJsonBody(
@@ -586,6 +594,10 @@ export function startRenderWorker(): Worker<RenderJobPayload> {
   const shutdown = async () => {
     console.log("[render-worker] Shutting down gracefully...");
     stillServer.close();
+    if (cachedBrowserPromise) {
+      const b = await cachedBrowserPromise.catch(() => null);
+      if (b) await b.close({ silent: true }).catch(() => undefined);
+    }
     await worker.close();
     await connection.quit().catch(() => undefined);
     process.exit(0);

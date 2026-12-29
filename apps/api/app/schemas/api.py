@@ -305,7 +305,25 @@ class AIJobResponse(ORMModel):
     project_id: Optional[UUID] = None
     error_message: Optional[str] = None
     created_at: datetime
+    updated_at: Optional[datetime] = None
     completed_at: Optional[datetime] = None
+
+
+class AIHealthResponse(BaseModel):
+    redis_ok: bool
+    arq_worker_alive: bool
+    execution_mode: str
+    effective_mode: str
+    active_queued_jobs: int
+    queue_name: str
+    worker_heartbeat_age_sec: Optional[float] = None
+    detail: Optional[str] = None
+
+
+class AIJobCancelResponse(BaseModel):
+    job: AIJobResponse
+    quota_refunded: bool
+    ai_quota_left: int
 
 
 # -----------------------------------------------------------------------------
