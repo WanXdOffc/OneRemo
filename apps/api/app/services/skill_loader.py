@@ -622,6 +622,31 @@ ANTI_COPY_GUARD_BLOCK = """
 """.strip()
 
 
+MAX_PASS2_SKILLS_CHARS = 18_000
+
+
+def _compact_skill_markdown(text: str, max_chars: int) -> str:
+    """Compact a skill markdown document cleanly to fit within `max_chars` while keeping rules & JSON blocks."""
+    cleaned = re.sub(r"\n{3,}", "\n\n", text.strip())
+    if len(cleaned) <= max_chars:
+        return cleaned
+
+    # Keep headings, bullet rules, DO/DON'T lines, formulas, and compact code/JSON snippets first
+    kept_lines: list[str] = []
+    total = 0
+    for line in cleaned.splitlines():
+        stripped = line.rstrip()
+        if total + len(stripped) + 1 > max_chars - 24:
+            break
+        kept_lines.append(stripped)
+        total += len(stripped) + 1
+    out = "\n".join(kept_lines).rstrip()
+    # Close an unclosed fenced code block if truncation happened inside ```
+    if out.count("```") % 2 == 1:
+        out += "\n```"
+    return out
+
+
 def compose_pass2_skills_block(
     *,
     observation: Any = None,
@@ -629,12 +654,16 @@ def compose_pass2_skills_block(
     storyboard: Optional[dict[str, Any]] = None,
     analysis: Any = None,
     has_recalled_recipes: bool = False,
+    min_dynamic_skills: int = 4,
+    max_dynamic_skills: int = 6,
+    max_total_chars: int = MAX_PASS2_SKILLS_CHARS,
     log: bool = True,
 ) -> ComposedSkillsResult:
     """
-    Compose the complete Pass 2 Motion Craft Skills prompt block:
+    Compose the complete Pass 2 Motion Craft Skills prompt block within a strict
+    character budget (~18,000 chars default) so Gemini Structured Output stays fast:
     - Always loads Tier 1 Core Skills (`01`, `02`, `03`)
-    - Dynamically selects 4–6 Orthogonal Skills from Tier 2–4 (`04`–`14`)
+    - Dynamically selects orthogonal skills from Tier 2–4 (`04`–`14`)
     - Appends Anti-Copy Guard when combining with `pgvector` recalled recipes
     """
     dynamic_ids = tuple(
@@ -643,33 +672,52 @@ def compose_pass2_skills_block(
             prompt_text=prompt_text,
             storyboard=storyboard,
             analysis=analysis,
-            min_skills=4,
-            max_skills=6,
+            min_skills=min_dynamic_skills,
+            max_skills=max_dynamic_skills,
         )
     )
     all_ids = CORE_SKILL_IDS + dynamic_ids
 
+    header = (
+        f"=== ACTIVE ORTHOGONAL MOTION CRAFT SKILLS ({len(all_ids)} SKILLS: "
+        f"{len(CORE_SKILL_IDS)} CORE + {len(dynamic_ids)} DYNAMIC) ==="
+    )
+    footer = ANTI_COPY_GUARD_BLOCK if has_recalled_recipes else ""
+    sep = "\n\n---\n\n"
+    fixed_overhead = len(header) + len(footer) + len(sep) * (len(all_ids) + (1 if footer else 0)) + 64
+    available_for_skills = max(3_000, max_total_chars - fixed_overhead)
+    per_skill_budget = max(1_400, available_for_skills // max(1, len(all_ids)))
+
+    sections: list[str] = [header]
+    for sid in all_ids:
+        raw_md = load_skill_markdown(sid)
+        sections.append(_compact_skill_markdown(raw_md, per_skill_budget))
+
+    if footer:
+        sections.append(footer)
+
+    prompt_block = sep.join(sections)
+    if len(prompt_block) > max_total_chars:
+        # Final safety trim keeping ANTI_COPY_GUARD intact at the end
+        if footer:
+            head_limit = max(1_000, max_total_chars - len(footer) - len(sep))
+            head_body = sep.join(sections[:-1])[:head_limit].rstrip()
+            prompt_block = f"{head_body}{sep}{footer}"
+        else:
+            prompt_block = prompt_block[:max_total_chars].rstrip()
+
     if log:
         print(
             f"[SKILL COMPOSER] Core({len(CORE_SKILL_IDS)}) + Dynamic({len(dynamic_ids)}): "
-            f"{list(all_ids)}",
+            f"{list(all_ids)} | chars={len(prompt_block)}/{max_total_chars}",
             flush=True,
         )
-
-    sections: list[str] = [
-        f"=== ACTIVE ORTHOGONAL MOTION CRAFT SKILLS ({len(all_ids)} SKILLS: {len(CORE_SKILL_IDS)} CORE + {len(dynamic_ids)} DYNAMIC) ==="
-    ]
-    for sid in all_ids:
-        sections.append(load_skill_markdown(sid))
-
-    if has_recalled_recipes:
-        sections.append(ANTI_COPY_GUARD_BLOCK)
 
     return ComposedSkillsResult(
         core_ids=CORE_SKILL_IDS,
         dynamic_ids=dynamic_ids,
         all_ids=all_ids,
-        prompt_block="\n\n---\n\n".join(sections),
+        prompt_block=prompt_block,
     )
 
 

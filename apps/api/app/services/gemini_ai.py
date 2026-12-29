@@ -231,7 +231,11 @@ def _has_real_gemini_key() -> bool:
     return bool(key) and "your-gemini-api-key" not in key.lower()
 
 
-TRANSIENT_BACKOFF_DELAYS: tuple[int, ...] = (3, 7, 15)
+TRANSIENT_BACKOFF_DELAYS: tuple[int, ...] = (3, 6)
+GEMINI_HTTP_TIMEOUT_MS: int = 90_000
+AUTO_CUTOUT_PER_PHOTO_TIMEOUT_SEC: float = 15.0
+AUTO_CUTOUT_TOTAL_TIMEOUT_SEC: float = 45.0
+RECIPE_MEMORY_TIMEOUT_SEC: float = 12.0
 
 
 def _create_genai_client():
@@ -242,11 +246,11 @@ def _create_genai_client():
         raise RuntimeError(
             "GEMINI_API_KEY belum dikonfigurasi di file .env. Isi API key Google Gemini terlebih dahulu."
         )
-    # Disable hidden SDK retries (attempts=1) so our explicit 3s/7s/15s backoff + 4-model cascade logs transparently.
+    # Disable hidden SDK retries (attempts=1) so our explicit 90s timeout + 2x (3s, 6s) backoff + 4-model cascade logs transparently.
     return genai.Client(
         api_key=settings.gemini_api_key.strip(),
         http_options=types.HttpOptions(
-            timeout=75_000,
+            timeout=GEMINI_HTTP_TIMEOUT_MS,
             retry_options=types.HttpRetryOptions(attempts=1),
         ),
     )
@@ -372,6 +376,17 @@ def _call_gemini_transparent(
                     f"(code={code or 'unknown'}): {err_str[:220]}",
                     flush=True,
                 )
+
+                # Hard plan/billing quota exhaustion on a model won't clear in 3s — fail over immediately
+                if code == 429 and "exceeded your current quota" in err_str.lower():
+                    errors_by_model.append(f"{model_name} (429 quota exhausted)")
+                    if model_idx < len(candidates):
+                        print(
+                            f"[gemini-ai] Model '{model_name}' quota exhausted (429); "
+                            f"langsung beralih ke model #{model_idx + 1}: '{candidates[model_idx]}'",
+                            flush=True,
+                        )
+                    break
 
                 if _is_retryable_503_or_429(exc):
                     if attempt < max_retries:
@@ -1315,6 +1330,9 @@ def _run_pass2_and_cleanup_sync(
             storyboard=storyboard,
             analysis=analysis,
             has_recalled_recipes=bool(recalled_recipes),
+            min_dynamic_skills=3,
+            max_dynamic_skills=3,
+            max_total_chars=18_000,
             log=True,
         )
 
@@ -1596,9 +1614,15 @@ PREVIOUS INVALID JSON:
 
 async def _auto_generate_hero_cutouts_if_needed(
     user_assets: list[dict[str, Any]],
+    *,
+    per_photo_timeout_sec: float = AUTO_CUTOUT_PER_PHOTO_TIMEOUT_SEC,
+    total_timeout_sec: float = AUTO_CUTOUT_TOTAL_TIMEOUT_SEC,
+    on_progress: Optional[Callable[[str], Awaitable[None]]] = None,
+    is_cancelled: Optional[Callable[[], Awaitable[bool]]] = None,
 ) -> list[dict[str, Any]]:
-    """When Pass 1 detects `usesSubjectCutouts=True`, automatically run `rembg` on uploaded HERO_PHOTO assets
-    that do not yet have a `cutout_url`, persist `cutout_url` in PostgreSQL, and enrich `user_assets` before Pass 2.
+    """When Pass 1 detects `usesSubjectCutouts=True`, automatically run `rembg` (<=1024px, u2netp)
+    on uploaded HERO_PHOTO assets with strict per-photo (15s) and total (45s) timeouts.
+    On timeout or any error, logs `[AUTO-CUTOUT] Timeout/skipped` and continues safely with the original photo.
     """
     import uuid as _uuid
     from sqlalchemy import select
@@ -1610,10 +1634,39 @@ async def _auto_generate_hero_cutouts_if_needed(
     storage = get_storage_provider()
     updated_assets: list[dict[str, Any]] = []
     cutout_count = 0
+    t_cutout_start = time.perf_counter()
+
+    eligible_indices = [
+        idx
+        for idx, raw in enumerate(user_assets)
+        if raw.get("role") == "HERO_PHOTO" and not raw.get("cutout_url")
+    ]
+    total_needed = len(eligible_indices)
+    processed_idx = 0
 
     for raw_asset in user_assets:
         asset = dict(raw_asset)
         if asset.get("role") == "HERO_PHOTO" and not asset.get("cutout_url"):
+            processed_idx += 1
+            if is_cancelled is not None and await is_cancelled():
+                raise asyncio.CancelledError("Job cancelled during Auto-Cutout")
+
+            elapsed_total = time.perf_counter() - t_cutout_start
+            remaining_total = total_timeout_sec - elapsed_total
+            if remaining_total <= 1.0:
+                print(
+                    f"[AUTO-CUTOUT] Timeout/skipped photo {processed_idx}/{total_needed} "
+                    f"({asset.get('original_name')}): total budget {total_timeout_sec:.0f}s exhausted; using original photo.",
+                    flush=True,
+                )
+                updated_assets.append(asset)
+                continue
+
+            if on_progress is not None:
+                await on_progress(
+                    f"Auto-Cutout: Memotong background foto {processed_idx}/{total_needed}..."
+                )
+
             storage_key = asset.get("storage_key")
             local_path = (
                 settings.resolved_local_storage_path / str(storage_key)
@@ -1621,8 +1674,14 @@ async def _auto_generate_hero_cutouts_if_needed(
                 else None
             )
             if local_path is not None and local_path.is_file():
+                t_photo = time.perf_counter()
+                photo_budget = min(per_photo_timeout_sec, remaining_total)
                 try:
-                    cutout_res = await remove_background_to_png(local_path.read_bytes())
+                    raw_bytes = await asyncio.to_thread(local_path.read_bytes)
+                    cutout_res = await asyncio.wait_for(
+                        remove_background_to_png(raw_bytes, max_dim=1024),
+                        timeout=photo_budget,
+                    )
                     cutout_key = f"uploads/cutouts/{_uuid.uuid4()}.png"
                     stored = await storage.save_bytes(
                         storage_key=cutout_key,
@@ -1631,6 +1690,11 @@ async def _auto_generate_hero_cutouts_if_needed(
                     )
                     asset["cutout_url"] = stored.public_url
                     cutout_count += 1
+                    print(
+                        f"[AUTO-CUTOUT] Photo {processed_idx}/{total_needed} ({asset.get('original_name')}) "
+                        f"done in {time.perf_counter() - t_photo:.2f}s (rembg={cutout_res.used_rembg})",
+                        flush=True,
+                    )
                     asset_id_str = asset.get("id")
                     if asset_id_str:
                         try:
@@ -1649,16 +1713,24 @@ async def _auto_generate_hero_cutouts_if_needed(
                                 f"[AUTO-CUTOUT] Non-fatal DB persist skip for asset={asset_id_str}: {db_exc}",
                                 flush=True,
                             )
+                except asyncio.TimeoutError:
+                    print(
+                        f"[AUTO-CUTOUT] Timeout/skipped photo {processed_idx}/{total_needed} "
+                        f"({asset.get('original_name')}) after {photo_budget:.1f}s; continuing with original photo.",
+                        flush=True,
+                    )
                 except Exception as exc:
                     print(
-                        f"[AUTO-CUTOUT] Non-fatal skip for {asset.get('original_name')}: {exc}",
+                        f"[AUTO-CUTOUT] Timeout/skipped photo {processed_idx}/{total_needed} "
+                        f"({asset.get('original_name')}): {type(exc).__name__}: {exc}; continuing with original photo.",
                         flush=True,
                     )
         updated_assets.append(asset)
 
-    if cutout_count > 0:
+    if total_needed > 0:
         print(
-            f"[AUTO-CUTOUT] Generated {cutout_count} transparent PNG sticker cutout(s) for Pass 2!",
+            f"[PIPELINE STEP] Auto-Cutout ({cutout_count}/{total_needed} photos) "
+            f"took {time.perf_counter() - t_cutout_start:.2f}s",
             flush=True,
         )
     return updated_assets
@@ -1951,17 +2023,30 @@ async def generate_blueprint_from_ai(
     reference_audio_url: Optional[str] = None,
     job_id: Optional[str] = None,
     scrape_dir: Optional[Path] = None,
+    on_progress: Optional[Callable[[str], Awaitable[None]]] = None,
     on_pass3_start: Optional[Callable[[list[str], list[str]], Awaitable[None]]] = None,
+    is_cancelled: Optional[Callable[[], Awaitable[bool]]] = None,
 ) -> AIGenerationResult:
     """
-    Full async 3-Pass Vision Pipeline:
-    Pass 1 (Genre-Free Deconstruction) -> Auto-Cutout (rembg) -> pgvector Recipe Recall
-    -> Pass 2 (Smart Skill Composer + Blueprint Synthesis)
+    Full async 3-Pass Vision Pipeline with strict per-stage timeouts & non-blocking fallbacks:
+    Pass 1 (Genre-Free Deconstruction) -> Auto-Cutout (rembg, 15s/photo, 45s total)
+    -> pgvector Recipe Recall (12s timeout) -> Pass 2 (Skill Composer <=18k chars + Blueprint Synthesis)
     -> Pass 3 (Fast Still Render + Side-by-Side Visual Critic & Auto-Polish).
     """
     import uuid as _uuid
     from app.core.database import AsyncSessionLocal
     from app.services.recipe_memory import recall_top_recipes
+
+    async def _report_progress(msg: str) -> None:
+        if on_progress is not None:
+            try:
+                await on_progress(msg)
+            except Exception:
+                pass
+
+    async def _check_cancel(stage_name: str) -> None:
+        if is_cancelled is not None and await is_cancelled():
+            raise asyncio.CancelledError(f"Job cancelled before {stage_name}")
 
     t_total = time.perf_counter()
     safe_job_id = str(job_id or _uuid.uuid4())
@@ -1972,6 +2057,13 @@ async def generate_blueprint_from_ai(
     )
 
     # Step 1: Compress video proxy (if any), upload to Gemini Files API, and run Pass 1 Vision Observation
+    await _check_cancel("Pass 1")
+    if video_path is not None and video_path.is_file():
+        await _report_progress("Pass 1: Mengunggah video & menunggu Gemini Vision...")
+    else:
+        await _report_progress("Pass 1: Menyiapkan konteks prompt teks...")
+
+    t_pass1 = time.perf_counter()
     (
         client,
         uploaded_file,
@@ -1984,76 +2076,135 @@ async def generate_blueprint_from_ai(
         video_path=video_path,
         analysis=analysis,
     )
-
-    # Step 1.5: If Pass 1 detected subject cutouts (or PAPER_CRAFT_POPART), auto-run rembg on uploaded HERO_PHOTO assets
-    enriched_user_assets = user_assets
-    if observation is not None and (
-        observation.usesSubjectCutouts
-        or observation.primaryStyle == "PAPER_CRAFT_POPART"
-    ):
-        enriched_user_assets = await _auto_generate_hero_cutouts_if_needed(user_assets)
-
-    # Step 2: Between Pass 1 & Pass 2 — Semantic Vector Recall from `ai_motion_recipes` (pgvector)
-    recalled_recipes: list[Any] = []
-    try:
-        query_text, primary_style = _build_recipe_recall_query(
-            observation, prompt_text, storyboard
-        )
-        async with AsyncSessionLocal() as db:
-            recalled_recipes = await recall_top_recipes(
-                db,
-                query_text=query_text,
-                primary_style=primary_style,
-                limit=3,
-                increment_usage=True,
-            )
-        recalled_summary = [
-            f"{r.title} ({r.primary_style}, sim={r.cosine_similarity:.3f}, q={r.quality_score:.1f})"
-            for r in recalled_recipes
-        ]
-        print(
-            f"[RECIPE MEMORY] Recalled {len(recalled_recipes)} recipes: {recalled_summary}",
-            flush=True,
-        )
-    except Exception as exc:
-        print(
-            f"[RECIPE MEMORY] Non-fatal recall skip ({type(exc).__name__}: {exc})",
-            flush=True,
-        )
-
-    # Step 3: Pass 2 Synthesis (Smart Skill Composer + ADAPT & EVOLVE + Pack C + Freeform)
-    (
-        pass2_blueprint,
-        category,
-        description,
-        model_used,
-        recalled_ids,
-        used_freeform,
-        active_skills,
-    ) = await asyncio.to_thread(
-        _run_pass2_and_cleanup_sync,
-        client=client,
-        uploaded_file=uploaded_file,
-        compressed_proxy_path=compressed_proxy_path,
-        observation=observation,
-        pass2_model_chain=pass2_model_chain,
-        recalled_recipes=recalled_recipes,
-        mode=mode,
-        prompt_text=prompt_text,
-        storyboard=storyboard,
-        analysis=analysis,
-        user_assets=enriched_user_assets,
-        reference_audio_url=reference_audio_url,
-        t_total=t_total,
+    print(
+        f"[PIPELINE STEP] Pass 1 (Upload + Gemini Vision) took {time.perf_counter() - t_pass1:.2f}s",
+        flush=True,
     )
 
+    try:
+        # Step 1.5: Auto-Cutout (rembg <=1024px, 15s/photo, 45s total budget, non-blocking fallback)
+        await _check_cancel("Auto-Cutout")
+        enriched_user_assets = user_assets
+        if observation is not None and (
+            observation.usesSubjectCutouts
+            or observation.primaryStyle == "PAPER_CRAFT_POPART"
+        ):
+            enriched_user_assets = await _auto_generate_hero_cutouts_if_needed(
+                user_assets,
+                per_photo_timeout_sec=AUTO_CUTOUT_PER_PHOTO_TIMEOUT_SEC,
+                total_timeout_sec=AUTO_CUTOUT_TOTAL_TIMEOUT_SEC,
+                on_progress=_report_progress,
+                is_cancelled=is_cancelled,
+            )
+
+        # Step 2: Semantic Vector Recall from `ai_motion_recipes` (pgvector, strict 12s timeout)
+        await _check_cancel("Memory Recall")
+        await _report_progress("Memory Recall: Mencari resep relevan di pgvector...")
+        t_mem = time.perf_counter()
+        recalled_recipes: list[Any] = []
+        try:
+            query_text, primary_style = _build_recipe_recall_query(
+                observation, prompt_text, storyboard
+            )
+
+            async def _do_recall() -> list[Any]:
+                async with AsyncSessionLocal() as db:
+                    return await recall_top_recipes(
+                        db,
+                        query_text=query_text,
+                        primary_style=primary_style,
+                        limit=3,
+                        increment_usage=True,
+                    )
+
+            recalled_recipes = await asyncio.wait_for(
+                _do_recall(),
+                timeout=RECIPE_MEMORY_TIMEOUT_SEC,
+            )
+            recalled_summary = [
+                f"{r.title} ({r.primary_style}, sim={r.cosine_similarity:.3f}, q={r.quality_score:.1f})"
+                for r in recalled_recipes
+            ]
+            print(
+                f"[RECIPE MEMORY] Recalled {len(recalled_recipes)} recipes: {recalled_summary}",
+                flush=True,
+            )
+        except asyncio.TimeoutError:
+            print(
+                f"[RECIPE MEMORY] Timeout/fallback empty after {RECIPE_MEMORY_TIMEOUT_SEC:.0f}s; continuing to Pass 2.",
+                flush=True,
+            )
+            recalled_recipes = []
+        except Exception as exc:
+            print(
+                f"[RECIPE MEMORY] Timeout/fallback empty ({type(exc).__name__}: {exc}); continuing to Pass 2.",
+                flush=True,
+            )
+            recalled_recipes = []
+        print(
+            f"[PIPELINE STEP] Memory Recall (pgvector) took {time.perf_counter() - t_mem:.2f}s",
+            flush=True,
+        )
+
+        # Step 3: Pass 2 Synthesis (Smart Skill Composer <=18k chars + Blueprint Synthesis)
+        await _check_cancel("Pass 2")
+        await _report_progress("Pass 2: Menyusun Blueprint JSON (Core + Dynamic Skills)...")
+        t_pass2 = time.perf_counter()
+        (
+            pass2_blueprint,
+            category,
+            description,
+            model_used,
+            recalled_ids,
+            used_freeform,
+            active_skills,
+        ) = await asyncio.to_thread(
+            _run_pass2_and_cleanup_sync,
+            client=client,
+            uploaded_file=uploaded_file,
+            compressed_proxy_path=compressed_proxy_path,
+            observation=observation,
+            pass2_model_chain=pass2_model_chain,
+            recalled_recipes=recalled_recipes,
+            mode=mode,
+            prompt_text=prompt_text,
+            storyboard=storyboard,
+            analysis=analysis,
+            user_assets=enriched_user_assets,
+            reference_audio_url=reference_audio_url,
+            t_total=t_total,
+        )
+        # Mark uploaded_file/compressed_proxy_path cleaned by _run_pass2_and_cleanup_sync
+        uploaded_file = None
+        compressed_proxy_path = None
+        print(
+            f"[PIPELINE STEP] Pass 2 (Skill Composer + Blueprint Synthesis) took {time.perf_counter() - t_pass2:.2f}s",
+            flush=True,
+        )
+    except BaseException:
+        # Ensure uploaded Gemini file & compressed proxy are cleaned if cancelled/failed before Pass 2 finishes
+        if uploaded_file is not None:
+            try:
+                await asyncio.to_thread(client.files.delete, name=uploaded_file.name)
+            except Exception:
+                pass
+        if compressed_proxy_path is not None and compressed_proxy_path.exists():
+            try:
+                compressed_proxy_path.unlink(missing_ok=True)
+            except OSError:
+                pass
+        raise
+
     # Step 4: PASS 3 — Visual Side-by-Side Self-Critique & Auto-Polish
+    await _check_cancel("Pass 3")
     if on_pass3_start is not None:
         try:
             await on_pass3_start(active_skills, recalled_ids)
         except Exception:
             pass
+    await _report_progress("Pass 3: Merender snapshot & Visual QA...")
 
+    t_pass3 = time.perf_counter()
     sampled_pairs = pick_representative_frames(pass2_blueprint, max_frames=4)
     target_frames = [f for f, _ in sampled_pairs]
     target_timestamps = [s for _, s in sampled_pairs]
@@ -2096,6 +2247,7 @@ async def generate_blueprint_from_ai(
     }
 
     if our_frame_paths:
+        await _check_cancel("Pass 3 Vision Critic")
         pass3_model_chain = [model_used] + [
             m for m in pass2_model_chain if m != model_used
         ]
@@ -2120,6 +2272,11 @@ async def generate_blueprint_from_ai(
             "[VISION PASS 3 CRITIC] score=n/a | ref_match=n/a | issues=[] | revised=false | took=0.0s (worker offline/timeout, kept Pass 2)",
             flush=True,
         )
+
+    print(
+        f"[PIPELINE STEP] Pass 3 (Fast Stills + Visual QA Critic) took {time.perf_counter() - t_pass3:.2f}s",
+        flush=True,
+    )
 
     return AIGenerationResult(
         blueprint=final_blueprint,

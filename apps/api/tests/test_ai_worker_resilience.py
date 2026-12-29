@@ -137,3 +137,64 @@ def test_cancel_ai_job_is_idempotent_no_double_refund():
     assert refunded2 is False
     assert quota2 == 11
     assert fake_user.ai_quota_left == 11
+
+
+def test_pass2_skill_composer_enforces_18k_char_budget():
+    from app.services.skill_loader import compose_pass2_skills_block
+
+    res = compose_pass2_skills_block(
+        observation=None,
+        prompt_text="video kolase paper-craft pop art 3D editorial dengan tipografi stiker, beat cepat, dan freeform canvas",
+        has_recalled_recipes=True,
+        min_dynamic_skills=3,
+        max_dynamic_skills=3,
+        max_total_chars=18_000,
+        log=False,
+    )
+    assert len(res.core_ids) == 3
+    assert len(res.dynamic_ids) == 3
+    assert len(res.prompt_block) <= 18_000
+    assert "ANTI-COPY GUARD" in res.prompt_block
+
+
+def test_auto_cutout_timeout_is_non_blocking_and_keeps_original(monkeypatch, tmp_path):
+    from app.services import bg_removal, gemini_ai
+
+    img_file = tmp_path / "photo.jpg"
+    img_file.write_bytes(b"fake-jpg-bytes")
+    monkeypatch.setattr(settings, "local_storage_dir", str(tmp_path))
+
+    async def _slow_rembg(_raw_bytes, *, max_dim: int = 1024):
+        await asyncio.sleep(5.0)
+        return bg_removal.CutoutResult(png_bytes=b"png", used_rembg=True, note="slow")
+
+    monkeypatch.setattr(bg_removal, "remove_background_to_png", _slow_rembg)
+
+    progress_updates: list[str] = []
+
+    async def _on_prog(msg: str):
+        progress_updates.append(msg)
+
+    assets = [
+        {
+            "id": None,
+            "role": "HERO_PHOTO",
+            "original_name": "photo.jpg",
+            "storage_key": "photo.jpg",
+            "public_url": "http://localhost:8000/storage/photo.jpg",
+            "cutout_url": None,
+        }
+    ]
+    out = asyncio.run(
+        gemini_ai._auto_generate_hero_cutouts_if_needed(
+            assets,
+            per_photo_timeout_sec=0.05,
+            total_timeout_sec=2.0,
+            on_progress=_on_prog,
+        )
+    )
+    assert len(out) == 1
+    assert out[0]["cutout_url"] is None
+    assert out[0]["public_url"] == "http://localhost:8000/storage/photo.jpg"
+    assert any("Auto-Cutout: Memotong background foto 1/1" in p for p in progress_updates)
+

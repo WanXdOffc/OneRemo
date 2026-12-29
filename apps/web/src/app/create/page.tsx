@@ -157,16 +157,26 @@ function guessInitialRole(file: File): AssetRole {
   return "HERO_PHOTO";
 }
 
-function getStepOrder(status: AIJobStatus): number {
-  switch (status) {
+function getActiveStageIndex(job: AIJobResponse): number {
+  switch (job.status) {
     case "QUEUED":
       return 0;
     case "SCRAPING":
       return 1;
     case "ANALYZING":
       return 2;
-    case "GENERATING":
-      return 4;
+    case "GENERATING": {
+      if (job.mode === "PROMPT") return 4;
+      const detail = (job.progress_detail || "").toLowerCase();
+      if (
+        detail.startsWith("pass 2") ||
+        detail.startsWith("memory recall") ||
+        (job.active_skills?.length ?? 0) > 0
+      ) {
+        return 4;
+      }
+      return 3;
+    }
     case "POLISHING":
       return 5;
     case "DONE":
@@ -175,6 +185,13 @@ function getStepOrder(status: AIJobStatus): number {
     case "CANCELLED":
       return -1;
   }
+}
+
+function formatTimerMMSS(totalSeconds: number): string {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 }
 
 function isTerminalAIStatus(status: AIJobStatus): boolean {
@@ -296,7 +313,7 @@ function CreateStudioContent() {
   const [pipelineHealth, setPipelineHealth] = useState<AIHealthResponse | null>(
     null
   );
-  const [queuedElapsedSec, setQueuedElapsedSec] = useState(0);
+  const [jobElapsedSec, setJobElapsedSec] = useState(0);
   const [memoryDrawerOpen, setMemoryDrawerOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -330,10 +347,18 @@ function CreateStudioContent() {
     return () => window.clearInterval(healthTimer);
   }, [loadRecentJobs, loadPipelineHealth]);
 
-  // Track how long the active job has been sitting in QUEUED
+  // Live 1s elapsed timer while an AI job is running (QUEUED / SCRAPING / ANALYZING / GENERATING / POLISHING)
   useEffect(() => {
-    if (!activeJob || activeJob.status !== "QUEUED") {
-      setQueuedElapsedSec(0);
+    if (!activeJob || isTerminalAIStatus(activeJob.status)) {
+      if (activeJob?.completed_at && activeJob?.created_at) {
+        const startMs = Date.parse(activeJob.created_at);
+        const endMs = Date.parse(activeJob.completed_at);
+        if (!Number.isNaN(startMs) && !Number.isNaN(endMs)) {
+          setJobElapsedSec(Math.max(0, Math.floor((endMs - startMs) / 1000)));
+          return;
+        }
+      }
+      setJobElapsedSec(0);
       return;
     }
 
@@ -343,12 +368,12 @@ function CreateStudioContent() {
       return Math.max(0, Math.floor((Date.now() - createdMs) / 1000));
     };
 
-    setQueuedElapsedSec(computeElapsed());
+    setJobElapsedSec(computeElapsed());
     const tick = window.setInterval(() => {
-      setQueuedElapsedSec(computeElapsed());
+      setJobElapsedSec(computeElapsed());
     }, 1000);
     return () => window.clearInterval(tick);
-  }, [activeJob?.id, activeJob?.status, activeJob?.created_at]);
+  }, [activeJob?.id, activeJob?.status, activeJob?.created_at, activeJob?.completed_at]);
 
   // Poll active AI job every 2s until DONE, FAILED, or CANCELLED
   useEffect(() => {
@@ -568,7 +593,12 @@ function CreateStudioContent() {
     submittingJob ||
     (activeJob !== null && !isTerminalAIStatus(activeJob.status));
 
-  const activeOrder = activeJob ? getStepOrder(activeJob.status) : -2;
+  const activeStageIdx = activeJob ? getActiveStageIndex(activeJob) : -2;
+  const showCancelBanner =
+    activeJob !== null &&
+    !isTerminalAIStatus(activeJob.status) &&
+    ((activeJob.status === "QUEUED" && jobElapsedSec >= 15) ||
+      (activeJob.status !== "QUEUED" && jobElapsedSec >= 45));
 
   const healthLabel = !pipelineHealth
     ? "PIPELINE: CHECKING"
@@ -960,25 +990,46 @@ function CreateStudioContent() {
                 </span>
               </div>
               {activeJob ? (
-                <Badge
-                  variant={
-                    activeJob.status === "DONE"
-                      ? "secondary"
-                      : activeJob.status === "FAILED" ||
-                          activeJob.status === "CANCELLED"
-                        ? "default"
-                        : "studioAccent"
-                  }
-                  className="font-mono text-[10px]"
-                >
-                  {activeJob.status}
-                </Badge>
+                <div className="flex items-center gap-2">
+                  <span className="font-mono-tabular border border-white/[0.1] bg-[#07080A] px-2 py-0.5 font-mono text-[10px] text-[#D7DAE2]">
+                    {formatTimerMMSS(jobElapsedSec)}
+                  </span>
+                  <Badge
+                    variant={
+                      activeJob.status === "DONE"
+                        ? "secondary"
+                        : activeJob.status === "FAILED" ||
+                            activeJob.status === "CANCELLED"
+                          ? "default"
+                          : "studioAccent"
+                    }
+                    className="font-mono text-[10px]"
+                  >
+                    {activeJob.status}
+                  </Badge>
+                </div>
               ) : (
                 <span className="font-mono text-[10px] text-[#9499A6]">
                   SIAP BERJALAN
                 </span>
               )}
             </div>
+
+            {/* Live Granular Sub-Status Strip */}
+            {activeJob && !isTerminalAIStatus(activeJob.status) && (
+              <div className="mb-3 flex items-center justify-between gap-2.5 border border-[#E6FF2A]/35 bg-[#E6FF2A]/8 px-3 py-2 font-mono text-[11px]">
+                <div className="flex min-w-0 items-center gap-2 text-[#ECEEF2]">
+                  <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[#E6FF2A]" />
+                  <span className="truncate">
+                    {activeJob.progress_detail ||
+                      "Menjalankan pipeline AI 60fps..."}
+                  </span>
+                </div>
+                <span className="font-mono-tabular shrink-0 text-[10px] font-bold text-[#E6FF2A]">
+                  {formatTimerMMSS(jobElapsedSec)}
+                </span>
+              </div>
+            )}
 
             <div className="space-y-2">
               {PIPELINE_STEPS.map((step, idx) => {
@@ -989,28 +1040,18 @@ function CreateStudioContent() {
                   (step.id === "SCRAPING" ||
                     step.id === "ANALYZING" ||
                     step.id === "PASS1_VISION") &&
-                  activeOrder >= 4;
+                  activeStageIdx >= 4;
 
-                const isDone =
-                  !isSkipped &&
-                  (activeJob?.status === "DONE" || activeOrder > idx);
                 const isCurrent =
                   !isSkipped &&
                   activeJob !== null &&
                   !isTerminalAIStatus(activeJob.status) &&
-                  ((step.id === "QUEUED" && activeJob.status === "QUEUED") ||
-                    (step.id === "SCRAPING" && activeJob.status === "SCRAPING") ||
-                    (step.id === "ANALYZING" && activeJob.status === "ANALYZING") ||
-                    (step.id === "PASS1_VISION" &&
-                      activeJob.status === "GENERATING" &&
-                      !isPromptMode &&
-                      (activeJob.active_skills?.length ?? 0) === 0) ||
-                    (step.id === "PASS2_SYNTHESIS" &&
-                      activeJob.status === "GENERATING" &&
-                      (isPromptMode ||
-                        (activeJob.active_skills?.length ?? 0) > 0)) ||
-                    (step.id === "PASS3_POLISH" &&
-                      activeJob.status === "POLISHING"));
+                  idx === activeStageIdx;
+
+                const isDone =
+                  !isSkipped &&
+                  !isCurrent &&
+                  (activeJob?.status === "DONE" || activeStageIdx > idx);
 
                 const qa = activeJob?.qa_report_json;
                 const qaBadgeText =
@@ -1177,17 +1218,19 @@ function CreateStudioContent() {
               </button>
             </div>
 
-            {/* Stuck-in-QUEUED Diagnostic + Cancel & Refund Control (> 15s) */}
-            {activeJob?.status === "QUEUED" && queuedElapsedSec >= 15 && (
+            {/* Stuck / Long-Running Diagnostic + Cancel & Refund Control (QUEUED >15s or Active >45s) */}
+            {showCancelBanner && activeJob && (
               <div className="mt-4 flex flex-col gap-3 border border-amber-500/40 bg-amber-500/10 p-3.5 text-xs text-amber-100 sm:flex-row sm:items-center sm:justify-between">
                 <div className="space-y-0.5">
                   <p className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-amber-300">
-                    Antrean &gt; {queuedElapsedSec}s · Diagnostik Pipeline
+                    {activeJob.status === "QUEUED"
+                      ? `Antrean > ${jobElapsedSec}s · Diagnostik Pipeline`
+                      : `${activeJob.status} · ${formatTimerMMSS(jobElapsedSec)} Berjalan`}
                   </p>
                   <p className="text-[11px] text-amber-100/85">
-                    Job masih menunggu worker ({healthLabel}). Anda dapat
-                    membatalkan sekarang untuk langsung mengembalikan +1 kuota
-                    AI (auto-timeout 90 detik).
+                    {activeJob.status === "QUEUED"
+                      ? `Job masih menunggu worker (${healthLabel}). Anda dapat membatalkan sekarang untuk langsung mengembalikan +1 kuota AI (auto-timeout 90 detik).`
+                      : `Tahap aktif: ${activeJob.progress_detail || activeJob.status}. Jika terasa terlalu lama, Anda bisa membatalkan sekarang dan kuota AI langsung dikembalikan.`}
                   </p>
                 </div>
                 <Button

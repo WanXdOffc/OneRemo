@@ -97,6 +97,7 @@ async def _serialize_ai_job(db: AsyncSession, job: AIJob) -> AIJobResponse:
         active_skills=[str(x) for x in (job.active_skills or [])],
         qa_report_json=job.qa_report_json,
         used_freeform_canvas=bool(job.used_freeform_canvas),
+        progress_detail=getattr(job, "progress_detail", None),
         project_id=project_id,
         error_message=job.error_message,
         created_at=job.created_at,
@@ -209,6 +210,7 @@ async def start_ai_generate_job(
         attached_asset_ids=[str(aid) for aid in body.attached_asset_ids],
         storyboard_json=body.storyboard_json,
         status=AIJobStatus.QUEUED,
+        progress_detail="Masuk antrean ARQ Redis...",
         updated_at=now,
     )
     db.add(job)

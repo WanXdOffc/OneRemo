@@ -42,16 +42,21 @@ export const VinylTurntable: React.FC<VinylTurntableProps> = ({
 
   // Smooth zoom onto the black vinyl disc in second half, then pull back cleanly
   // to center the black disc at (50%, 50%) right before the Circular Iris Wipe!
-  const zoomStart = 148;
-  const pullBackStart = Math.max(210, sceneDurationInFrames - 36);
-  const zoomInVal = interpolate(frame, [zoomStart, zoomStart + 36], [1, 1.5], {
+  const safeDur = Math.max(30, sceneDurationInFrames);
+  const zoomStart = Math.min(148, Math.max(8, Math.floor(safeDur * 0.42)));
+  const zoomEnd = Math.min(safeDur - 8, zoomStart + 36);
+  const pullBackStart = Math.min(
+    Math.max(zoomEnd + 1, safeDur - 36),
+    safeDur - 2
+  );
+  const zoomInVal = interpolate(frame, [zoomStart, Math.max(zoomStart + 1, zoomEnd)], [1, 1.5], {
     easing: EASING_EXPO_OUT,
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
   const pullBackVal = interpolate(
     frame,
-    [pullBackStart, sceneDurationInFrames],
+    [pullBackStart, Math.max(pullBackStart + 1, safeDur)],
     [0, 1],
     {
       easing: EASING_EXPO_OUT,
@@ -62,7 +67,7 @@ export const VinylTurntable: React.FC<VinylTurntableProps> = ({
   const vinylZoom = interpolate(pullBackVal, [0, 1], [zoomInVal, 1.15]);
   const vinylPanX = interpolate(
     frame,
-    [zoomStart, zoomStart + 36],
+    [zoomStart, Math.max(zoomStart + 1, zoomEnd)],
     [0, -225],
     {
       easing: EASING_EXPO_OUT,

@@ -255,6 +255,7 @@ export interface AIJobResponse {
   active_skills: string[];
   qa_report_json: AIQAReport | null;
   used_freeform_canvas: boolean;
+  progress_detail?: string | null;
   project_id: string | null;
   error_message: string | null;
   created_at: string;

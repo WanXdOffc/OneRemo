@@ -363,7 +363,7 @@ def generate_recipe_embedding(
 
             client = genai.Client(
                 api_key=settings.gemini_api_key.strip(),
-                http_options=types.HttpOptions(timeout=30_000),
+                http_options=types.HttpOptions(timeout=8_000),
             )
             resp = client.models.embed_content(
                 model=settings.gemini_embedding_model,

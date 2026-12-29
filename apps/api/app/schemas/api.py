@@ -302,6 +302,7 @@ class AIJobResponse(ORMModel):
     active_skills: list[str] = Field(default_factory=list)
     qa_report_json: Optional[dict[str, Any]] = None
     used_freeform_canvas: bool = False
+    progress_detail: Optional[str] = None
     project_id: Optional[UUID] = None
     error_message: Optional[str] = None
     created_at: datetime

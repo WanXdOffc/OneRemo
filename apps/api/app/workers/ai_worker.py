@@ -4,6 +4,7 @@ import asyncio
 import logging
 import os
 import re
+import time
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -371,9 +372,10 @@ async def _set_job_status(
     job_uuid: uuid.UUID,
     new_status: AIJobStatus,
     *,
+    progress_detail: Optional[str] = None,
     error_message: Optional[str] = None,
 ) -> bool:
-    """Update AIJob status & updated_at if job is still active (never overwrite CANCELLED/DONE/FAILED)."""
+    """Update AIJob status, progress_detail & updated_at if job is still active (never overwrite terminal)."""
     async with AsyncSessionLocal() as db:
         res = await db.execute(
             select(AIJob).where(AIJob.id == job_uuid).with_for_update()
@@ -384,10 +386,27 @@ async def _set_job_status(
         now = datetime.now(timezone.utc)
         job.status = new_status
         job.updated_at = now
+        if progress_detail is not None:
+            job.progress_detail = progress_detail[:255]
         if error_message is not None:
             job.error_message = error_message[:1500]
         if new_status in TERMINAL_AI_STATUSES:
             job.completed_at = now
+        await db.commit()
+        return True
+
+
+async def _set_progress_detail(job_uuid: uuid.UUID, detail: str) -> bool:
+    """Update granular `progress_detail` & `updated_at` without changing top-level status."""
+    async with AsyncSessionLocal() as db:
+        res = await db.execute(
+            select(AIJob).where(AIJob.id == job_uuid).with_for_update()
+        )
+        job = res.scalar_one_or_none()
+        if job is None or job.status in TERMINAL_AI_STATUSES:
+            return False
+        job.progress_detail = detail[:255]
+        job.updated_at = datetime.now(timezone.utc)
         await db.commit()
         return True
 
@@ -416,6 +435,7 @@ async def _fail_job_and_refund_quota(job_uuid: uuid.UUID, error_message: str) ->
 
         now = datetime.now(timezone.utc)
         job.status = AIJobStatus.FAILED
+        job.progress_detail = "Gagal — kuota AI telah dikembalikan."
         job.error_message = error_message[:1500]
         job.updated_at = now
         job.completed_at = now
@@ -543,6 +563,7 @@ async def cancel_ai_job_and_refund(
     now = datetime.now(timezone.utc)
     prev_status = job.status.value
     job.status = AIJobStatus.CANCELLED
+    job.progress_detail = "Dibatalkan oleh pengguna."
     job.error_message = "Dibatalkan oleh pengguna. Kuota AI telah dikembalikan."
     job.updated_at = now
     job.completed_at = now
@@ -629,9 +650,18 @@ async def run_ai_generate_job(ctx: dict[str, Any], ai_job_id: str) -> dict[str, 
 
         # Step 1 & 2: SCRAPING -> ANALYZING (when tiktok_url / reference video provided)
         if tiktok_url and tiktok_url.strip():
-            if not await _set_job_status(job_uuid, AIJobStatus.SCRAPING):
+            if not await _set_job_status(
+                job_uuid,
+                AIJobStatus.SCRAPING,
+                progress_detail="Scraping: Mengunduh video referensi & ekstrak audio permanen...",
+            ):
                 return {"status": "CANCELLED"}
+            t_scrape = time.perf_counter()
             scraped = await scrape_reference_video(ai_job_id, tiktok_url.strip())
+            print(
+                f"[PIPELINE STEP] Scraping & Audio Extraction took {time.perf_counter() - t_scrape:.2f}s",
+                flush=True,
+            )
             scrape_dir = scraped.scrape_dir
             video_path = scraped.video_path
             reference_audio_url = scraped.public_audio_url
@@ -664,12 +694,21 @@ async def run_ai_generate_job(ctx: dict[str, Any], ai_job_id: str) -> dict[str, 
                 reference_audio_url,
             )
 
-            if not await _set_job_status(job_uuid, AIJobStatus.ANALYZING):
+            if not await _set_job_status(
+                job_uuid,
+                AIJobStatus.ANALYZING,
+                progress_detail="Audio Analysis: Mengekstrak BPM, bass drop, beat 60fps & scene cuts...",
+            ):
                 return {"status": "CANCELLED"}
+            t_analyze = time.perf_counter()
             analysis = await analyze_reference_media(
                 video_path=scraped.video_path,
                 audio_wav_path=scraped.audio_wav_path,
                 target_fps=60,
+            )
+            print(
+                f"[PIPELINE STEP] Audio & Beat Analysis took {time.perf_counter() - t_analyze:.2f}s",
+                flush=True,
             )
             print(
                 f"[ai-worker] job={ai_job_id} ANALYSIS SUMMARY: dropTimeSec={analysis.drop_time_sec:.2f}s "
@@ -679,8 +718,22 @@ async def run_ai_generate_job(ctx: dict[str, Any], ai_job_id: str) -> dict[str, 
             )
 
         # Step 3: GENERATING -> POLISHING (3-Pass Vision + Smart Skill Composer + Pass 3 Critic)
-        if not await _set_job_status(job_uuid, AIJobStatus.GENERATING):
+        if not await _set_job_status(
+            job_uuid,
+            AIJobStatus.GENERATING,
+            progress_detail=(
+                "Pass 1: Mengunggah video & menunggu Gemini Vision..."
+                if video_path is not None
+                else "Pass 1: Menyiapkan konteks prompt teks..."
+            ),
+        ):
             return {"status": "CANCELLED"}
+
+        async def _report_progress(detail: str) -> None:
+            await _set_progress_detail(job_uuid, detail)
+
+        async def _check_cancelled() -> bool:
+            return await _is_job_terminated(job_uuid)
 
         async def _mark_polishing(active_skills: list[str], recalled_ids: list[str]) -> None:
             async with AsyncSessionLocal() as db:
@@ -690,6 +743,7 @@ async def run_ai_generate_job(ctx: dict[str, Any], ai_job_id: str) -> dict[str, 
                 j = res.scalar_one_or_none()
                 if j is not None and j.status not in TERMINAL_AI_STATUSES:
                     j.status = AIJobStatus.POLISHING
+                    j.progress_detail = "Pass 3: Merender snapshot & Visual QA..."
                     j.active_skills = active_skills
                     j.recalled_recipe_ids = recalled_ids
                     j.updated_at = datetime.now(timezone.utc)
@@ -705,7 +759,9 @@ async def run_ai_generate_job(ctx: dict[str, Any], ai_job_id: str) -> dict[str, 
             reference_audio_url=reference_audio_url,
             job_id=ai_job_id,
             scrape_dir=scrape_dir,
+            on_progress=_report_progress,
             on_pass3_start=_mark_polishing,
+            is_cancelled=_check_cancelled,
         )
 
         if await _is_job_terminated(job_uuid):
@@ -789,6 +845,7 @@ async def run_ai_generate_job(ctx: dict[str, Any], ai_job_id: str) -> dict[str, 
             locked_job.qa_report_json = qa_report
             locked_job.used_freeform_canvas = used_freeform_canvas
             locked_job.status = AIJobStatus.DONE
+            locked_job.progress_detail = "Selesai — Blueprint 60fps & Proyek Studio siap dibuka."
             locked_job.updated_at = now
             locked_job.completed_at = now
             await db.commit()
@@ -810,7 +867,26 @@ async def run_ai_generate_job(ctx: dict[str, Any], ai_job_id: str) -> dict[str, 
                 "project_id": str(project.id),
             }
 
+    except asyncio.TimeoutError as exc:
+        logger.exception("[ai-worker] TIMEOUT job=%s: %s", ai_job_id, exc)
+        await _fail_job_and_refund_quota(
+            job_uuid,
+            "Pipeline AI melebihi batas waktu (timeout). Kuota AI telah dikembalikan otomatis.",
+        )
+        return {"status": "FAILED", "error": "timeout"}
+
     except asyncio.CancelledError:
+        # Distinguish user cancellation vs ARQ job_timeout cancellation
+        if not await _is_job_terminated(job_uuid):
+            await _fail_job_and_refund_quota(
+                job_uuid,
+                "Job dihentikan karena batas waktu ARQ worker (420s). Kuota AI telah dikembalikan otomatis.",
+            )
+            print(
+                f"[AI WORKER TIMEOUT-CANCEL] job_id={ai_job_id} marked FAILED & refunded +1 quota",
+                flush=True,
+            )
+            return {"status": "FAILED", "error": "arq_timeout"}
         print(f"[AI WORKER CANCELLED] job_id={ai_job_id} task cancelled", flush=True)
         return {"status": "CANCELLED"}
 

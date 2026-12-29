@@ -98,19 +98,45 @@ def _pillow_safe_fallback_png(raw_bytes: bytes) -> bytes:
         return raw_bytes
 
 
-def remove_background_sync(raw_bytes: bytes) -> CutoutResult:
-    """Run rembg u2netp background removal synchronously with guaranteed safe fallback."""
+def _resize_image_max_dim(raw_bytes: bytes, max_dim: int = 1024) -> bytes:
+    """Downscale photos exceeding `max_dim` (default 1024px) via Pillow before rembg inference."""
+    try:
+        from PIL import Image, ImageOps
+
+        with Image.open(io.BytesIO(raw_bytes)) as img:
+            img = ImageOps.exif_transpose(img)
+            w, h = img.size
+            if max(w, h) <= max_dim:
+                return raw_bytes
+            scale = max_dim / float(max(w, h))
+            new_size = (max(1, int(round(w * scale))), max(1, int(round(h * scale))))
+            resized = img.resize(new_size, Image.Resampling.LANCZOS)
+            buf = io.BytesIO()
+            fmt = "PNG" if resized.mode in ("RGBA", "LA", "P") else "JPEG"
+            if fmt == "JPEG":
+                resized = resized.convert("RGB")
+                resized.save(buf, format="JPEG", quality=92)
+            else:
+                resized.save(buf, format="PNG")
+            return buf.getvalue()
+    except Exception:
+        return raw_bytes
+
+
+def remove_background_sync(raw_bytes: bytes, *, max_dim: int = 1024) -> CutoutResult:
+    """Resize to <=1024px then run rembg u2netp background removal synchronously with guaranteed safe fallback."""
+    prepared_bytes = _resize_image_max_dim(raw_bytes, max_dim=max_dim)
     session = _get_rembg_session()
     if session is not None:
         try:
             from rembg import remove
 
-            output_bytes = remove(raw_bytes, session=session)
+            output_bytes = remove(prepared_bytes, session=session)
             if isinstance(output_bytes, (bytes, bytearray)) and len(output_bytes) > 0:
                 return CutoutResult(
                     png_bytes=bytes(output_bytes),
                     used_rembg=True,
-                    note="Background removed via rembg (u2netp).",
+                    note="Background removed via rembg (u2netp, <=1024px).",
                 )
         except Exception as exc:
             print(
@@ -118,7 +144,7 @@ def remove_background_sync(raw_bytes: bytes) -> CutoutResult:
                 flush=True,
             )
 
-    fallback_png = _pillow_safe_fallback_png(raw_bytes)
+    fallback_png = _pillow_safe_fallback_png(prepared_bytes)
     return CutoutResult(
         png_bytes=fallback_png,
         used_rembg=False,
@@ -126,6 +152,8 @@ def remove_background_sync(raw_bytes: bytes) -> CutoutResult:
     )
 
 
-async def remove_background_to_png(raw_bytes: bytes) -> CutoutResult:
+async def remove_background_to_png(
+    raw_bytes: bytes, *, max_dim: int = 1024
+) -> CutoutResult:
     """Async wrapper running CPU background removal off the event loop."""
-    return await asyncio.to_thread(remove_background_sync, raw_bytes)
+    return await asyncio.to_thread(remove_background_sync, raw_bytes, max_dim=max_dim)

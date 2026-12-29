@@ -81,8 +81,6 @@ def test_503_and_429_exponential_backoff_then_4_model_cascade():
         "gemini-4-hydrogen",
         "gemini-4-hydrogen",
         "gemini-4-hydrogen",
-        "gemini-4-hydrogen",
-        "gemini-4-carbon",
         "gemini-4-carbon",
         "gemini-4-carbon",
         "gemini-4-carbon",
