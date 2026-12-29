@@ -1,5 +1,6 @@
 export * from "./schema";
 export * from "./effects";
+export * from "./custom";
 export * from "./typography/fonts";
 export * from "./scenes";
 export * from "./utils/slots";

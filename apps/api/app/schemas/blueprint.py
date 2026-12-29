@@ -7,7 +7,7 @@ packages/remotion/src/schema.ts.
 
 from __future__ import annotations
 
-from typing import Annotated, Literal, Optional, Union
+from typing import Annotated, Any, Literal, Optional, Union
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
@@ -1125,6 +1125,22 @@ class ScenePostageStampLetterFinale(SceneBase):
     props: PostageStampLetterFinaleProps
 
 
+class CustomForgedModuleProps(StrictBlueprintModel):
+    customModuleSlug: str = Field(min_length=1, max_length=80)
+    customModuleVersion: Optional[int] = Field(default=None, ge=1)
+    compiledJs: Optional[str] = None
+    moduleConfig: dict[str, Any] = Field(default_factory=dict)
+    words: list[TimedWord] = Field(default_factory=list)
+    photoSlots: list[str] = Field(default_factory=list)
+    textSlots: list[str] = Field(default_factory=list)
+    assetSlots: list[str] = Field(default_factory=list)
+
+
+class SceneCustomForgedModule(SceneBase):
+    module: Literal["CUSTOM_FORGED_MODULE"]
+    props: CustomForgedModuleProps
+
+
 Scene = Annotated[
     Union[
         SceneDeviceCameraIntro,
@@ -1160,6 +1176,7 @@ Scene = Annotated[
         SceneAirmailAirplaneReveal,
         SceneDuotoneVinylCutout,
         ScenePostageStampLetterFinale,
+        SceneCustomForgedModule,
     ],
     Field(discriminator="module"),
 ]

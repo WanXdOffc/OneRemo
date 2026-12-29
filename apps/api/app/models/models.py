@@ -147,6 +147,19 @@ class RecipeFeedbackRating(str, enum.Enum):
     SAVE_STYLE = "SAVE_STYLE"
 
 
+class CustomModuleKind(str, enum.Enum):
+    SCENE_MODULE = "SCENE_MODULE"
+    EFFECT_OVERLAY = "EFFECT_OVERLAY"
+    FULL_TEMPLATE = "FULL_TEMPLATE"
+
+
+class CustomModuleStatus(str, enum.Enum):
+    DRAFT = "DRAFT"
+    PUBLISHED_FOR_AI = "PUBLISHED_FOR_AI"
+    PUBLISHED_STORE = "PUBLISHED_STORE"
+    ARCHIVED = "ARCHIVED"
+
+
 # =============================================================================
 # 1. users
 # =============================================================================
@@ -713,4 +726,62 @@ class AdminAuditLog(Base):
     after_json: Mapped[Optional[dict[str, Any]]] = mapped_column(JSONB, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now(), index=True
+    )
+
+
+# =============================================================================
+# 14. custom_modules (Admin AI Code Forge — Compiled React/Remotion Modules)
+# =============================================================================
+
+
+class CustomModule(Base):
+    __tablename__ = "custom_modules"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    slug: Mapped[str] = mapped_column(
+        String(80), unique=True, nullable=False, index=True
+    )
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    module_kind: Mapped[CustomModuleKind] = mapped_column(
+        SAEnum(CustomModuleKind, name="custom_module_kind"),
+        nullable=False,
+        default=CustomModuleKind.SCENE_MODULE,
+        server_default=CustomModuleKind.SCENE_MODULE.value,
+    )
+    description: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    style_tags: Mapped[list[str]] = mapped_column(
+        JSONB, nullable=False, default=list, server_default="[]"
+    )
+    source_tsx: Mapped[str] = mapped_column(Text, nullable=False)
+    compiled_js: Mapped[str] = mapped_column(Text, nullable=False)
+    props_schema_json: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, default=dict, server_default="{}"
+    )
+    preview_image_url: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    status: Mapped[CustomModuleStatus] = mapped_column(
+        SAEnum(CustomModuleStatus, name="custom_module_status"),
+        nullable=False,
+        default=CustomModuleStatus.DRAFT,
+        server_default=CustomModuleStatus.DRAFT.value,
+        index=True,
+    )
+    version: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default="1"
+    )
+    created_by: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        onupdate=func.now(),
     )

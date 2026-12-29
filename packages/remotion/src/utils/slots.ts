@@ -1,5 +1,6 @@
 import { staticFile } from "remotion";
 import type {
+  ArtDirectionConfig,
   BackgroundTheme,
   BlueprintTheme,
   CameraConfig,
@@ -49,7 +50,10 @@ export interface ResolvedEditableSlots {
 
 export interface SceneRenderContext {
   theme: BlueprintTheme;
+  artDirection?: ArtDirectionConfig;
   slots: ResolvedEditableSlots;
+  customProps?: CustomBlueprintProps;
+  customModulesJs?: Record<string, string>;
   sceneDurationInFrames: number;
   sceneStartFrame: number;
   beatFrames?: number[];

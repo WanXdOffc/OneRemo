@@ -8,6 +8,7 @@ import {
 } from "@oneremo/remotion/master";
 import type { MotionTemplateBlueprint } from "@oneremo/remotion/schema";
 import type { CustomBlueprintProps } from "@oneremo/remotion/slots";
+import { useCustomModulesJs } from "@/lib/use-custom-modules-bundle";
 
 interface StageErrorBoundaryProps {
   resetKey: string;
@@ -73,6 +74,7 @@ export interface NlePlayerStageProps {
   playerRef: React.RefObject<PlayerRef | null>;
   blueprint: MotionTemplateBlueprint;
   customProps: CustomBlueprintProps;
+  customModulesJs?: Record<string, string>;
   loop: boolean;
   onFrameUpdate: (frame: number) => void;
   onPlayStateChange: (playing: boolean) => void;
@@ -83,19 +85,22 @@ export function NlePlayerStage({
   playerRef,
   blueprint,
   customProps,
+  customModulesJs,
   loop,
   onFrameUpdate,
   onPlayStateChange,
   onMuteStateChange,
 }: NlePlayerStageProps) {
   const { width, height, fps, durationInFrames } = blueprint.meta;
+  const resolvedCustomModulesJs = useCustomModulesJs(blueprint, customModulesJs);
 
   const inputProps = useMemo<MasterCompositionProps>(
     () => ({
       blueprint,
       customProps,
+      customModulesJs: resolvedCustomModulesJs,
     }),
-    [blueprint, customProps]
+    [blueprint, customProps, resolvedCustomModulesJs]
   );
 
   // Store latest callbacks & frame in refs to prevent listener churn and infinite update loops

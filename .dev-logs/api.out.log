@@ -1,0 +1,634 @@
+2026-12-30 07:28:24,562 INFO sqlalchemy.engine.Engine select pg_catalog.version()
+2026-12-30 07:28:24,563 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-30 07:28:25,169 INFO sqlalchemy.engine.Engine select current_schema()
+2026-12-30 07:28:25,170 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-30 07:28:25,981 INFO sqlalchemy.engine.Engine show standard_conforming_strings
+2026-12-30 07:28:25,981 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-30 07:28:26,588 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:28:26,703 INFO sqlalchemy.engine.Engine SELECT ai_jobs.id 
+FROM ai_jobs 
+WHERE ai_jobs.status = $1::ai_job_status AND ai_jobs.created_at < $2::TIMESTAMP WITH TIME ZONE OR ai_jobs.status IN ($4::ai_job_status, $5::ai_job_status, $6::ai_job_status, $7::ai_job_status) AND coalesce(ai_jobs.updated_at, ai_jobs.created_at) < $3::TIMESTAMP WITH TIME ZONE
+2026-12-30 07:28:26,704 INFO sqlalchemy.engine.Engine [generated in 0.00249s] ('QUEUED', datetime.datetime(2026, 12, 29, 23, 26, 53, 285347, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 12, 29, 23, 23, 23, 285347, tzinfo=datetime.timezone.utc), 'SCRAPING', 'ANALYZING', 'GENERATING', 'POLISHING')
+2026-12-30 07:28:28,193 INFO sqlalchemy.engine.Engine ROLLBACK
+2026-12-30 07:28:29,219 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:28:29,228 INFO sqlalchemy.engine.Engine SELECT custom_modules.id, custom_modules.slug, custom_modules.name, custom_modules.module_kind, custom_modules.description, custom_modules.style_tags, custom_modules.source_tsx, custom_modules.compiled_js, custom_modules.props_schema_json, custom_modules.preview_image_url, custom_modules.status, custom_modules.version, custom_modules.created_by, custom_modules.created_at, custom_modules.updated_at 
+FROM custom_modules 
+WHERE custom_modules.status IN ($1::custom_module_status, $2::custom_module_status)
+2026-12-30 07:28:29,230 INFO sqlalchemy.engine.Engine [generated in 0.00512s] ('PUBLISHED_FOR_AI', 'PUBLISHED_STORE')
+2026-12-30 07:28:30,671 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:56088 - "GET /docs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56088 - "GET /openapi.json HTTP/1.1" 200 OK
+ 2026-12-30 07:29:01,563 INFO sqlalchemy.engine.Engine select pg_catalog.version()
+2026-12-30 07:29:01,570 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-30 07:29:02,181 INFO sqlalchemy.engine.Engine select current_schema()
+2026-12-30 07:29:02,199 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-30 07:29:03,099 INFO sqlalchemy.engine.Engine show standard_conforming_strings
+2026-12-30 07:29:03,100 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-30 07:29:03,736 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:29:03,803 INFO sqlalchemy.engine.Engine SELECT ai_jobs.id 
+FROM ai_jobs 
+WHERE ai_jobs.status = $1::ai_job_status AND ai_jobs.created_at < $2::TIMESTAMP WITH TIME ZONE OR ai_jobs.status IN ($4::ai_job_status, $5::ai_job_status, $6::ai_job_status, $7::ai_job_status) AND coalesce(ai_jobs.updated_at, ai_jobs.created_at) < $3::TIMESTAMP WITH TIME ZONE
+2026-12-30 07:29:03,804 INFO sqlalchemy.engine.Engine [generated in 0.00068s] ('QUEUED', datetime.datetime(2026, 12, 29, 23, 27, 30, 322278, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 12, 29, 23, 24, 0, 322278, tzinfo=datetime.timezone.utc), 'SCRAPING', 'ANALYZING', 'GENERATING', 'POLISHING')
+2026-12-30 07:29:05,250 INFO sqlalchemy.engine.Engine ROLLBACK
+2026-12-30 07:29:06,265 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:29:06,271 INFO sqlalchemy.engine.Engine SELECT custom_modules.id, custom_modules.slug, custom_modules.name, custom_modules.module_kind, custom_modules.description, custom_modules.style_tags, custom_modules.source_tsx, custom_modules.compiled_js, custom_modules.props_schema_json, custom_modules.preview_image_url, custom_modules.status, custom_modules.version, custom_modules.created_by, custom_modules.created_at, custom_modules.updated_at 
+FROM custom_modules 
+WHERE custom_modules.status IN ($1::custom_module_status, $2::custom_module_status)
+2026-12-30 07:29:06,272 INFO sqlalchemy.engine.Engine [generated in 0.00365s] ('PUBLISHED_FOR_AI', 'PUBLISHED_STORE')
+2026-12-30 07:29:07,709 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:54769 - "OPTIONS /api/auth/me HTTP/1.1" 200 OK
+2026-12-30 07:29:45,098 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:29:45,102 INFO sqlalchemy.engine.Engine SELECT templates.id, templates.slug, templates.creator_id, templates.title, templates.description, templates.category, templates.source_type, templates.is_public_store, templates.is_featured, templates.status, templates.sort_order, templates.price_idr, templates.original_price_idr, templates.preview_video_url, templates.thumbnail_url, templates.blueprint_json, templates.created_at 
+FROM templates 
+WHERE templates.is_public_store IS true
+2026-12-30 07:29:45,102 INFO sqlalchemy.engine.Engine [generated in 0.00050s] ()
+2026-12-30 07:29:45,538 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:29:45,540 INFO sqlalchemy.engine.Engine SELECT templates.id, templates.slug, templates.creator_id, templates.title, templates.description, templates.category, templates.source_type, templates.is_public_store, templates.is_featured, templates.status, templates.sort_order, templates.price_idr, templates.original_price_idr, templates.preview_video_url, templates.thumbnail_url, templates.blueprint_json, templates.created_at 
+FROM templates 
+WHERE templates.is_public_store IS true AND templates.status = $1::template_status
+2026-12-30 07:29:45,541 INFO sqlalchemy.engine.Engine [generated in 0.00050s] ('PUBLISHED',)
+2026-12-30 07:29:45,572 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:29:45,575 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:29:45,575 INFO sqlalchemy.engine.Engine [generated in 0.00046s] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+2026-12-30 07:29:45,576 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:29:45,578 INFO sqlalchemy.engine.Engine SELECT system_settings.key, system_settings.value_json, system_settings.updated_by, system_settings.updated_at 
+FROM system_settings 
+WHERE system_settings.key = $1::VARCHAR
+2026-12-30 07:29:45,578 INFO sqlalchemy.engine.Engine [generated in 0.00063s] ('pricing_premium_monthly',)
+2026-12-30 07:29:46,197 INFO sqlalchemy.engine.Engine SELECT system_settings.key, system_settings.value_json, system_settings.updated_by, system_settings.updated_at 
+FROM system_settings 
+WHERE system_settings.key = $1::VARCHAR
+2026-12-30 07:29:46,198 INFO sqlalchemy.engine.Engine [cached since 0.6205s ago] ('pricing_free_defaults',)
+2026-12-30 07:29:46,403 INFO sqlalchemy.engine.Engine SELECT system_settings.key, system_settings.value_json, system_settings.updated_by, system_settings.updated_at 
+FROM system_settings 
+WHERE system_settings.key = $1::VARCHAR
+2026-12-30 07:29:46,404 INFO sqlalchemy.engine.Engine [cached since 0.8269s ago] ('retention_policy',)
+INFO:     127.0.0.1:55987 - "GET /api/pricing HTTP/1.1" 200 OK
+2026-12-30 07:29:46,610 INFO sqlalchemy.engine.Engine ROLLBACK
+2026-12-30 07:29:46,750 INFO sqlalchemy.engine.Engine SELECT transactions.template_id, count(transactions.id) AS count_1 
+FROM transactions 
+WHERE transactions.template_id IN ($3::UUID, $4::UUID, $5::UUID, $6::UUID, $7::UUID) AND transactions.item_type = $1::transaction_item_type AND transactions.status = $2::transaction_status GROUP BY transactions.template_id
+2026-12-30 07:29:46,751 INFO sqlalchemy.engine.Engine [generated in 0.00080s] ('TEMPLATE', 'PAID', UUID('91114243-545e-429d-b733-8926a26c7b70'), UUID('27676bdd-8b91-4244-8258-3511dce18e24'), UUID('ff1fa69a-6529-4a01-b002-60643e1531be'), UUID('7ee16d46-ff26-4172-8f3c-4dbb542568a5'), UUID('e9319385-e44f-49ac-9543-42c1a7bffa70'))
+INFO:     127.0.0.1:54769 - "GET /api/auth/me HTTP/1.1" 200 OK
+2026-12-30 07:29:47,036 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:54769 - "OPTIONS /api/library/templates HTTP/1.1" 200 OK
+2026-12-30 07:29:47,197 INFO sqlalchemy.engine.Engine SELECT transactions.template_id, count(transactions.id) AS count_1 
+FROM transactions 
+WHERE transactions.template_id IN ($3::UUID, $4::UUID, $5::UUID, $6::UUID, $7::UUID) AND transactions.item_type = $1::transaction_item_type AND transactions.status = $2::transaction_status GROUP BY transactions.template_id
+2026-12-30 07:29:47,198 INFO sqlalchemy.engine.Engine [cached since 0.447s ago] ('TEMPLATE', 'PAID', UUID('91114243-545e-429d-b733-8926a26c7b70'), UUID('27676bdd-8b91-4244-8258-3511dce18e24'), UUID('ff1fa69a-6529-4a01-b002-60643e1531be'), UUID('7ee16d46-ff26-4172-8f3c-4dbb542568a5'), UUID('e9319385-e44f-49ac-9543-42c1a7bffa70'))
+2026-12-30 07:29:47,899 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:29:47,900 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:29:47,900 INFO sqlalchemy.engine.Engine [cached since 2.325s ago] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+2026-12-30 07:29:47,982 INFO sqlalchemy.engine.Engine SELECT user_templates.template_id, count(user_templates.id) AS count_1 
+FROM user_templates 
+WHERE user_templates.template_id IN ($2::UUID, $3::UUID, $4::UUID, $5::UUID, $6::UUID) AND user_templates.acquired_via = $1::acquired_via GROUP BY user_templates.template_id
+2026-12-30 07:29:47,982 INFO sqlalchemy.engine.Engine [generated in 0.00066s] ('PURCHASED', UUID('91114243-545e-429d-b733-8926a26c7b70'), UUID('27676bdd-8b91-4244-8258-3511dce18e24'), UUID('ff1fa69a-6529-4a01-b002-60643e1531be'), UUID('7ee16d46-ff26-4172-8f3c-4dbb542568a5'), UUID('e9319385-e44f-49ac-9543-42c1a7bffa70'))
+2026-12-30 07:29:48,447 INFO sqlalchemy.engine.Engine SELECT user_templates.template_id, count(user_templates.id) AS count_1 
+FROM user_templates 
+WHERE user_templates.template_id IN ($2::UUID, $3::UUID, $4::UUID, $5::UUID, $6::UUID) AND user_templates.acquired_via = $1::acquired_via GROUP BY user_templates.template_id
+2026-12-30 07:29:48,448 INFO sqlalchemy.engine.Engine [cached since 0.4654s ago] ('PURCHASED', UUID('91114243-545e-429d-b733-8926a26c7b70'), UUID('27676bdd-8b91-4244-8258-3511dce18e24'), UUID('ff1fa69a-6529-4a01-b002-60643e1531be'), UUID('7ee16d46-ff26-4172-8f3c-4dbb542568a5'), UUID('e9319385-e44f-49ac-9543-42c1a7bffa70'))
+2026-12-30 07:29:49,226 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.email != $1::VARCHAR 
+ LIMIT $2::INTEGER
+2026-12-30 07:29:49,227 INFO sqlalchemy.engine.Engine [generated in 0.00088s] ('admin@oneremo.local', 30)
+2026-12-30 07:29:49,368 INFO sqlalchemy.engine.Engine SELECT user_templates.id, user_templates.user_id, user_templates.template_id, user_templates.acquired_via, user_templates.created_at 
+FROM user_templates 
+WHERE user_templates.user_id = $1::UUID ORDER BY user_templates.created_at DESC
+2026-12-30 07:29:49,368 INFO sqlalchemy.engine.Engine [generated in 0.00049s] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+INFO:     127.0.0.1:51177 - "GET /api/store/templates?sort=popular&limit=12 HTTP/1.1" 200 OK
+2026-12-30 07:29:49,687 INFO sqlalchemy.engine.Engine ROLLBACK
+2026-12-30 07:29:50,461 INFO sqlalchemy.engine.Engine SELECT render_jobs.user_id, count(render_jobs.id) AS count_1 
+FROM render_jobs 
+WHERE render_jobs.status = $1::render_job_status GROUP BY render_jobs.user_id
+2026-12-30 07:29:50,461 INFO sqlalchemy.engine.Engine [generated in 0.00058s] ('DONE',)
+2026-12-30 07:29:50,702 INFO sqlalchemy.engine.Engine SELECT templates.id, templates.slug, templates.creator_id, templates.title, templates.description, templates.category, templates.source_type, templates.is_public_store, templates.is_featured, templates.status, templates.sort_order, templates.price_idr, templates.original_price_idr, templates.preview_video_url, templates.thumbnail_url, templates.blueprint_json, templates.created_at 
+FROM templates 
+WHERE templates.id IN ($1::UUID, $2::UUID, $3::UUID, $4::UUID, $5::UUID, $6::UUID, $7::UUID, $8::UUID, $9::UUID, $10::UUID, $11::UUID, $12::UUID, $13::UUID, $14::UUID, $15::UUID, $16::UUID, $17::UUID)
+2026-12-30 07:29:50,703 INFO sqlalchemy.engine.Engine [generated in 0.00107s] (UUID('03f979d8-362d-4356-84e9-65284ee14f81'), UUID('96e6abc0-c5ce-4649-962e-cc6427577b6f'), UUID('0a2535d6-5f31-4715-a4d8-5ad9037b85fe'), UUID('3eb4a5f9-8de5-44c1-888e-f06e89552416'), UUID('2d42bf8f-cec5-45c6-bed5-cb51508a3ba2'), UUID('9fae067e-a677-4d89-bd61-a0b0225be94b'), UUID('b72b6d54-0188-4466-b4b0-92c436141c4c'), UUID('ef452c60-fe6c-420e-a25c-e76a1a1cabdd'), UUID('bf58426e-a087-4be9-b66c-3e79cd487896'), UUID('649a48a8-07d5-4d5e-9d17-805a881bc956'), UUID('5ff05cbc-e396-4f16-9fbb-28c0418e0363'), UUID('a9b0d852-c0dc-4ad3-9daf-e9b928c56dae'), UUID('7ee16d46-ff26-4172-8f3c-4dbb542568a5'), UUID('27676bdd-8b91-4244-8258-3511dce18e24'), UUID('ff1fa69a-6529-4a01-b002-60643e1531be'), UUID('e9319385-e44f-49ac-9543-42c1a7bffa70'), UUID('91114243-545e-429d-b733-8926a26c7b70'))
+2026-12-30 07:29:51,749 INFO sqlalchemy.engine.Engine SELECT user_templates.user_id, count(user_templates.id) AS count_1 
+FROM user_templates GROUP BY user_templates.user_id
+2026-12-30 07:29:51,754 INFO sqlalchemy.engine.Engine [generated in 0.00492s] ()
+INFO:     127.0.0.1:62025 - "GET /api/leaderboard HTTP/1.1" 200 OK
+2026-12-30 07:29:52,163 INFO sqlalchemy.engine.Engine ROLLBACK
+2026-12-30 07:29:52,581 INFO sqlalchemy.engine.Engine SELECT transactions.template_id, count(transactions.id) AS count_1 
+FROM transactions 
+WHERE transactions.template_id IN ($3::UUID, $4::UUID, $5::UUID, $6::UUID, $7::UUID, $8::UUID, $9::UUID, $10::UUID, $11::UUID, $12::UUID, $13::UUID, $14::UUID, $15::UUID, $16::UUID, $17::UUID, $18::UUID, $19::UUID) AND transactions.item_type = $1::transaction_item_type AND transactions.status = $2::transaction_status GROUP BY transactions.template_id
+2026-12-30 07:29:52,581 INFO sqlalchemy.engine.Engine [cached since 5.831s ago] ('TEMPLATE', 'PAID', UUID('03f979d8-362d-4356-84e9-65284ee14f81'), UUID('96e6abc0-c5ce-4649-962e-cc6427577b6f'), UUID('0a2535d6-5f31-4715-a4d8-5ad9037b85fe'), UUID('3eb4a5f9-8de5-44c1-888e-f06e89552416'), UUID('2d42bf8f-cec5-45c6-bed5-cb51508a3ba2'), UUID('9fae067e-a677-4d89-bd61-a0b0225be94b'), UUID('b72b6d54-0188-4466-b4b0-92c436141c4c'), UUID('ef452c60-fe6c-420e-a25c-e76a1a1cabdd'), UUID('bf58426e-a087-4be9-b66c-3e79cd487896'), UUID('649a48a8-07d5-4d5e-9d17-805a881bc956'), UUID('5ff05cbc-e396-4f16-9fbb-28c0418e0363'), UUID('a9b0d852-c0dc-4ad3-9daf-e9b928c56dae'), UUID('7ee16d46-ff26-4172-8f3c-4dbb542568a5'), UUID('27676bdd-8b91-4244-8258-3511dce18e24'), UUID('ff1fa69a-6529-4a01-b002-60643e1531be'), UUID('e9319385-e44f-49ac-9543-42c1a7bffa70'), UUID('91114243-545e-429d-b733-8926a26c7b70'))
+2026-12-30 07:29:53,819 INFO sqlalchemy.engine.Engine SELECT user_templates.template_id, count(user_templates.id) AS count_1 
+FROM user_templates 
+WHERE user_templates.template_id IN ($2::UUID, $3::UUID, $4::UUID, $5::UUID, $6::UUID, $7::UUID, $8::UUID, $9::UUID, $10::UUID, $11::UUID, $12::UUID, $13::UUID, $14::UUID, $15::UUID, $16::UUID, $17::UUID, $18::UUID) AND user_templates.acquired_via = $1::acquired_via GROUP BY user_templates.template_id
+2026-12-30 07:29:53,820 INFO sqlalchemy.engine.Engine [cached since 5.838s ago] ('PURCHASED', UUID('03f979d8-362d-4356-84e9-65284ee14f81'), UUID('96e6abc0-c5ce-4649-962e-cc6427577b6f'), UUID('0a2535d6-5f31-4715-a4d8-5ad9037b85fe'), UUID('3eb4a5f9-8de5-44c1-888e-f06e89552416'), UUID('2d42bf8f-cec5-45c6-bed5-cb51508a3ba2'), UUID('9fae067e-a677-4d89-bd61-a0b0225be94b'), UUID('b72b6d54-0188-4466-b4b0-92c436141c4c'), UUID('ef452c60-fe6c-420e-a25c-e76a1a1cabdd'), UUID('bf58426e-a087-4be9-b66c-3e79cd487896'), UUID('649a48a8-07d5-4d5e-9d17-805a881bc956'), UUID('5ff05cbc-e396-4f16-9fbb-28c0418e0363'), UUID('a9b0d852-c0dc-4ad3-9daf-e9b928c56dae'), UUID('7ee16d46-ff26-4172-8f3c-4dbb542568a5'), UUID('27676bdd-8b91-4244-8258-3511dce18e24'), UUID('ff1fa69a-6529-4a01-b002-60643e1531be'), UUID('e9319385-e44f-49ac-9543-42c1a7bffa70'), UUID('91114243-545e-429d-b733-8926a26c7b70'))
+INFO:     127.0.0.1:55987 - "GET /api/library/templates HTTP/1.1" 200 OK
+2026-12-30 07:29:54,236 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:53010 - "OPTIONS /api/auth/me HTTP/1.1" 200 OK
+2026-12-30 07:30:00,501 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:30:00,502 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:30:00,503 INFO sqlalchemy.engine.Engine [cached since 14.93s ago] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+INFO:     127.0.0.1:53010 - "GET /api/auth/me HTTP/1.1" 200 OK
+2026-12-30 07:30:01,169 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:53010 - "OPTIONS /api/admin/forge/modules HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59607 - "OPTIONS /api/admin/forge/compile HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60344 - "OPTIONS /api/admin/forge/modules HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60781 - "OPTIONS /api/admin/forge/compile HTTP/1.1" 200 OK
+2026-12-30 07:30:02,042 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:30:02,043 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:30:02,043 INFO sqlalchemy.engine.Engine [cached since 16.47s ago] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+2026-12-30 07:30:02,044 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:30:02,044 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:30:02,044 INFO sqlalchemy.engine.Engine [cached since 16.47s ago] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+2026-12-30 07:30:02,049 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:30:02,050 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:30:02,050 INFO sqlalchemy.engine.Engine [cached since 16.48s ago] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+2026-12-30 07:30:02,460 INFO sqlalchemy.engine.Engine SELECT custom_modules.id, custom_modules.slug, custom_modules.name, custom_modules.module_kind, custom_modules.description, custom_modules.style_tags, custom_modules.source_tsx, custom_modules.compiled_js, custom_modules.props_schema_json, custom_modules.preview_image_url, custom_modules.status, custom_modules.version, custom_modules.created_by, custom_modules.created_at, custom_modules.updated_at 
+FROM custom_modules ORDER BY custom_modules.updated_at DESC
+2026-12-30 07:30:02,460 INFO sqlalchemy.engine.Engine [generated in 0.00093s] ()
+2026-12-30 07:30:02,487 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:30:02,488 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:30:02,488 INFO sqlalchemy.engine.Engine [cached since 16.91s ago] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+INFO:     127.0.0.1:59607 - "POST /api/admin/forge/compile HTTP/1.1" 200 OK
+2026-12-30 07:30:02,788 INFO sqlalchemy.engine.Engine ROLLBACK
+2026-12-30 07:30:03,492 INFO sqlalchemy.engine.Engine SELECT custom_modules.id, custom_modules.slug, custom_modules.name, custom_modules.module_kind, custom_modules.description, custom_modules.style_tags, custom_modules.source_tsx, custom_modules.compiled_js, custom_modules.props_schema_json, custom_modules.preview_image_url, custom_modules.status, custom_modules.version, custom_modules.created_by, custom_modules.created_at, custom_modules.updated_at 
+FROM custom_modules ORDER BY custom_modules.updated_at DESC
+2026-12-30 07:30:03,494 INFO sqlalchemy.engine.Engine [cached since 1.034s ago] ()
+INFO:     127.0.0.1:60344 - "GET /api/admin/forge/modules HTTP/1.1" 200 OK
+2026-12-30 07:30:03,824 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:60781 - "POST /api/admin/forge/compile HTTP/1.1" 200 OK
+2026-12-30 07:30:04,074 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:53010 - "GET /api/admin/forge/modules HTTP/1.1" 200 OK
+2026-12-30 07:30:04,736 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:50092 - "OPTIONS /api/admin/forge/generate HTTP/1.1" 200 OK
+2026-12-30 07:33:00,638 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:33:00,639 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:33:00,640 INFO sqlalchemy.engine.Engine [cached since 195.1s ago] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+[ADMIN FORGE] Reference video download skipped: cannot import name 'download_tiktok_video' from 'app.services.tiktok_scraper' (C:\Users\iketu\OneDrive\Desktop\_Project\OneRemo\apps\api\app\services\tiktok_scraper.py)
+[ADMIN FORGE] Model gemini-4-hydrogen failed (ServerError: 504 DEADLINE_EXCEEDED. {'error': {'code': 504, 'message': 'Deadline expired before operation could complete.', 'status': 'DEADLINE_EXCEEDED'}}), trying next fallback...
+[ADMIN FORGE] Model gemini-4-carbon failed (ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_input_token_count, limit: 0, model: gemini-4-carbon, description: Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 0, model: gemini-4-carbon, description: Generate content requests per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 0, model: gemini-4-carbon, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_input_token_count, limit: 0, model: gemini-4-carbon, description: Generate content input tokens per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 8h25m42.708078221s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_input_token_count', 'quotaId': 'GenerateContentInputTokensPerModelPerMinute-FreeTier', 'quotaDimensions': {'location': 'global', 'model': 'gemini-4-carbon'}}, {'description': 'Generate content requests per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerMinutePerProjectPerModel-FreeTier', 'quotaDimensions': {'location': 'global', 'model': 'gemini-4-carbon'}}, {'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'model': 'gemini-4-carbon', 'location': 'global'}}, {'description': 'Generate content input tokens per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_input_token_count', 'quotaId': 'GenerateContentInputTokensPerModelPerDay-FreeTier', 'quotaDimensions': {'location': 'global', 'model': 'gemini-4-carbon'}}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '30342s'}]}}), trying next fallback...
+2026-12-30 07:34:23,054 INFO sqlalchemy.engine.Engine SELECT custom_modules.id 
+FROM custom_modules 
+WHERE custom_modules.slug = $1::VARCHAR
+2026-12-30 07:34:23,054 INFO sqlalchemy.engine.Engine [generated in 0.00062s] ('dreamy-cloud-typography-v1',)
+INFO:     127.0.0.1:50092 - "POST /api/admin/forge/generate HTTP/1.1" 500 Internal Server Error
+INFO:     127.0.0.1:61791 - "OPTIONS /api/auth/me HTTP/1.1" 200 OK
+2026-12-30 07:35:17,805 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:35:17,807 INFO sqlalchemy.engine.Engine SELECT templates.id, templates.slug, templates.creator_id, templates.title, templates.description, templates.category, templates.source_type, templates.is_public_store, templates.is_featured, templates.status, templates.sort_order, templates.price_idr, templates.original_price_idr, templates.preview_video_url, templates.thumbnail_url, templates.blueprint_json, templates.created_at 
+FROM templates 
+WHERE templates.is_public_store IS true
+2026-12-30 07:35:17,807 INFO sqlalchemy.engine.Engine [cached since 332.7s ago] ()
+2026-12-30 07:35:17,819 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:35:17,819 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:35:17,819 INFO sqlalchemy.engine.Engine [cached since 332.2s ago] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+2026-12-30 07:35:17,820 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:35:17,820 INFO sqlalchemy.engine.Engine SELECT templates.id, templates.slug, templates.creator_id, templates.title, templates.description, templates.category, templates.source_type, templates.is_public_store, templates.is_featured, templates.status, templates.sort_order, templates.price_idr, templates.original_price_idr, templates.preview_video_url, templates.thumbnail_url, templates.blueprint_json, templates.created_at 
+FROM templates 
+WHERE templates.is_public_store IS true AND templates.status = $1::template_status
+2026-12-30 07:35:17,820 INFO sqlalchemy.engine.Engine [cached since 332.3s ago] ('PUBLISHED',)
+2026-12-30 07:35:17,822 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:35:17,823 INFO sqlalchemy.engine.Engine SELECT system_settings.key, system_settings.value_json, system_settings.updated_by, system_settings.updated_at 
+FROM system_settings 
+WHERE system_settings.key = $1::VARCHAR
+2026-12-30 07:35:17,823 INFO sqlalchemy.engine.Engine [cached since 332.2s ago] ('pricing_premium_monthly',)
+2026-12-30 07:35:18,513 INFO sqlalchemy.engine.Engine SELECT system_settings.key, system_settings.value_json, system_settings.updated_by, system_settings.updated_at 
+FROM system_settings 
+WHERE system_settings.key = $1::VARCHAR
+2026-12-30 07:35:18,513 INFO sqlalchemy.engine.Engine [cached since 332.9s ago] ('pricing_free_defaults',)
+2026-12-30 07:35:18,721 INFO sqlalchemy.engine.Engine SELECT system_settings.key, system_settings.value_json, system_settings.updated_by, system_settings.updated_at 
+FROM system_settings 
+WHERE system_settings.key = $1::VARCHAR
+2026-12-30 07:35:18,721 INFO sqlalchemy.engine.Engine [cached since 333.1s ago] ('retention_policy',)
+INFO:     127.0.0.1:56755 - "GET /api/pricing HTTP/1.1" 200 OK
+2026-12-30 07:35:18,932 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:61791 - "GET /api/auth/me HTTP/1.1" 200 OK
+2026-12-30 07:35:19,426 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:61791 - "OPTIONS /api/library/templates HTTP/1.1" 200 OK
+2026-12-30 07:35:19,665 INFO sqlalchemy.engine.Engine SELECT transactions.template_id, count(transactions.id) AS count_1 
+FROM transactions 
+WHERE transactions.template_id IN ($3::UUID, $4::UUID, $5::UUID, $6::UUID, $7::UUID) AND transactions.item_type = $1::transaction_item_type AND transactions.status = $2::transaction_status GROUP BY transactions.template_id
+2026-12-30 07:35:19,666 INFO sqlalchemy.engine.Engine [cached since 332.9s ago] ('TEMPLATE', 'PAID', UUID('91114243-545e-429d-b733-8926a26c7b70'), UUID('27676bdd-8b91-4244-8258-3511dce18e24'), UUID('ff1fa69a-6529-4a01-b002-60643e1531be'), UUID('7ee16d46-ff26-4172-8f3c-4dbb542568a5'), UUID('e9319385-e44f-49ac-9543-42c1a7bffa70'))
+2026-12-30 07:35:19,874 INFO sqlalchemy.engine.Engine SELECT transactions.template_id, count(transactions.id) AS count_1 
+FROM transactions 
+WHERE transactions.template_id IN ($3::UUID, $4::UUID, $5::UUID, $6::UUID, $7::UUID) AND transactions.item_type = $1::transaction_item_type AND transactions.status = $2::transaction_status GROUP BY transactions.template_id
+2026-12-30 07:35:19,875 INFO sqlalchemy.engine.Engine [cached since 333.1s ago] ('TEMPLATE', 'PAID', UUID('91114243-545e-429d-b733-8926a26c7b70'), UUID('27676bdd-8b91-4244-8258-3511dce18e24'), UUID('ff1fa69a-6529-4a01-b002-60643e1531be'), UUID('7ee16d46-ff26-4172-8f3c-4dbb542568a5'), UUID('e9319385-e44f-49ac-9543-42c1a7bffa70'))
+2026-12-30 07:35:20,725 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:35:20,726 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:35:20,726 INFO sqlalchemy.engine.Engine [cached since 335.2s ago] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+2026-12-30 07:35:20,936 INFO sqlalchemy.engine.Engine SELECT user_templates.template_id, count(user_templates.id) AS count_1 
+FROM user_templates 
+WHERE user_templates.template_id IN ($2::UUID, $3::UUID, $4::UUID, $5::UUID, $6::UUID) AND user_templates.acquired_via = $1::acquired_via GROUP BY user_templates.template_id
+2026-12-30 07:35:20,937 INFO sqlalchemy.engine.Engine [cached since 333s ago] ('PURCHASED', UUID('91114243-545e-429d-b733-8926a26c7b70'), UUID('27676bdd-8b91-4244-8258-3511dce18e24'), UUID('ff1fa69a-6529-4a01-b002-60643e1531be'), UUID('7ee16d46-ff26-4172-8f3c-4dbb542568a5'), UUID('e9319385-e44f-49ac-9543-42c1a7bffa70'))
+2026-12-30 07:35:21,144 INFO sqlalchemy.engine.Engine SELECT user_templates.template_id, count(user_templates.id) AS count_1 
+FROM user_templates 
+WHERE user_templates.template_id IN ($2::UUID, $3::UUID, $4::UUID, $5::UUID, $6::UUID) AND user_templates.acquired_via = $1::acquired_via GROUP BY user_templates.template_id
+2026-12-30 07:35:21,151 INFO sqlalchemy.engine.Engine [cached since 333.2s ago] ('PURCHASED', UUID('91114243-545e-429d-b733-8926a26c7b70'), UUID('27676bdd-8b91-4244-8258-3511dce18e24'), UUID('ff1fa69a-6529-4a01-b002-60643e1531be'), UUID('7ee16d46-ff26-4172-8f3c-4dbb542568a5'), UUID('e9319385-e44f-49ac-9543-42c1a7bffa70'))
+2026-12-30 07:35:22,216 INFO sqlalchemy.engine.Engine ROLLBACK
+2026-12-30 07:35:22,245 INFO sqlalchemy.engine.Engine SELECT user_templates.id, user_templates.user_id, user_templates.template_id, user_templates.acquired_via, user_templates.created_at 
+FROM user_templates 
+WHERE user_templates.user_id = $1::UUID ORDER BY user_templates.created_at DESC
+2026-12-30 07:35:22,246 INFO sqlalchemy.engine.Engine [cached since 332.9s ago] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+2026-12-30 07:35:22,413 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.email != $1::VARCHAR 
+ LIMIT $2::INTEGER
+2026-12-30 07:35:22,413 INFO sqlalchemy.engine.Engine [cached since 333.2s ago] ('admin@oneremo.local', 30)
+2026-12-30 07:35:23,506 INFO sqlalchemy.engine.Engine SELECT templates.id, templates.slug, templates.creator_id, templates.title, templates.description, templates.category, templates.source_type, templates.is_public_store, templates.is_featured, templates.status, templates.sort_order, templates.price_idr, templates.original_price_idr, templates.preview_video_url, templates.thumbnail_url, templates.blueprint_json, templates.created_at 
+FROM templates 
+WHERE templates.id IN ($1::UUID, $2::UUID, $3::UUID, $4::UUID, $5::UUID, $6::UUID, $7::UUID, $8::UUID, $9::UUID, $10::UUID, $11::UUID, $12::UUID, $13::UUID, $14::UUID, $15::UUID, $16::UUID, $17::UUID)
+2026-12-30 07:35:23,507 INFO sqlalchemy.engine.Engine [cached since 332.8s ago] (UUID('03f979d8-362d-4356-84e9-65284ee14f81'), UUID('96e6abc0-c5ce-4649-962e-cc6427577b6f'), UUID('0a2535d6-5f31-4715-a4d8-5ad9037b85fe'), UUID('3eb4a5f9-8de5-44c1-888e-f06e89552416'), UUID('2d42bf8f-cec5-45c6-bed5-cb51508a3ba2'), UUID('9fae067e-a677-4d89-bd61-a0b0225be94b'), UUID('b72b6d54-0188-4466-b4b0-92c436141c4c'), UUID('ef452c60-fe6c-420e-a25c-e76a1a1cabdd'), UUID('bf58426e-a087-4be9-b66c-3e79cd487896'), UUID('649a48a8-07d5-4d5e-9d17-805a881bc956'), UUID('5ff05cbc-e396-4f16-9fbb-28c0418e0363'), UUID('a9b0d852-c0dc-4ad3-9daf-e9b928c56dae'), UUID('7ee16d46-ff26-4172-8f3c-4dbb542568a5'), UUID('27676bdd-8b91-4244-8258-3511dce18e24'), UUID('ff1fa69a-6529-4a01-b002-60643e1531be'), UUID('e9319385-e44f-49ac-9543-42c1a7bffa70'), UUID('91114243-545e-429d-b733-8926a26c7b70'))
+2026-12-30 07:35:23,661 INFO sqlalchemy.engine.Engine SELECT render_jobs.user_id, count(render_jobs.id) AS count_1 
+FROM render_jobs 
+WHERE render_jobs.status = $1::render_job_status GROUP BY render_jobs.user_id
+2026-12-30 07:35:23,661 INFO sqlalchemy.engine.Engine [cached since 333.2s ago] ('DONE',)
+2026-12-30 07:35:24,912 INFO sqlalchemy.engine.Engine SELECT user_templates.user_id, count(user_templates.id) AS count_1 
+FROM user_templates GROUP BY user_templates.user_id
+2026-12-30 07:35:24,914 INFO sqlalchemy.engine.Engine [cached since 333.2s ago] ()
+2026-12-30 07:35:25,319 INFO sqlalchemy.engine.Engine ROLLBACK
+2026-12-30 07:35:25,375 INFO sqlalchemy.engine.Engine SELECT transactions.template_id, count(transactions.id) AS count_1 
+FROM transactions 
+WHERE transactions.template_id IN ($3::UUID, $4::UUID, $5::UUID, $6::UUID, $7::UUID, $8::UUID, $9::UUID, $10::UUID, $11::UUID, $12::UUID, $13::UUID, $14::UUID, $15::UUID, $16::UUID, $17::UUID, $18::UUID, $19::UUID) AND transactions.item_type = $1::transaction_item_type AND transactions.status = $2::transaction_status GROUP BY transactions.template_id
+2026-12-30 07:35:25,375 INFO sqlalchemy.engine.Engine [cached since 338.6s ago] ('TEMPLATE', 'PAID', UUID('03f979d8-362d-4356-84e9-65284ee14f81'), UUID('96e6abc0-c5ce-4649-962e-cc6427577b6f'), UUID('0a2535d6-5f31-4715-a4d8-5ad9037b85fe'), UUID('3eb4a5f9-8de5-44c1-888e-f06e89552416'), UUID('2d42bf8f-cec5-45c6-bed5-cb51508a3ba2'), UUID('9fae067e-a677-4d89-bd61-a0b0225be94b'), UUID('b72b6d54-0188-4466-b4b0-92c436141c4c'), UUID('ef452c60-fe6c-420e-a25c-e76a1a1cabdd'), UUID('bf58426e-a087-4be9-b66c-3e79cd487896'), UUID('649a48a8-07d5-4d5e-9d17-805a881bc956'), UUID('5ff05cbc-e396-4f16-9fbb-28c0418e0363'), UUID('a9b0d852-c0dc-4ad3-9daf-e9b928c56dae'), UUID('7ee16d46-ff26-4172-8f3c-4dbb542568a5'), UUID('27676bdd-8b91-4244-8258-3511dce18e24'), UUID('ff1fa69a-6529-4a01-b002-60643e1531be'), UUID('e9319385-e44f-49ac-9543-42c1a7bffa70'), UUID('91114243-545e-429d-b733-8926a26c7b70'))
+2026-12-30 07:35:26,614 INFO sqlalchemy.engine.Engine SELECT user_templates.template_id, count(user_templates.id) AS count_1 
+FROM user_templates 
+WHERE user_templates.template_id IN ($2::UUID, $3::UUID, $4::UUID, $5::UUID, $6::UUID, $7::UUID, $8::UUID, $9::UUID, $10::UUID, $11::UUID, $12::UUID, $13::UUID, $14::UUID, $15::UUID, $16::UUID, $17::UUID, $18::UUID) AND user_templates.acquired_via = $1::acquired_via GROUP BY user_templates.template_id
+2026-12-30 07:35:26,616 INFO sqlalchemy.engine.Engine [cached since 338.6s ago] ('PURCHASED', UUID('03f979d8-362d-4356-84e9-65284ee14f81'), UUID('96e6abc0-c5ce-4649-962e-cc6427577b6f'), UUID('0a2535d6-5f31-4715-a4d8-5ad9037b85fe'), UUID('3eb4a5f9-8de5-44c1-888e-f06e89552416'), UUID('2d42bf8f-cec5-45c6-bed5-cb51508a3ba2'), UUID('9fae067e-a677-4d89-bd61-a0b0225be94b'), UUID('b72b6d54-0188-4466-b4b0-92c436141c4c'), UUID('ef452c60-fe6c-420e-a25c-e76a1a1cabdd'), UUID('bf58426e-a087-4be9-b66c-3e79cd487896'), UUID('649a48a8-07d5-4d5e-9d17-805a881bc956'), UUID('5ff05cbc-e396-4f16-9fbb-28c0418e0363'), UUID('a9b0d852-c0dc-4ad3-9daf-e9b928c56dae'), UUID('7ee16d46-ff26-4172-8f3c-4dbb542568a5'), UUID('27676bdd-8b91-4244-8258-3511dce18e24'), UUID('ff1fa69a-6529-4a01-b002-60643e1531be'), UUID('e9319385-e44f-49ac-9543-42c1a7bffa70'), UUID('91114243-545e-429d-b733-8926a26c7b70'))
+2026-12-30 07:35:27,030 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:52810 - "OPTIONS /api/admin/forge/generate HTTP/1.1" 200 OK
+2026-12-30 07:37:19,005 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:37:19,007 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:37:19,008 INFO sqlalchemy.engine.Engine [cached since 453.4s ago] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+[ADMIN FORGE] Reference video download skipped: cannot import name 'download_tiktok_video' from 'app.services.tiktok_scraper' (C:\Users\iketu\OneDrive\Desktop\_Project\OneRemo\apps\api\app\services\tiktok_scraper.py)
+2026-12-30 07:38:34,304 INFO sqlalchemy.engine.Engine SELECT custom_modules.id 
+FROM custom_modules 
+WHERE custom_modules.slug = $1::VARCHAR
+2026-12-30 07:38:34,305 INFO sqlalchemy.engine.Engine [cached since 251.3s ago] ('cloud-puff-typography-v1',)
+INFO:     127.0.0.1:52810 - "POST /api/admin/forge/generate HTTP/1.1" 500 Internal Server Error
+  2026-12-30 07:40:28,771 INFO sqlalchemy.engine.Engine select pg_catalog.version()
+2026-12-30 07:40:28,773 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-30 07:40:29,395 INFO sqlalchemy.engine.Engine select current_schema()
+2026-12-30 07:40:29,396 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-30 07:40:30,230 INFO sqlalchemy.engine.Engine show standard_conforming_strings
+2026-12-30 07:40:30,231 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-30 07:40:30,851 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:40:30,912 INFO sqlalchemy.engine.Engine SELECT ai_jobs.id 
+FROM ai_jobs 
+WHERE ai_jobs.status = $1::ai_job_status AND ai_jobs.created_at < $2::TIMESTAMP WITH TIME ZONE OR ai_jobs.status IN ($4::ai_job_status, $5::ai_job_status, $6::ai_job_status, $7::ai_job_status) AND coalesce(ai_jobs.updated_at, ai_jobs.created_at) < $3::TIMESTAMP WITH TIME ZONE
+2026-12-30 07:40:30,914 INFO sqlalchemy.engine.Engine [generated in 0.00130s] ('QUEUED', datetime.datetime(2026, 12, 29, 23, 38, 57, 479554, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 12, 29, 23, 35, 27, 479554, tzinfo=datetime.timezone.utc), 'SCRAPING', 'ANALYZING', 'GENERATING', 'POLISHING')
+2026-12-30 07:40:32,399 INFO sqlalchemy.engine.Engine ROLLBACK
+2026-12-30 07:40:33,426 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:40:33,432 INFO sqlalchemy.engine.Engine SELECT custom_modules.id, custom_modules.slug, custom_modules.name, custom_modules.module_kind, custom_modules.description, custom_modules.style_tags, custom_modules.source_tsx, custom_modules.compiled_js, custom_modules.props_schema_json, custom_modules.preview_image_url, custom_modules.status, custom_modules.version, custom_modules.created_by, custom_modules.created_at, custom_modules.updated_at 
+FROM custom_modules 
+WHERE custom_modules.status IN ($1::custom_module_status, $2::custom_module_status)
+2026-12-30 07:40:33,432 INFO sqlalchemy.engine.Engine [generated in 0.00264s] ('PUBLISHED_FOR_AI', 'PUBLISHED_STORE')
+2026-12-30 07:40:34,905 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:51735 - "OPTIONS /api/auth/me HTTP/1.1" 200 OK
+2026-12-30 07:42:27,148 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:42:27,151 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:42:27,152 INFO sqlalchemy.engine.Engine [generated in 0.00048s] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+INFO:     127.0.0.1:51735 - "GET /api/auth/me HTTP/1.1" 200 OK
+2026-12-30 07:42:28,641 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:51735 - "OPTIONS /api/admin/forge/modules HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51735 - "OPTIONS /api/admin/forge/compile HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64517 - "OPTIONS /api/admin/forge/modules HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59679 - "OPTIONS /api/admin/forge/compile HTTP/1.1" 200 OK
+2026-12-30 07:42:29,676 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:42:29,678 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:42:29,678 INFO sqlalchemy.engine.Engine [cached since 2.526s ago] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+2026-12-30 07:42:30,089 INFO sqlalchemy.engine.Engine SELECT custom_modules.id, custom_modules.slug, custom_modules.name, custom_modules.module_kind, custom_modules.description, custom_modules.style_tags, custom_modules.source_tsx, custom_modules.compiled_js, custom_modules.props_schema_json, custom_modules.preview_image_url, custom_modules.status, custom_modules.version, custom_modules.created_by, custom_modules.created_at, custom_modules.updated_at 
+FROM custom_modules ORDER BY custom_modules.updated_at DESC
+2026-12-30 07:42:30,090 INFO sqlalchemy.engine.Engine [generated in 0.00104s] ()
+2026-12-30 07:42:30,092 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:42:30,092 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:42:30,093 INFO sqlalchemy.engine.Engine [cached since 2.941s ago] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+2026-12-30 07:42:30,095 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:42:30,097 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:42:30,097 INFO sqlalchemy.engine.Engine [cached since 2.945s ago] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+2026-12-30 07:42:30,099 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:42:30,099 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:42:30,100 INFO sqlalchemy.engine.Engine [cached since 2.948s ago] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+INFO:     127.0.0.1:64517 - "GET /api/admin/forge/modules HTTP/1.1" 200 OK
+2026-12-30 07:42:30,507 INFO sqlalchemy.engine.Engine ROLLBACK
+2026-12-30 07:42:31,604 INFO sqlalchemy.engine.Engine SELECT custom_modules.id, custom_modules.slug, custom_modules.name, custom_modules.module_kind, custom_modules.description, custom_modules.style_tags, custom_modules.source_tsx, custom_modules.compiled_js, custom_modules.props_schema_json, custom_modules.preview_image_url, custom_modules.status, custom_modules.version, custom_modules.created_by, custom_modules.created_at, custom_modules.updated_at 
+FROM custom_modules ORDER BY custom_modules.updated_at DESC
+2026-12-30 07:42:31,605 INFO sqlalchemy.engine.Engine [cached since 1.516s ago] ()
+INFO:     127.0.0.1:59679 - "POST /api/admin/forge/compile HTTP/1.1" 200 OK
+2026-12-30 07:42:31,980 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:51735 - "POST /api/admin/forge/compile HTTP/1.1" 200 OK
+2026-12-30 07:42:31,984 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:64318 - "GET /api/admin/forge/modules HTTP/1.1" 200 OK
+2026-12-30 07:42:32,982 INFO sqlalchemy.engine.Engine ROLLBACK
+ 2026-12-30 07:45:02,673 INFO sqlalchemy.engine.Engine select pg_catalog.version()
+2026-12-30 07:45:02,674 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-30 07:45:03,288 INFO sqlalchemy.engine.Engine select current_schema()
+2026-12-30 07:45:03,289 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-30 07:45:04,105 INFO sqlalchemy.engine.Engine show standard_conforming_strings
+2026-12-30 07:45:04,106 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-30 07:45:04,717 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:45:04,804 INFO sqlalchemy.engine.Engine SELECT ai_jobs.id 
+FROM ai_jobs 
+WHERE ai_jobs.status = $1::ai_job_status AND ai_jobs.created_at < $2::TIMESTAMP WITH TIME ZONE OR ai_jobs.status IN ($4::ai_job_status, $5::ai_job_status, $6::ai_job_status, $7::ai_job_status) AND coalesce(ai_jobs.updated_at, ai_jobs.created_at) < $3::TIMESTAMP WITH TIME ZONE
+2026-12-30 07:45:04,805 INFO sqlalchemy.engine.Engine [generated in 0.00084s] ('QUEUED', datetime.datetime(2026, 12, 29, 23, 43, 31, 407780, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 12, 29, 23, 40, 1, 407780, tzinfo=datetime.timezone.utc), 'SCRAPING', 'ANALYZING', 'GENERATING', 'POLISHING')
+2026-12-30 07:45:06,264 INFO sqlalchemy.engine.Engine ROLLBACK
+2026-12-30 07:45:07,276 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:45:07,280 INFO sqlalchemy.engine.Engine SELECT custom_modules.id, custom_modules.slug, custom_modules.name, custom_modules.module_kind, custom_modules.description, custom_modules.style_tags, custom_modules.source_tsx, custom_modules.compiled_js, custom_modules.props_schema_json, custom_modules.preview_image_url, custom_modules.status, custom_modules.version, custom_modules.created_by, custom_modules.created_at, custom_modules.updated_at 
+FROM custom_modules 
+WHERE custom_modules.status IN ($1::custom_module_status, $2::custom_module_status)
+2026-12-30 07:45:07,281 INFO sqlalchemy.engine.Engine [generated in 0.00112s] ('PUBLISHED_FOR_AI', 'PUBLISHED_STORE')
+2026-12-30 07:45:08,715 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:60914 - "OPTIONS /api/admin/forge/generate HTTP/1.1" 200 OK
+2026-12-30 07:45:27,692 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:45:27,727 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:45:27,728 INFO sqlalchemy.engine.Engine [generated in 0.00216s] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+INFO:     127.0.0.1:60914 - "POST /api/admin/forge/generate HTTP/1.1" 202 Accepted
+2026-12-30 07:45:30,164 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:60914 - "OPTIONS /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:45:31,493 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:45:31,494 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:45:31,494 INFO sqlalchemy.engine.Engine [cached since 3.768s ago] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+INFO:     127.0.0.1:56983 - "GET /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:45:32,958 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:56983 - "OPTIONS /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:45:34,985 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:45:34,986 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:45:34,986 INFO sqlalchemy.engine.Engine [cached since 7.26s ago] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+INFO:     127.0.0.1:60914 - "GET /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:45:35,468 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:60914 - "OPTIONS /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:45:37,161 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:45:37,194 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:45:37,194 INFO sqlalchemy.engine.Engine [cached since 9.468s ago] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+INFO:     127.0.0.1:56983 - "GET /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:45:37,639 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:56983 - "OPTIONS /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:45:39,322 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:45:39,323 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:45:39,323 INFO sqlalchemy.engine.Engine [cached since 11.6s ago] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+INFO:     127.0.0.1:60914 - "GET /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:45:39,731 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:60914 - "OPTIONS /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:45:41,430 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:45:41,430 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:45:41,431 INFO sqlalchemy.engine.Engine [cached since 13.7s ago] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+INFO:     127.0.0.1:56983 - "GET /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:45:41,849 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:56983 - "OPTIONS /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:45:43,524 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:45:43,525 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:45:43,526 INFO sqlalchemy.engine.Engine [cached since 15.8s ago] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+INFO:     127.0.0.1:60914 - "GET /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:45:43,935 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:60914 - "OPTIONS /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:45:45,582 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:45:45,583 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:45:45,583 INFO sqlalchemy.engine.Engine [cached since 17.86s ago] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+INFO:     127.0.0.1:56983 - "GET /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:45:45,993 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:56983 - "OPTIONS /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:45:47,639 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:45:47,640 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:45:47,640 INFO sqlalchemy.engine.Engine [cached since 19.91s ago] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+INFO:     127.0.0.1:60914 - "GET /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:45:48,052 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:60914 - "OPTIONS /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:45:49,700 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:45:49,701 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:45:49,701 INFO sqlalchemy.engine.Engine [cached since 21.98s ago] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+INFO:     127.0.0.1:56983 - "GET /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:45:50,110 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:56983 - "OPTIONS /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:45:51,761 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:45:51,762 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:45:51,762 INFO sqlalchemy.engine.Engine [cached since 24.04s ago] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+INFO:     127.0.0.1:60914 - "GET /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:45:52,178 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:60914 - "OPTIONS /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:45:53,803 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:45:53,804 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:45:53,805 INFO sqlalchemy.engine.Engine [cached since 26.08s ago] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+INFO:     127.0.0.1:56983 - "GET /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:45:54,215 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:56983 - "OPTIONS /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:45:55,839 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:45:55,840 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:45:55,842 INFO sqlalchemy.engine.Engine [cached since 28.12s ago] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+INFO:     127.0.0.1:60914 - "GET /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:45:56,249 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:60914 - "OPTIONS /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:45:57,868 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:45:57,869 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:45:57,870 INFO sqlalchemy.engine.Engine [cached since 30.14s ago] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+INFO:     127.0.0.1:56983 - "GET /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:45:58,279 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:56983 - "OPTIONS /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:45:59,959 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:45:59,961 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:45:59,961 INFO sqlalchemy.engine.Engine [cached since 32.24s ago] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+INFO:     127.0.0.1:60914 - "GET /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:46:00,547 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:60914 - "OPTIONS /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:46:02,516 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:46:02,520 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:46:02,521 INFO sqlalchemy.engine.Engine [cached since 34.79s ago] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+INFO:     127.0.0.1:56983 - "GET /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:46:03,094 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:56983 - "OPTIONS /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:46:05,041 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:46:05,042 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:46:05,042 INFO sqlalchemy.engine.Engine [cached since 37.32s ago] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+INFO:     127.0.0.1:60914 - "GET /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:46:05,450 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:60914 - "OPTIONS /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:46:08,068 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:46:08,069 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:46:08,069 INFO sqlalchemy.engine.Engine [cached since 40.34s ago] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+INFO:     127.0.0.1:56983 - "GET /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:46:08,483 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:56983 - "OPTIONS /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:46:10,987 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:46:10,988 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:46:10,988 INFO sqlalchemy.engine.Engine [cached since 43.26s ago] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+INFO:     127.0.0.1:60914 - "GET /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:46:11,396 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:60914 - "OPTIONS /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:46:14,009 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:46:14,010 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:46:14,010 INFO sqlalchemy.engine.Engine [cached since 46.28s ago] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+INFO:     127.0.0.1:56983 - "GET /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:46:14,419 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:56983 - "OPTIONS /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:46:16,984 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:46:16,996 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:46:16,996 INFO sqlalchemy.engine.Engine [cached since 49.27s ago] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+INFO:     127.0.0.1:60914 - "GET /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:46:17,419 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:60914 - "OPTIONS /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:46:19,987 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:46:19,992 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:46:19,992 INFO sqlalchemy.engine.Engine [cached since 52.27s ago] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+INFO:     127.0.0.1:56983 - "GET /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:46:20,426 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:56983 - "OPTIONS /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:46:22,992 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:46:22,993 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:46:22,994 INFO sqlalchemy.engine.Engine [cached since 55.27s ago] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+INFO:     127.0.0.1:60914 - "GET /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:46:23,403 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:60914 - "OPTIONS /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:46:25,980 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:46:25,981 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:46:25,982 INFO sqlalchemy.engine.Engine [cached since 58.26s ago] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+INFO:     127.0.0.1:56983 - "GET /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:46:26,389 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:56983 - "OPTIONS /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:46:28,986 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:46:29,018 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:46:29,018 INFO sqlalchemy.engine.Engine [cached since 61.29s ago] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+INFO:     127.0.0.1:60914 - "GET /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:46:29,449 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:60914 - "OPTIONS /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:46:32,005 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:46:32,008 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:46:32,008 INFO sqlalchemy.engine.Engine [cached since 64.28s ago] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+INFO:     127.0.0.1:56983 - "GET /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:46:32,413 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:56983 - "OPTIONS /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:46:34,984 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:46:34,985 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:46:34,985 INFO sqlalchemy.engine.Engine [cached since 67.26s ago] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+INFO:     127.0.0.1:60914 - "GET /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:46:35,394 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:60914 - "OPTIONS /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:46:37,977 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:46:37,979 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:46:37,979 INFO sqlalchemy.engine.Engine [cached since 70.25s ago] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+INFO:     127.0.0.1:56983 - "GET /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:46:38,418 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:56983 - "OPTIONS /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:46:40,275 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:46:40,279 INFO sqlalchemy.engine.Engine SELECT custom_modules.id 
+FROM custom_modules 
+WHERE custom_modules.slug = $1::VARCHAR
+2026-12-30 07:46:40,282 INFO sqlalchemy.engine.Engine [generated in 0.00253s] ('plain-talk-editorial-v1',)
+2026-12-30 07:46:40,895 INFO sqlalchemy.engine.Engine INSERT INTO custom_modules (id, slug, name, module_kind, description, style_tags, source_tsx, compiled_js, props_schema_json, preview_image_url, status, version, created_by) VALUES ($1::UUID, $2::VARCHAR, $3::VARCHAR, $4::custom_module_kind, $5::VARCHAR, $6::JSONB, $7::VARCHAR, $8::VARCHAR, $9::JSONB, $10::VARCHAR, $11::custom_module_status, $12::INTEGER, $13::UUID) RETURNING custom_modules.created_at, custom_modules.updated_at
+2026-12-30 07:46:40,896 INFO sqlalchemy.engine.Engine [generated in 0.00115s] (UUID('96139122-7cf6-448c-a83e-3e9cef06db8f'), 'plain-talk-editorial-v1', 'Plain-Talk Editorial Card', 'SCENE_MODULE', 'Clean 9:16 editorial motion scene built for relatable everyday copy with layered photo depth, spring-driven plain-language takeaways, and beat-synced accent highlights.', '["editorial", "plain-text", "kinetic", "clean", "social-explainer"]', 'import React from "react";\nimport {\n  AbsoluteFill,\n  Easing,\n  interpolate,\n  spring,\n  useCurrentFrame,\n  useVideoConfig,\n} from "remotion" ... (19829 characters truncated) ...     />\n              </div>\n            </div>\n          </AbsoluteFill>\n        </WorldNode>\n      </WorldCamera>\n    </AbsoluteFill>\n  );\n}', 'var __create = Object.create;\nvar __defProp = Object.defineProperty;\nvar __getOwnPropDesc = Object.getOwnPropertyDescriptor;\nvar __getOwnPropNames ... (21211 characters truncated) ...   borderRadius: 999,\n                backgroundColor: accentHex\n              }\n            }\n          )\n        )\n      )\n    )))\n  );\n}\n', '{"photos": [{"slotId": "photo_main", "label": "Foto Utama", "defaultUrl": "/defaults/negoro-angin/photo-main.jpg", "aspectHint": "portrait"}], "texts ... (674 characters truncated) ... ue": "Simpan biar gampang dicek lagi", "maxLength": 48}], "assets": [], "defaultConfig": {"accentHex": "#E6FF2A", "speed": 1.0, "darkSurface": true}}', None, 'DRAFT', 1, UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'))
+2026-12-30 07:46:40,975 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:46:40,977 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:46:40,977 INFO sqlalchemy.engine.Engine [cached since 73.25s ago] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+2026-12-30 07:46:41,354 INFO sqlalchemy.engine.Engine COMMIT
+INFO:     127.0.0.1:60914 - "GET /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:46:41,385 INFO sqlalchemy.engine.Engine ROLLBACK
+2026-12-30 07:46:42,374 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:46:42,376 INFO sqlalchemy.engine.Engine SELECT custom_modules.id, custom_modules.slug, custom_modules.name, custom_modules.module_kind, custom_modules.description, custom_modules.style_tags, custom_modules.source_tsx, custom_modules.compiled_js, custom_modules.props_schema_json, custom_modules.preview_image_url, custom_modules.status, custom_modules.version, custom_modules.created_by, custom_modules.created_at, custom_modules.updated_at 
+FROM custom_modules 
+WHERE custom_modules.id = $1::UUID
+2026-12-30 07:46:42,377 INFO sqlalchemy.engine.Engine [generated in 0.00068s] (UUID('96139122-7cf6-448c-a83e-3e9cef06db8f'),)
+INFO:     127.0.0.1:60914 - "OPTIONS /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:46:43,392 INFO sqlalchemy.engine.Engine INSERT INTO admin_audit_logs (id, admin_id, action, target_type, target_id, before_json, after_json) VALUES ($1::UUID, $2::UUID, $3::VARCHAR, $4::VARCHAR, $5::VARCHAR, $6::JSONB, $7::JSONB) RETURNING admin_audit_logs.created_at
+2026-12-30 07:46:43,393 INFO sqlalchemy.engine.Engine [generated in 0.00096s] (UUID('0ca6d3d5-4054-4b28-bc0b-7bb6bf393928'), UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'), 'FORGE_GENERATE_MODULE', 'custom_module', '96139122-7cf6-448c-a83e-3e9cef06db8f', 'null', '{"slug": "plain-talk-editorial-v1", "module_kind": "SCENE_MODULE"}')
+2026-12-30 07:46:43,803 INFO sqlalchemy.engine.Engine ROLLBACK
+2026-12-30 07:46:44,033 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:46:44,035 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:46:44,035 INFO sqlalchemy.engine.Engine [cached since 76.31s ago] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+INFO:     127.0.0.1:56983 - "GET /api/admin/forge/jobs/8848dbf4-0c4e-424f-83e8-bcc110fb1c9e HTTP/1.1" 200 OK
+2026-12-30 07:46:44,455 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:56983 - "OPTIONS /api/admin/forge/modules HTTP/1.1" 200 OK
+2026-12-30 07:46:45,291 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-30 07:46:45,291 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.name, users.avatar_url, users.google_id, users.role, users.plan, users.plan_expires_at, users.premium_expires_at, users.is_banned, users.ban_reason, users.banned_at, users.ai_quota_left, users.render_quota_left, users.created_at 
+FROM users 
+WHERE users.id = $1::UUID
+2026-12-30 07:46:45,292 INFO sqlalchemy.engine.Engine [cached since 77.57s ago] (UUID('ecec54f6-cbd9-4500-bfe1-4bad975e3219'),)
+2026-12-30 07:46:45,700 INFO sqlalchemy.engine.Engine SELECT custom_modules.id, custom_modules.slug, custom_modules.name, custom_modules.module_kind, custom_modules.description, custom_modules.style_tags, custom_modules.source_tsx, custom_modules.compiled_js, custom_modules.props_schema_json, custom_modules.preview_image_url, custom_modules.status, custom_modules.version, custom_modules.created_by, custom_modules.created_at, custom_modules.updated_at 
+FROM custom_modules ORDER BY custom_modules.updated_at DESC
+2026-12-30 07:46:45,701 INFO sqlalchemy.engine.Engine [generated in 0.00081s] ()
+INFO:     127.0.0.1:60914 - "GET /api/admin/forge/modules HTTP/1.1" 200 OK
+2026-12-30 07:46:46,608 INFO sqlalchemy.engine.Engine ROLLBACK

@@ -13,7 +13,17 @@ import {
   renderStill,
   selectComposition,
 } from "@remotion/renderer";
-import { MotionTemplateBlueprintSchema } from "@oneremo/remotion/schema";
+import {
+  MotionTemplateBlueprintSchema,
+  type MotionTemplateBlueprint,
+} from "@oneremo/remotion/schema";
+import {
+  buildForgePreviewBlueprint,
+  compileForgeTsx,
+  type ForgeCompileRequest,
+  type ForgeCompileResponse,
+  type ForgePreviewFrame,
+} from "./forgeCompiler.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = path.resolve(__dirname, "../../..");
@@ -204,6 +214,37 @@ function stripNullFields(value: unknown): unknown {
   return value;
 }
 
+async function fetchCustomModulesRuntimeBundle(
+  blueprint: MotionTemplateBlueprint
+): Promise<Record<string, string>> {
+  const needsBundle = blueprint.scenes.some(
+    (s) => s.module === "CUSTOM_FORGED_MODULE" && !s.props.compiledJs
+  );
+  if (!needsBundle) return {};
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/custom-modules/runtime-bundle`, {
+      headers: {
+        "X-Internal-Secret": INTERNAL_API_SECRET,
+      },
+    });
+    if (!res.ok) {
+      console.warn(
+        `[render-worker] Failed to fetch custom-modules runtime bundle: HTTP ${res.status}`
+      );
+      return {};
+    }
+    const payload = (await res.json()) as { modules?: Record<string, string> };
+    return payload?.modules ?? {};
+  } catch (err) {
+    console.warn(
+      "[render-worker] Error fetching custom-modules runtime bundle:",
+      err
+    );
+    return {};
+  }
+}
+
 export async function processRenderJob(
   job: Job<RenderJobPayload>
 ): Promise<{ outputPath: string; outputUrl: string }> {
@@ -235,8 +276,11 @@ export async function processRenderJob(
       progress_percent: 2,
     });
 
-    // 2. Get or create cached Remotion bundle
-    const serveUrl = await getCachedServeUrl();
+    // 2. Get or create cached Remotion bundle + dynamic forged custom modules
+    const [serveUrl, customModulesJs] = await Promise.all([
+      getCachedServeUrl(),
+      fetchCustomModulesRuntimeBundle(blueprint),
+    ]);
     await reportRenderStatus(render_job_id, {
       status: "RENDERING",
       progress_percent: 8,
@@ -245,6 +289,7 @@ export async function processRenderJob(
     const inputProps = {
       blueprint,
       customProps: custom_props_json,
+      customModulesJs,
     };
 
     // 3. Resolve composition metadata (width, height, fps, durationInFrames)
@@ -420,8 +465,11 @@ export async function renderFastCriticStills(
     targetFrames.push(Math.floor(maxFrame / 2));
   }
 
-  const serveUrl = await getCachedServeUrl();
-  const inputProps = { blueprint, customProps };
+  const [serveUrl, customModulesJs] = await Promise.all([
+    getCachedServeUrl(),
+    fetchCustomModulesRuntimeBundle(blueprint),
+  ]);
+  const inputProps = { blueprint, customProps, customModulesJs };
   const outDir = resolveTempScrapeJobDir(req.jobId);
 
   const browser = await getCachedCriticBrowser();
@@ -461,6 +509,125 @@ export async function renderFastCriticStills(
     ).toFixed(2)}s`
   );
   return { jobId: req.jobId, frames: results, tookMs };
+}
+
+export async function compileAndVerifyForgeModule(
+  req: ForgeCompileRequest
+): Promise<ForgeCompileResponse> {
+  const compiled = await compileForgeTsx(req.sourceTsx || "");
+  if (!compiled.ok) {
+    return {
+      ...compiled,
+      previewFrames: [],
+    };
+  }
+
+  const shouldRenderPreviews = req.renderPreviews !== false;
+  if (!shouldRenderPreviews) {
+    return {
+      ...compiled,
+      previewFrames: [],
+    };
+  }
+
+  const previewFrames: ForgePreviewFrame[] = [];
+  const runtimeErrors: string[] = [];
+
+  try {
+    const slug = (req.slug || "forge-preview").slice(0, 80);
+    const blueprint = buildForgePreviewBlueprint({
+      slug,
+      compiledJs: compiled.compiledJs,
+      propsSchema: req.propsSchema,
+      sampleProps: req.sampleProps,
+      width: req.width,
+      height: req.height,
+      fps: req.fps,
+      durationInFrames: req.durationInFrames,
+    });
+
+    const sampleCustomProps =
+      req.sampleProps && typeof req.sampleProps === "object"
+        ? {
+            photos: (req.sampleProps.photos as Record<string, string>) ?? {},
+            texts: (req.sampleProps.texts as Record<string, string>) ?? {},
+            assets: (req.sampleProps.assets as Record<string, string>) ?? {},
+          }
+        : {};
+
+    const serveUrl = await getCachedServeUrl();
+    const browser = await getCachedCriticBrowser();
+    const inputProps = {
+      blueprint,
+      customProps: sampleCustomProps,
+      customModulesJs: { [slug]: compiled.compiledJs },
+    };
+
+    const composition = await selectComposition({
+      serveUrl,
+      id: "MasterComposition",
+      inputProps,
+      puppeteerInstance: browser,
+    });
+
+    const maxFrame = Math.max(1, composition.durationInFrames - 1);
+    const framesToRender = [
+      Math.max(0, Math.min(maxFrame, Math.floor(composition.durationInFrames * 0.25))),
+      Math.max(0, Math.min(maxFrame, Math.floor(composition.durationInFrames * 0.65))),
+    ];
+
+    const tmpDir = resolveTempScrapeJobDir(`forge_${Date.now()}`);
+    for (let i = 0; i < framesToRender.length; i++) {
+      const frame = framesToRender[i];
+      const outPath = path.join(tmpDir, `forge_frame_${i}.png`);
+      await renderStill({
+        composition,
+        serveUrl,
+        frame,
+        output: outPath,
+        inputProps,
+        scale: 0.5,
+        imageFormat: "png",
+        puppeteerInstance: browser,
+      });
+      const buf = fs.readFileSync(outPath);
+      previewFrames.push({
+        frame,
+        dataUrl: `data:image/png;base64,${buf.toString("base64")}`,
+        sizeBytes: buf.length,
+      });
+      try {
+        fs.unlinkSync(outPath);
+      } catch {
+        // ignore cleanup
+      }
+    }
+    try {
+      fs.rmdirSync(tmpDir);
+    } catch {
+      // ignore cleanup
+    }
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    runtimeErrors.push(`PREVIEW_RUNTIME: ${msg.slice(0, 600)}`);
+  }
+
+  if (runtimeErrors.length > 0) {
+    return {
+      ok: false,
+      compiledJs: compiled.compiledJs,
+      errors: runtimeErrors,
+      warnings: compiled.warnings,
+      imports: compiled.imports,
+      compileMs: compiled.compileMs,
+      previewFrames,
+    };
+  }
+
+  return {
+    ...compiled,
+    previewFrames,
+  };
 }
 
 function readJsonBody(
@@ -534,6 +701,83 @@ export function startStillCriticServer(
         console.error("[render-worker] /internal/render-stills error:", msg);
         res.writeHead(500, { "Content-Type": "application/json" });
         res.end(JSON.stringify({ error: msg.slice(0, 800) }));
+      }
+      return;
+    }
+
+    if (req.method === "POST" && urlPath === "/internal/forge/compile") {
+      const secret = req.headers["x-internal-secret"];
+      if (secret !== INTERNAL_API_SECRET) {
+        res.writeHead(401, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "Invalid X-Internal-Secret" }));
+        return;
+      }
+
+      try {
+        const body = (await readJsonBody(req)) as ForgeCompileRequest;
+        if (!body || typeof body.sourceTsx !== "string") {
+          res.writeHead(400, { "Content-Type": "application/json" });
+          res.end(
+            JSON.stringify({ ok: false, errors: ["Missing sourceTsx in payload"] })
+          );
+          return;
+        }
+        const result = await compileAndVerifyForgeModule(body);
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify(result));
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        console.error("[render-worker] /internal/forge/compile error:", msg);
+        res.writeHead(500, { "Content-Type": "application/json" });
+        res.end(
+          JSON.stringify({
+            ok: false,
+            compiledJs: "",
+            errors: [msg.slice(0, 800)],
+            warnings: [],
+            imports: [],
+            compileMs: 0,
+            previewFrames: [],
+          })
+        );
+      }
+      return;
+    }
+
+    if (req.method === "POST" && urlPath === "/internal/forge/scan") {
+      const secret = req.headers["x-internal-secret"];
+      if (secret !== INTERNAL_API_SECRET) {
+        res.writeHead(401, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "Invalid X-Internal-Secret" }));
+        return;
+      }
+
+      try {
+        const body = (await readJsonBody(req)) as ForgeCompileRequest;
+        if (!body || typeof body.sourceTsx !== "string") {
+          res.writeHead(400, { "Content-Type": "application/json" });
+          res.end(
+            JSON.stringify({ ok: false, errors: ["Missing sourceTsx in payload"] })
+          );
+          return;
+        }
+        const result = await compileForgeTsx(body.sourceTsx);
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ ...result, previewFrames: [] }));
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        res.writeHead(500, { "Content-Type": "application/json" });
+        res.end(
+          JSON.stringify({
+            ok: false,
+            compiledJs: "",
+            errors: [msg.slice(0, 800)],
+            warnings: [],
+            imports: [],
+            compileMs: 0,
+            previewFrames: [],
+          })
+        );
       }
       return;
     }

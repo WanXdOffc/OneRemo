@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef } from "react";
 import { AbsoluteFill, Audio, Sequence, useVideoConfig } from "remotion";
 import { CameraRig } from "./effects/CameraRig";
+import { CustomModuleRunner } from "./custom/CustomModuleRunner";
 import { GlobalOverlayLayer } from "./effects/GlobalOverlayLayer";
 import { useCuratedFont } from "./effects/KineticText";
 import { clampTransitionOverlap } from "./effects/physics";
@@ -59,6 +60,8 @@ import {
 export type MasterCompositionProps = {
   blueprint: MotionTemplateBlueprint;
   customProps?: CustomBlueprintProps;
+  /** Runtime map of `slug -> compiledJs` injected from `/api/custom-modules/runtime-bundle` */
+  customModulesJs?: Record<string, string>;
 };
 
 export interface ScheduledSceneEntry {
@@ -363,12 +366,35 @@ function renderSceneModule(scene: Scene, context: SceneRenderContext): React.Rea
       return <DuotoneVinylCutout props={scene.props} context={context} />;
     case "POSTAGE_STAMP_LETTER_FINALE":
       return <PostageStampLetterFinale props={scene.props} context={context} />;
+    case "CUSTOM_FORGED_MODULE": {
+      const resolvedCompiledJs =
+        scene.props.compiledJs ||
+        context.customModulesJs?.[scene.props.customModuleSlug];
+      return (
+        <CustomModuleRunner
+          compiledJs={resolvedCompiledJs}
+          customModuleSlug={scene.props.customModuleSlug}
+          moduleProps={scene.props}
+          editableSlots={context.slots}
+          customProps={context.customProps}
+          theme={context.theme}
+          artDirection={context.artDirection}
+          beatFrames={context.beatFrames}
+          words={scene.props.words}
+          backgroundColor={context.backgroundColor}
+          foregroundColor={context.foregroundColor}
+          isDarkSurface={context.isDarkSurface}
+          sceneDurationInFrames={context.sceneDurationInFrames}
+        />
+      );
+    }
   }
 }
 
 export const MasterComposition: React.FC<MasterCompositionProps> = ({
   blueprint,
   customProps,
+  customModulesJs,
 }) => {
   const { fps } = useVideoConfig();
 
@@ -533,7 +559,10 @@ export const MasterComposition: React.FC<MasterCompositionProps> = ({
 
           const context: SceneRenderContext = {
             theme: mergedTheme,
+            artDirection: blueprint.artDirection,
             slots: resolvedSlots,
+            customProps,
+            customModulesJs,
             sceneDurationInFrames: scene.durationInFrames,
             sceneStartFrame: from,
             beatFrames: blueprint.meta.beatFrames,

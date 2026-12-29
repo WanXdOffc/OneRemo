@@ -212,6 +212,12 @@ const MODULE_META: Record<Scene["module"], ModuleDisplayMeta> = {
     trackColor: "#EAB308",
     hasTextOverlay: true,
   },
+  CUSTOM_FORGED_MODULE: {
+    label: "Custom Forged Module",
+    shortLabel: "Forged TSX",
+    trackColor: "#E6FF2A",
+    hasTextOverlay: true,
+  },
 };
 
 export function getModuleDisplayMeta(module: Scene["module"]): ModuleDisplayMeta {

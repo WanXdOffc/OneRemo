@@ -563,7 +563,7 @@ def test_pack_b_seven_modules_validate_in_json_schema_and_pydantic(
         list(get_args(AudioVisualizerType))
         == defs["SceneAudioSpectrumStage"]["properties"]["props"]["properties"]["visualizerType"]["enum"]
     )
-    assert len(blueprint_json_schema["properties"]["scenes"]["items"]["oneOf"]) == 33
+    assert len(blueprint_json_schema["properties"]["scenes"]["items"]["oneOf"]) == 34
 
     cam = {
         "zoomFrom": 1.0,
@@ -761,7 +761,7 @@ def test_catalog_registry_and_ai_director_sync(blueprint_json_schema: dict) -> N
     )
 
     stats = get_catalog_stats()
-    assert stats["scene_modules"] == 33
+    assert stats["scene_modules"] == 34
     assert stats["curated_fonts"] == 58
     assert stats["transitions"] == 22
     assert stats["text_animations"] == 15

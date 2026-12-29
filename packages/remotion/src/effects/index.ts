@@ -11,6 +11,11 @@ export {
   type BeatPhysicsState,
 } from "./physics";
 export { MotionTile, type MotionTileProps } from "./MotionTile";
+export {
+  TreatedPhoto,
+  type TreatedPhotoProps,
+  type TreatedPhotoTreatment,
+} from "./TreatedPhoto";
 export { CameraRig, computeEasedProgress, type CameraRigProps } from "./CameraRig";
 export {
   GlobalOverlayLayer,

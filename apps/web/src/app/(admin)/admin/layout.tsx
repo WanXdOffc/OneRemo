@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -12,6 +12,8 @@ import {
   Lock,
   LogOut,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   Shield,
   Sliders,
   Terminal,
@@ -51,6 +53,12 @@ export default function AdminLayout({
   const { user, isAuthenticated, isLoading, logout } = useAuth();
   const { openAuthModal } = useAuthModal();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const isForgeRoute = pathname.startsWith("/admin/forge");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(isForgeRoute);
+
+  useEffect(() => {
+    setSidebarCollapsed(pathname.startsWith("/admin/forge"));
+  }, [pathname]);
 
   if (isLoading) {
     return (
@@ -126,8 +134,13 @@ export default function AdminLayout({
 
   return (
     <div className="flex min-h-screen bg-[#07080A] text-[#F4F5F7]">
-      {/* Desktop Left Precision Sidebar */}
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-white/[0.08] bg-[#0B0D11] lg:flex">
+      {/* Desktop Left Precision Sidebar (auto-collapses on /admin/forge) */}
+      <aside
+        className={cn(
+          "hidden shrink-0 flex-col border-r border-white/[0.08] bg-[#0B0D11] transition-all duration-200 lg:flex",
+          sidebarCollapsed ? "w-0 overflow-hidden border-r-0" : "w-60"
+        )}
+      >
         <div className="flex h-14 items-center justify-between border-b border-white/[0.08] px-4">
           <Link href="/admin" className="flex items-baseline gap-2">
             <span className="font-brutal text-base font-extrabold tracking-[-0.04em] text-[#F4F5F7]">
@@ -209,6 +222,19 @@ export default function AdminLayout({
         {/* Top Command Header */}
         <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between border-b border-white/[0.08] bg-[#07080A]/90 px-4 backdrop-blur-md sm:px-6">
           <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setSidebarCollapsed((v) => !v)}
+              aria-label={sidebarCollapsed ? "Tampilkan Sidebar Admin" : "Sembunyikan Sidebar Admin"}
+              title={sidebarCollapsed ? "Tampilkan Sidebar" : "Sembunyikan Sidebar"}
+              className="hidden h-8 w-8 items-center justify-center border border-white/[0.12] bg-[#0F1115] text-[#8A909E] transition-colors hover:border-[#E6FF2A] hover:text-[#E6FF2A] lg:flex"
+            >
+              {sidebarCollapsed ? (
+                <PanelLeftOpen className="h-4 w-4" />
+              ) : (
+                <PanelLeftClose className="h-4 w-4" />
+              )}
+            </button>
             <button
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}

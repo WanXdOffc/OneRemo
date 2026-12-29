@@ -108,7 +108,7 @@ export interface KineticTextProps {
 export const KineticText: React.FC<KineticTextProps> = ({
   word,
   font = "Plus Jakarta Sans",
-  fontSize = 84,
+  fontSize: rawFontSize = 84,
   fontWeight = 800,
   textColor,
   accentColor,
@@ -123,6 +123,8 @@ export const KineticText: React.FC<KineticTextProps> = ({
   lineHeight = 1.08,
   style,
 }) => {
+  const fontSize =
+    Number.isFinite(rawFontSize) && rawFontSize > 0 ? rawFontSize : 64;
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const fontFamily = useCuratedFont(font);
@@ -775,14 +777,22 @@ export const KineticText: React.FC<KineticTextProps> = ({
 
 export interface AutoFitTextProps {
   text: string;
-  maxWidth: number;
+  maxWidth?: number;
+  /** Optional alias supported for AI-generated TSX modules */
+  maxWidthPx?: number;
   maxHeight?: number;
   maxFontSize?: number;
+  /** Optional alias supported for AI-generated TSX modules */
+  baseFontSize?: number;
   minFontSize?: number;
   maxLines?: number;
   font?: CuratedFont;
+  /** Optional alias supported for AI-generated TSX modules */
+  fontFamily?: string;
   fontWeight?: number;
-  textColor: string;
+  textColor?: string;
+  /** Optional alias supported for AI-generated TSX modules */
+  color?: string;
   accentColor?: string;
   highlight?: boolean;
   highlightTextColor?: string;
@@ -790,6 +800,8 @@ export interface AutoFitTextProps {
   animation?: TextAnimationPreset;
   textStyle?: TextStylePreset;
   atFrame?: number;
+  /** Optional alias supported for AI-generated TSX modules */
+  startFrame?: number;
   endFrame?: number;
   tiltDeg?: number;
   align?: "left" | "center" | "right";
@@ -798,10 +810,15 @@ export interface AutoFitTextProps {
   style?: React.CSSProperties;
 }
 
+function safePositiveNumber(val: unknown, fallback: number): number {
+  const num = typeof val === "number" ? val : Number(val);
+  return Number.isFinite(num) && num > 0 ? num : fallback;
+}
+
 /**
  * Deterministic Remotion-safe auto-fitting typography component (zero DOM measure jitter).
  * Computes the largest font size within `[minFontSize, maxFontSize]` that fits `maxWidth`,
- * `maxHeight`, and `maxLines`, with native support for `char_spring_bounce` and all `KineticText` presets.
+ * `maxHeight`, and `maxLines`, with strict finite-number guards so `fontSize` is NEVER NaN.
  */
 export function computeAutoFitFontSize(
   text: string,
@@ -812,50 +829,66 @@ export function computeAutoFitFontSize(
   maxHeight?: number,
   lineHeight: number = 1.1
 ): number {
-  const cleaned = (text || "").trim();
-  if (!cleaned) return minFontSize;
+  const safeMin = safePositiveNumber(minFontSize, 24);
+  const safeMax = Math.max(safeMin, safePositiveNumber(maxFontSize, 112));
+  const safeWidth = safePositiveNumber(maxWidth, 880);
+  const safeMaxLines = Math.max(1, Math.round(safePositiveNumber(maxLines, 3)));
+  const safeLineHeight = safePositiveNumber(lineHeight, 1.1);
+
+  const cleaned = String(text ?? "").trim();
+  if (!cleaned) return Math.round(safeMin);
 
   const words = cleaned.split(/\s+/).filter(Boolean);
   const longestWordLen = Math.max(1, ...words.map((w) => w.length));
   const avgCharFactor = 0.56;
 
   // Constraint 1: longest single word must never overflow maxWidth
-  const byLongestWord = maxWidth / (longestWordLen * avgCharFactor * 1.06);
+  const byLongestWord = safeWidth / (longestWordLen * avgCharFactor * 1.06);
 
   // Constraint 2: total characters across maxLines
   const effectiveCharsPerLine = Math.max(
     longestWordLen,
-    Math.ceil(cleaned.length / Math.max(1, maxLines))
+    Math.ceil(cleaned.length / safeMaxLines)
   );
-  const byTotalLines = (maxWidth * 0.96) / (effectiveCharsPerLine * avgCharFactor);
+  const byTotalLines =
+    (safeWidth * 0.96) / (effectiveCharsPerLine * avgCharFactor);
 
   // Constraint 3: vertical height budget (if provided)
+  const safeMaxHeight =
+    maxHeight !== undefined ? safePositiveNumber(maxHeight, 0) : 0;
   const byHeight =
-    maxHeight !== undefined && maxHeight > 0
-      ? maxHeight / (Math.max(1, maxLines) * lineHeight)
-      : maxFontSize;
+    safeMaxHeight > 0 ? safeMaxHeight / (safeMaxLines * safeLineHeight) : safeMax;
 
-  const raw = Math.min(maxFontSize, byLongestWord, byTotalLines, byHeight);
-  return Math.round(Math.max(minFontSize, Math.min(maxFontSize, raw)));
+  const raw = Math.min(safeMax, byLongestWord, byTotalLines, byHeight);
+  if (!Number.isFinite(raw) || raw <= 0) {
+    return Math.round(safeMin);
+  }
+  const clamped = Math.round(Math.max(safeMin, Math.min(safeMax, raw)));
+  return Number.isFinite(clamped) && clamped > 0 ? clamped : Math.round(safeMin);
 }
 
 export const AutoFitText: React.FC<AutoFitTextProps> = ({
   text,
   maxWidth,
+  maxWidthPx,
   maxHeight,
-  maxFontSize = 112,
+  maxFontSize,
+  baseFontSize,
   minFontSize = 24,
   maxLines = 3,
-  font = "Plus Jakarta Sans",
+  font,
+  fontFamily,
   fontWeight = 800,
   textColor,
+  color,
   accentColor = "#E6FF2A",
   highlight = false,
   highlightTextColor = "#FFFFFF",
   highlightStyle = "text",
   animation = "char_spring_bounce",
   textStyle = "solid",
-  atFrame = 0,
+  atFrame,
+  startFrame,
   endFrame,
   tiltDeg = 0,
   align = "center",
@@ -863,22 +896,40 @@ export const AutoFitText: React.FC<AutoFitTextProps> = ({
   lineHeight = 1.08,
   style,
 }) => {
+  const { width: compWidth } = useVideoConfig();
+  const resolvedMaxWidth = safePositiveNumber(
+    maxWidth ?? maxWidthPx,
+    Math.round(safePositiveNumber(compWidth, 1080) * 0.84)
+  );
+  const resolvedMaxFont = safePositiveNumber(maxFontSize ?? baseFontSize, 112);
+  const resolvedMinFont = safePositiveNumber(minFontSize, 24);
+  const resolvedAtFrame =
+    typeof atFrame === "number" && Number.isFinite(atFrame)
+      ? Math.max(0, Math.round(atFrame))
+      : typeof startFrame === "number" && Number.isFinite(startFrame)
+        ? Math.max(0, Math.round(startFrame))
+        : 0;
+  const resolvedFont = (font ?? fontFamily ?? "Plus Jakarta Sans") as CuratedFont;
+  const resolvedTextColor = textColor ?? color ?? "#F4F5F7";
+
   const fittedSize = computeAutoFitFontSize(
     text,
-    maxWidth,
-    maxFontSize,
-    minFontSize,
+    resolvedMaxWidth,
+    resolvedMaxFont,
+    resolvedMinFont,
     maxLines,
     maxHeight,
     lineHeight
   );
+  const safeFittedSize =
+    Number.isFinite(fittedSize) && fittedSize > 0 ? fittedSize : 56;
 
   const syntheticWord: TimedWord = {
-    text,
-    atFrame,
+    text: String(text ?? ""),
+    atFrame: resolvedAtFrame,
     endFrame,
     highlight,
-    tiltDeg,
+    tiltDeg: Number.isFinite(tiltDeg) ? tiltDeg : 0,
     animation,
     textStyle,
     showWaveform: false,
@@ -887,8 +938,8 @@ export const AutoFitText: React.FC<AutoFitTextProps> = ({
   return (
     <div
       style={{
-        width: maxWidth,
-        maxWidth,
+        width: resolvedMaxWidth,
+        maxWidth: resolvedMaxWidth,
         display: "flex",
         justifyContent:
           align === "left"
@@ -901,10 +952,10 @@ export const AutoFitText: React.FC<AutoFitTextProps> = ({
     >
       <KineticText
         word={syntheticWord}
-        font={font}
-        fontSize={fittedSize}
+        font={resolvedFont}
+        fontSize={safeFittedSize}
         fontWeight={fontWeight}
-        textColor={textColor}
+        textColor={resolvedTextColor}
         accentColor={accentColor}
         highlightTextColor={highlightTextColor}
         highlightStyle={highlightStyle}

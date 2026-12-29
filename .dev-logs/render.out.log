@@ -1,0 +1,9 @@
+
+> @oneremo/render-worker@0.1.0 dev C:\Users\iketu\OneDrive\Desktop\_Project\OneRemo\apps\render-worker
+> tsx watch src/worker.ts
+
+[render-worker] Bundling Remotion entry: C:\Users\iketu\OneDrive\Desktop\_Project\OneRemo\packages\remotion\src\entry.ts
+[render-worker] Fast Still Critic HTTP server listening on http://127.0.0.1:8010/internal/render-stills
+[render-worker] Listening on BullMQ queue "remotion-render" (API=http://localhost:8000)
+[render-worker] Remotion bundle progress: 100%
+[render-worker] Remotion bundle cached in 3.5s -> C:\Users\iketu\AppData\Local\Temp\remotion-webpack-bundle-WivGzQ

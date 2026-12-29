@@ -1,13 +1,16 @@
+import traceback
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.types import Receive, Scope, Send
 
 from app.core.config import settings
 from app.routers import (
     admin_catalog,
+    admin_forge,
     admin_maintenance,
     admin_moderation,
     admin_users,
@@ -20,6 +23,8 @@ from app.routers import (
     renders,
     store,
 )
+from app.core.database import AsyncSessionLocal
+from app.services.catalog_registry import sync_forged_modules_from_db
 from app.services.storage import LocalStorageProvider
 from app.workers.ai_worker import recover_stale_ai_jobs
 
@@ -35,6 +40,16 @@ async def lifespan(_app: FastAPI):
             )
     except Exception as exc:
         print(f"[startup] Non-fatal stale AI job check skipped: {exc}", flush=True)
+    try:
+        async with AsyncSessionLocal() as db:
+            synced = await sync_forged_modules_from_db(db)
+            if synced > 0:
+                print(
+                    f"[startup] Synced {synced} Admin Forged custom module(s) into AI catalog registry.",
+                    flush=True,
+                )
+    except Exception as exc:
+        print(f"[startup] Non-fatal custom_modules sync skipped: {exc}", flush=True)
     yield
 
 
@@ -103,13 +118,45 @@ app = FastAPI(
     ),
 )
 
+ALLOWED_CORS_ORIGINS = [
+    settings.frontend_url,
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[settings.frontend_url, "http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_origins=ALLOWED_CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.exception_handler(Exception)
+async def _cors_safe_unhandled_exception_handler(
+    request: Request, exc: Exception
+) -> JSONResponse:
+    """Guarantee CORS headers and actionable JSON detail even on unexpected HTTP 500 errors."""
+    print(
+        f"[API UNHANDLED 500] {request.method} {request.url.path}: {type(exc).__name__}: {exc}",
+        flush=True,
+    )
+    traceback.print_exc()
+    origin = request.headers.get("origin", "")
+    headers: dict[str, str] = {"Vary": "Origin"}
+    if origin in ALLOWED_CORS_ORIGINS or (
+        settings.app_env == "development" and origin.startswith("http://localhost:")
+    ):
+        headers["Access-Control-Allow-Origin"] = origin
+        headers["Access-Control-Allow-Credentials"] = "true"
+    return JSONResponse(
+        status_code=500,
+        content={
+            "detail": f"Internal server error ({type(exc).__name__}): {str(exc)[:400]}",
+        },
+        headers=headers,
+    )
 
 if settings.storage_driver == "local":
     local_storage = LocalStorageProvider(
@@ -137,6 +184,8 @@ app.include_router(admin_users.router)
 app.include_router(admin_catalog.router)
 app.include_router(admin_moderation.router)
 app.include_router(admin_maintenance.router)
+app.include_router(admin_forge.router)
+app.include_router(admin_forge.runtime_router)
 
 
 @app.get("/health", tags=["System"])

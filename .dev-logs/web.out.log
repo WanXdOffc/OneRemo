@@ -1,0 +1,27 @@
+
+> @oneremo/web@0.1.0 dev C:\Users\iketu\OneDrive\Desktop\_Project\OneRemo\apps\web
+> next dev --port 3000
+
+   ▲ Next.js 15.5.31
+   - Local:        http://localhost:3000
+   - Network:      http://192.168.1.21:3000
+
+ ✓ Starting...
+ ✓ Ready in 4.5s
+ ○ Compiling /admin/forge ...
+ ✓ Compiled /admin/forge in 11.5s (1960 modules)
+ GET /admin/forge 200 in 13552ms
+ ✓ Compiled in 1904ms (914 modules)
+ ✓ Compiled in 306ms (900 modules)
+ ○ Compiling / ...
+ ✓ Compiled / in 3.2s (2069 modules)
+ GET / 200 in 4297ms
+ GET /admin/forge 200 in 506ms
+ GET / 200 in 159ms
+ ✓ Compiled in 1531ms (2083 modules)
+ GET /admin/forge 200 in 364ms
+ ✓ Compiled in 3.7s (2093 modules)
+ GET /admin/forge 200 in 2193ms
+ GET /admin/forge 200 in 2763ms
+ ✓ Compiled in 2.1s (2093 modules)
+ GET /admin/forge 200 in 417ms

@@ -383,7 +383,77 @@ SCENE_MODULE_REGISTRY: dict[str, SceneModuleSpec] = {
         recommended_shake="none",
         recommended_transition="camera_pan_slide",
     ),
+    "CUSTOM_FORGED_MODULE": SceneModuleSpec(
+        module="CUSTOM_FORGED_MODULE",
+        group="Admin Forged Custom Modules",
+        best_for="Admin-forged bespoke React/Remotion component compiled via esbuild. Use ONLY with a verified customModuleSlug listed below.",
+        props_summary="{ customModuleSlug, customModuleVersion?, moduleConfig{}, words[], photoSlots[], textSlots[], assetSlots[] }",
+        recommended_shake="none",
+        recommended_transition="cross_fade",
+    ),
 }
+
+# Dynamic in-memory registry of Admin-forged modules promoted to AI (`PUBLISHED_FOR_AI` / `PUBLISHED_STORE`)
+DYNAMIC_FORGED_MODULES: dict[str, dict[str, Any]] = {}
+
+
+def register_forged_module_in_catalog(
+    *,
+    slug: str,
+    name: str,
+    description: str,
+    module_kind: str,
+    style_tags: list[str],
+    props_schema_json: dict[str, Any],
+    version: int = 1,
+) -> dict[str, Any]:
+    """Register or update an Admin-forged module so Gemini Pass 1 & Pass 2 can select it."""
+    entry = {
+        "slug": slug,
+        "name": name,
+        "description": description,
+        "module_kind": module_kind,
+        "style_tags": list(style_tags or []),
+        "props_schema_json": dict(props_schema_json or {}),
+        "version": int(version or 1),
+    }
+    DYNAMIC_FORGED_MODULES[slug] = entry
+    return entry
+
+
+def unregister_forged_module_from_catalog(slug: str) -> None:
+    DYNAMIC_FORGED_MODULES.pop(slug, None)
+
+
+def list_registered_forged_modules() -> list[dict[str, Any]]:
+    return list(DYNAMIC_FORGED_MODULES.values())
+
+
+async def sync_forged_modules_from_db(db: Any) -> int:
+    """Hydrate `DYNAMIC_FORGED_MODULES` from PostgreSQL `custom_modules` table."""
+    from sqlalchemy import select
+    from app.models import CustomModule, CustomModuleStatus
+
+    res = await db.execute(
+        select(CustomModule).where(
+            CustomModule.status.in_(
+                [CustomModuleStatus.PUBLISHED_FOR_AI, CustomModuleStatus.PUBLISHED_STORE]
+            )
+        )
+    )
+    rows = res.scalars().all()
+    DYNAMIC_FORGED_MODULES.clear()
+    for row in rows:
+        register_forged_module_in_catalog(
+            slug=row.slug,
+            name=row.name,
+            description=row.description,
+            module_kind=row.module_kind.value,
+            style_tags=list(row.style_tags or []),
+            props_schema_json=dict(row.props_schema_json or {}),
+            version=row.version,
+        )
+    return len(rows)
 
 
 CURATED_FONT_GROUPS: dict[str, dict[str, Any]] = {
@@ -663,6 +733,32 @@ def build_director_catalog_prompt() -> str:
         f"- globalFx.borderFrameStyle: {', '.join(ALL_BORDER_FRAME_STYLES)}\n"
         f"- colorGrade ({len(ALL_COLOR_GRADES)}): {', '.join(ALL_COLOR_GRADES)}"
     )
+
+    if DYNAMIC_FORGED_MODULES:
+        lines.append(
+            f"\n[CUSTOM FORGED MODULES ({len(DYNAMIC_FORGED_MODULES)} ADMIN-VERIFIED REACT COMPONENTS)]"
+        )
+        lines.append(
+            'Invoke any verified forged component via `module: "CUSTOM_FORGED_MODULE"` with `props: { customModuleSlug, customModuleVersion, moduleConfig, photoSlots, textSlots, assetSlots, words }`:'
+        )
+        for slug, entry in DYNAMIC_FORGED_MODULES.items():
+            tags_str = ", ".join(entry.get("style_tags") or [])
+            schema_preview = entry.get("props_schema_json") or {}
+            photo_ids = [
+                p.get("slotId")
+                for p in (schema_preview.get("photos") or [])
+                if isinstance(p, dict) and p.get("slotId")
+            ]
+            text_ids = [
+                t.get("slotId")
+                for t in (schema_preview.get("texts") or [])
+                if isinstance(t, dict) and t.get("slotId")
+            ]
+            lines.append(
+                f'- slug="{slug}" (v{entry.get("version", 1)}, {entry.get("module_kind", "SCENE_MODULE")}): '
+                f'{entry.get("name")} — {entry.get("description")} | tags: [{tags_str}] | '
+                f"photoSlots={photo_ids}, textSlots={text_ids}"
+            )
 
     lines.append(
         "\nSTRICT BLUEPRINT CONSTRAINTS:\n"

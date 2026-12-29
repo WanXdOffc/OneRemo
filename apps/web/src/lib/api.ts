@@ -541,6 +541,87 @@ export interface AuditLogListResponse {
   offset: number;
 }
 
+export type CustomModuleKind =
+  | "SCENE_MODULE"
+  | "EFFECT_OVERLAY"
+  | "FULL_TEMPLATE";
+
+export type CustomModuleStatus =
+  | "DRAFT"
+  | "PUBLISHED_FOR_AI"
+  | "PUBLISHED_STORE"
+  | "ARCHIVED";
+
+export interface CustomModuleItem {
+  id: string;
+  slug: string;
+  name: string;
+  module_kind: CustomModuleKind;
+  description: string;
+  style_tags: string[];
+  source_tsx: string;
+  compiled_js: string;
+  props_schema_json: Record<string, unknown>;
+  preview_image_url: string | null;
+  status: CustomModuleStatus;
+  version: number;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ForgePreviewFrame {
+  frame: number;
+  dataUrl: string;
+  sizeBytes: number;
+}
+
+export interface ForgeCompileResult {
+  ok: boolean;
+  compiled_js: string;
+  errors: string[];
+  warnings: string[];
+  imports: string[];
+  compile_ms: number;
+  preview_frames: ForgePreviewFrame[];
+}
+
+export interface ForgeJobResponse {
+  job_id: string;
+  mode: "GENERATE" | "ITERATE";
+  status: "QUEUED" | "RUNNING" | "DONE" | "FAILED";
+  stage: string;
+  progress_percent: number;
+  progress_log: string[];
+  fix_attempts: number;
+  compile_ms: number;
+  warnings: string[];
+  errors: string[];
+  error_message: string | null;
+  audio_url: string | null;
+  duration_in_frames: number;
+  preview_frames: ForgePreviewFrame[];
+  module: CustomModuleItem | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ForgeGenerateResult {
+  module: CustomModuleItem;
+  preview_frames: ForgePreviewFrame[];
+  fix_attempts: number;
+  compile_ms: number;
+  warnings: string[];
+}
+
+export interface ForgePromoteResult {
+  module: CustomModuleItem;
+  promoted_mode: "TO_AI_REGISTRY" | "TO_STORE_CATALOG";
+  recipe_id: string | null;
+  template_id: string | null;
+  template_slug: string | null;
+}
+
 export class ApiError extends Error {
   status: number;
   detail: string;
@@ -1176,6 +1257,131 @@ export const api = {
       return request<AuditLogListResponse>(
         `/api/admin/audit-logs${query ? `?${query}` : ""}`
       );
+    },
+    forge: {
+      listModules(params?: {
+        status?: CustomModuleStatus;
+        module_kind?: CustomModuleKind;
+        q?: string;
+      }) {
+        const qs = new URLSearchParams();
+        if (params?.status) qs.set("status", params.status);
+        if (params?.module_kind) qs.set("module_kind", params.module_kind);
+        if (params?.q?.trim()) qs.set("q", params.q.trim());
+        const query = qs.toString();
+        return request<CustomModuleItem[]>(
+          `/api/admin/forge/modules${query ? `?${query}` : ""}`
+        );
+      },
+      getModule(moduleId: string) {
+        return request<CustomModuleItem>(
+          `/api/admin/forge/modules/${encodeURIComponent(moduleId)}`
+        );
+      },
+      compile(payload: {
+        source_tsx: string;
+        slug?: string;
+        props_schema_json?: Record<string, unknown>;
+        sample_props?: Record<string, unknown>;
+        width?: number;
+        height?: number;
+        fps?: number;
+        duration_in_frames?: number;
+        render_previews?: boolean;
+      }) {
+        return request<ForgeCompileResult>("/api/admin/forge/compile", {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+      },
+      generate(payload: {
+        prompt: string;
+        module_kind: CustomModuleKind;
+        aspect_ratio: "9:16" | "1:1" | "4:5" | "16:9";
+        video_url?: string;
+        uploaded_video_asset_id?: string;
+        render_previews?: boolean;
+      }) {
+        return request<ForgeJobResponse>("/api/admin/forge/generate", {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+      },
+      iterate(payload: {
+        existing_module_id: string;
+        prompt: string;
+        module_kind: CustomModuleKind;
+        aspect_ratio: "9:16" | "1:1" | "4:5" | "16:9";
+        render_previews?: boolean;
+      }) {
+        return request<ForgeJobResponse>("/api/admin/forge/iterate", {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+      },
+      getJob(jobId: string) {
+        return request<ForgeJobResponse>(
+          `/api/admin/forge/jobs/${encodeURIComponent(jobId)}`
+        );
+      },
+      updateModule(
+        moduleId: string,
+        payload: {
+          name?: string;
+          description?: string;
+          module_kind?: CustomModuleKind;
+          style_tags?: string[];
+          source_tsx?: string;
+          props_schema_json?: Record<string, unknown>;
+          status?: CustomModuleStatus;
+          render_previews?: boolean;
+        }
+      ) {
+        return request<{
+          module: CustomModuleItem;
+          preview_frames: ForgePreviewFrame[];
+          compile_ms: number;
+          warnings: string[];
+        }>(`/api/admin/forge/modules/${encodeURIComponent(moduleId)}`, {
+          method: "PUT",
+          body: JSON.stringify(payload),
+        });
+      },
+      deleteModule(moduleId: string) {
+        return request<{ deleted: boolean; module_id: string; slug: string }>(
+          `/api/admin/forge/modules/${encodeURIComponent(moduleId)}`,
+          { method: "DELETE" }
+        );
+      },
+      promoteModule(
+        moduleId: string,
+        payload: {
+          mode: "TO_AI_REGISTRY" | "TO_STORE_CATALOG";
+          store_title?: string;
+          store_description?: string;
+          store_category?: TemplateCategory;
+          price_idr?: number;
+          original_price_idr?: number | null;
+          is_featured?: boolean;
+        }
+      ) {
+        return request<ForgePromoteResult>(
+          `/api/admin/forge/modules/${encodeURIComponent(moduleId)}/promote`,
+          {
+            method: "POST",
+            body: JSON.stringify(payload),
+          }
+        );
+      },
+    },
+  },
+  customModules: {
+    runtimeBundle() {
+      return request<{
+        modules: Record<string, string>;
+        versions: Record<string, number>;
+        count: number;
+      }>("/api/custom-modules/runtime-bundle", { token: null });
     },
   },
 };

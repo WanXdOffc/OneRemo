@@ -1439,6 +1439,31 @@ export const ScenePostageStampLetterFinaleSchema = z
   })
   .strict();
 
+// -----------------------------------------------------------------------------
+// Admin AI Code Forge — Dynamic Sandboxed React/Remotion Custom Module
+// -----------------------------------------------------------------------------
+
+export const CustomForgedModulePropsSchema = z
+  .object({
+    customModuleSlug: z.string().min(1).max(80),
+    customModuleVersion: z.number().int().min(1).optional(),
+    compiledJs: z.string().optional(),
+    moduleConfig: z.record(z.string(), z.unknown()).default({}),
+    words: z.array(TimedWordSchema).default([]),
+    photoSlots: z.array(z.string()).default([]),
+    textSlots: z.array(z.string()).default([]),
+    assetSlots: z.array(z.string()).default([]),
+  })
+  .strict();
+
+export const SceneCustomForgedModuleSchema = z
+  .object({
+    ...sceneBaseShape,
+    module: z.literal("CUSTOM_FORGED_MODULE"),
+    props: CustomForgedModulePropsSchema,
+  })
+  .strict();
+
 export const SceneSchema = z.discriminatedUnion("module", [
   SceneDeviceCameraIntroSchema,
   ScenePhoneMockupStageSchema,
@@ -1473,6 +1498,7 @@ export const SceneSchema = z.discriminatedUnion("module", [
   SceneAirmailAirplaneRevealSchema,
   SceneDuotoneVinylCutoutSchema,
   ScenePostageStampLetterFinaleSchema,
+  SceneCustomForgedModuleSchema,
 ]);
 
 // -----------------------------------------------------------------------------
@@ -1631,6 +1657,12 @@ export type SceneDuotoneVinylCutout = z.infer<
 >;
 export type ScenePostageStampLetterFinale = z.infer<
   typeof ScenePostageStampLetterFinaleSchema
+>;
+export type CustomForgedModuleProps = z.infer<
+  typeof CustomForgedModulePropsSchema
+>;
+export type SceneCustomForgedModule = z.infer<
+  typeof SceneCustomForgedModuleSchema
 >;
 
 export type PaletteLock = z.infer<typeof PaletteLockSchema>;

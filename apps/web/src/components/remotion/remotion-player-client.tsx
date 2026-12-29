@@ -19,6 +19,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import { formatTimecode } from "@/lib/format";
+import { useCustomModulesJs } from "@/lib/use-custom-modules-bundle";
 import { cn } from "@/lib/utils";
 
 class PlayerErrorBoundary extends React.Component<
@@ -57,6 +58,7 @@ class PlayerErrorBoundary extends React.Component<
 export interface RemotionPlayerClientProps {
   blueprint: MotionTemplateBlueprint;
   customProps?: CustomBlueprintProps;
+  customModulesJs?: Record<string, string>;
   autoPlay?: boolean;
   loop?: boolean;
   initiallyMuted?: boolean;
@@ -70,6 +72,7 @@ export interface RemotionPlayerClientProps {
 export function RemotionPlayerClient({
   blueprint,
   customProps,
+  customModulesJs,
   autoPlay = false,
   loop = true,
   initiallyMuted = true,
@@ -88,12 +91,15 @@ export function RemotionPlayerClient({
   const { width, height, fps, durationInFrames } = blueprint.meta;
   const aspectRatio = `${width} / ${height}`;
 
+  const resolvedCustomModulesJs = useCustomModulesJs(blueprint, customModulesJs);
+
   const inputProps = useMemo<MasterCompositionProps>(
     () => ({
       blueprint,
       customProps,
+      customModulesJs: resolvedCustomModulesJs,
     }),
-    [blueprint, customProps]
+    [blueprint, customProps, resolvedCustomModulesJs]
   );
 
   useEffect(() => {

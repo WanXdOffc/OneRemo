@@ -1,0 +1,1 @@
+[AI WORKER READY] queue=arq:oneremo-ai redis=rediss://topical-lamb-263627.upstash.io:6379/0 heartbeat_key=ai_worker:heartbeat ttl=20s pid=15472

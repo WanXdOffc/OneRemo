@@ -309,6 +309,9 @@
                     },
                     {
                         "$ref": "#/$defs/ScenePostageStampLetterFinale"
+                    },
+                    {
+                        "$ref": "#/$defs/SceneCustomForgedModule"
                     }
                 ]
             }
@@ -3601,6 +3604,72 @@
                             "type": "array",
                             "items": {
                                 "$ref": "#/$defs/TimedWord"
+                            },
+                            "default": []
+                        }
+                    }
+                }
+            }
+        },
+        "SceneCustomForgedModule": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/SceneBaseProperties"
+                }
+            ],
+            "properties": {
+                "module": {
+                    "const": "CUSTOM_FORGED_MODULE"
+                },
+                "props": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "customModuleSlug"
+                    ],
+                    "properties": {
+                        "customModuleSlug": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 80
+                        },
+                        "customModuleVersion": {
+                            "type": "integer",
+                            "minimum": 1
+                        },
+                        "compiledJs": {
+                            "type": "string"
+                        },
+                        "moduleConfig": {
+                            "type": "object",
+                            "additionalProperties": true,
+                            "default": {}
+                        },
+                        "words": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/$defs/TimedWord"
+                            },
+                            "default": []
+                        },
+                        "photoSlots": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            },
+                            "default": []
+                        },
+                        "textSlots": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            },
+                            "default": []
+                        },
+                        "assetSlots": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
                             },
                             "default": []
                         }
