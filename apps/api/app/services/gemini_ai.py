@@ -1504,6 +1504,11 @@ PREVIOUS INVALID JSON:
                 ),
                 model_chain=pass2_model_chain,
             )
+            # Pin the working model to front of chain for any repair or Pass 3 call
+            if model_used in pass2_model_chain and pass2_model_chain[0] != model_used:
+                pass2_model_chain = [model_used] + [
+                    m for m in pass2_model_chain if m != model_used
+                ]
             last_raw_text = response.text or ""
 
             try:
@@ -2098,6 +2103,9 @@ async def generate_blueprint_from_ai(
     }
 
     if our_frame_paths:
+        pass3_model_chain = [model_used] + [
+            m for m in pass2_model_chain if m != model_used
+        ]
         final_blueprint, qa_report = await asyncio.to_thread(
             _run_vision_pass_3_critic_sync,
             pass2_blueprint=pass2_blueprint,
@@ -2109,7 +2117,7 @@ async def generate_blueprint_from_ai(
             no_text=_wants_no_text(prompt_text),
             analysis=analysis,
             observation=observation,
-            model_chain=pass2_model_chain,
+            model_chain=pass3_model_chain,
         )
         used_freeform = any(
             s.module == "FREEFORM_MOTION_CANVAS" for s in final_blueprint.scenes
