@@ -28,3 +28,23 @@
  ✓ Compiled in 3.1s (2093 modules)
  GET /admin/forge 200 in 1671ms
  GET /admin/forge 200 in 3081ms
+ GET /admin/forge 200 in 195ms
+ GET /admin/forge 200 in 113ms
+ ✓ Compiled in 3.7s (2105 modules)
+ ✓ Compiled in 967ms (986 modules)
+ GET /admin/forge 200 in 679ms
+ GET /admin/forge 200 in 72ms
+ ✓ Compiled in 3s (2097 modules)
+ ✓ Compiled in 1449ms (2097 modules)
+ ✓ Compiled in 2.6s (2113 modules)
+ ✓ Compiled in 874ms (2113 modules)
+ ✓ Compiled in 833ms (2113 modules)
+ ✓ Compiled in 855ms (2113 modules)
+ ✓ Compiled in 1307ms (2113 modules)
+ ✓ Compiled in 1365ms (997 modules)
+ GET /admin/forge 200 in 430ms
+ ✓ Compiled in 2.7s (2113 modules)
+ GET /admin/forge 200 in 367ms
+ ✓ Compiled in 663ms (2113 modules)
+ ✓ Compiled in 2.4s (2127 modules)
+ GET /admin/forge 200 in 314ms

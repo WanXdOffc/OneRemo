@@ -150,7 +150,7 @@ def test_world_camera_schema_and_auto_text_slot_registration() -> None:
 
 
 def test_zero_photo_guard_blocks_all_12_photo_modules_and_filters_recipes() -> None:
-    assert len(PHOTO_BLOCKED_MODULES) == 12
+    assert len(PHOTO_BLOCKED_MODULES) == 16
     assert "FREEFORM_MOTION_CANVAS" in PURE_TYPOGRAPHY_MODULES
     assert is_zero_photo_mode([], None) is True
     assert is_zero_photo_mode([{"role": "HERO_PHOTO"}], "buatkan lirik saja kinetic typography") is True

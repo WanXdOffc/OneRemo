@@ -534,6 +534,115 @@ function computeOverlapVisuals(
         blurX: velocity * 16,
       };
     }
+
+    case "swirl_spin_blur": {
+      // Video 3: Vortex 360-deg spin + radial velocity blur
+      const sCurve = EASING_STEEP_S(clampedU);
+      const peakBlur = Math.pow(Math.sin(clampedU * Math.PI), 0.72) * 26;
+      const rotateDeg =
+        direction === "out"
+          ? interpolate(sCurve, [0, 1], [0, -180])
+          : interpolate(sCurve, [0, 1], [180, 0]);
+      const scale =
+        direction === "out"
+          ? interpolate(sCurve, [0, 1], [1.0, 1.48])
+          : interpolate(sCurve, [0, 1], [0.68, 1.0]);
+      const opacity =
+        direction === "out"
+          ? interpolate(clampedU, [0, 0.58, 1], [1, 0.5, 0], {
+              extrapolateLeft: "clamp",
+              extrapolateRight: "clamp",
+            })
+          : interpolate(clampedU, [0, 0.35, 1], [0, 0.86, 1], {
+              extrapolateLeft: "clamp",
+              extrapolateRight: "clamp",
+            });
+      return {
+        ...IDENTITY_VISUALS,
+        opacity,
+        scale,
+        rotateDeg,
+        blurX: peakBlur,
+        blurY: peakBlur,
+      };
+    }
+
+    case "meadow_cloud_parting": {
+      // Video 4: Dreamy center parting cloud/meadow reveal with soft mist glow
+      const p = EASING_STEEP_S(clampedU);
+      if (direction === "out") {
+        return {
+          ...IDENTITY_VISUALS,
+          scale: 1 + p * 0.14,
+          blurX: p * 10,
+          blurY: p * 10,
+          opacity: interpolate(clampedU, [0, 0.7, 1], [1, 0.65, 0], {
+            extrapolateLeft: "clamp",
+            extrapolateRight: "clamp",
+          }),
+        };
+      }
+      const insetX = Math.max(0, (1 - p) * 50);
+      return {
+        ...IDENTITY_VISUALS,
+        clipPath: `inset(0% ${insetX.toFixed(2)}% 0% ${insetX.toFixed(2)}%)`,
+        scale: interpolate(p, [0, 1], [1.08, 1.0]),
+        warmFlareOpacity: Math.sin(clampedU * Math.PI) * 0.36,
+      };
+    }
+
+    case "vhs_scanline_glitch_tear": {
+      // Video 5: Heavy analog VHS tracking bar & horizontal chromatic tear
+      const env = Math.sin(clampedU * Math.PI);
+      const jitterX = Math.sin(clampedU * Math.PI * 9) * 56 * env;
+      const jitterY = Math.cos(clampedU * Math.PI * 7) * 10 * env;
+      const opacity =
+        direction === "in"
+          ? clampedU > 0.28
+            ? 1
+            : 0
+          : clampedU < 0.72
+            ? 1
+            : 0;
+      return {
+        ...IDENTITY_VISUALS,
+        opacity,
+        translateX: jitterX,
+        translateY: jitterY,
+        blurX: env * 18,
+        glitchIntensity: Math.min(1, env * 1.25),
+      };
+    }
+
+    case "horizontal_strip_slice": {
+      // Video 1: Crisp horizontal strip wipe reveal with directional velocity blur
+      const p = EASING_STEEP_S(clampedU);
+      if (direction === "out") {
+        return {
+          ...IDENTITY_VISUALS,
+          translateX: -width * 0.22 * p,
+          opacity: interpolate(clampedU, [0.45, 1], [1, 0], {
+            extrapolateLeft: "clamp",
+            extrapolateRight: "clamp",
+          }),
+          blurX: velocity * 14,
+        };
+      }
+      const rightReveal = interpolate(p, [0, 1], [0, 100]);
+      const midReveal = interpolate(Math.min(1, p * 1.12), [0, 1], [0, 100]);
+      const botReveal = interpolate(Math.max(0, (p - 0.08) / 0.92), [0, 1], [0, 100]);
+      return {
+        ...IDENTITY_VISUALS,
+        clipPath: `polygon(0% 0%, ${rightReveal.toFixed(1)}% 0%, ${rightReveal.toFixed(
+          1
+        )}% 33.4%, ${midReveal.toFixed(1)}% 33.4%, ${midReveal.toFixed(
+          1
+        )}% 66.7%, ${botReveal.toFixed(1)}% 66.7%, ${botReveal.toFixed(
+          1
+        )}% 100%, 0% 100%)`,
+        blurX: velocity * 16,
+      };
+    }
   }
 }
 

@@ -107,6 +107,12 @@ def test_golden_example_validates_in_json_schema_and_pydantic(
         "lirik-vscode.golden.json",
         "lirik-video.golden.json",
         "scrapbook-polaroid-motion.golden.json",
+        "pastel-mograph-cutout.golden.json",
+        "multiapp-social-story.golden.json",
+        "polaroid-ig-orbit-reel.golden.json",
+        "volumetric-cloud-heaven.golden.json",
+        "paparazzi-3d-world-journey.golden.json",
+        "mauve-doodle-sticker-jj.golden.json",
     ],
 )
 def test_all_golden_examples_validate(
@@ -206,13 +212,13 @@ def test_expanded_core_visual_engine_schema_sync(
 
     defs = blueprint_json_schema["$defs"]
     assert list(get_args(CuratedFont)) == defs["CuratedFont"]["enum"]
-    assert len(defs["CuratedFont"]["enum"]) == 58
+    assert len(defs["CuratedFont"]["enum"]) == 64
     assert list(get_args(TextAnimationPreset)) == defs["TextAnimationPreset"]["enum"]
-    assert len(defs["TextAnimationPreset"]["enum"]) == 15
+    assert len(defs["TextAnimationPreset"]["enum"]) == 16
     assert list(get_args(TextStylePreset)) == defs["TextStylePreset"]["enum"]
-    assert len(defs["TextStylePreset"]["enum"]) == 11
+    assert len(defs["TextStylePreset"]["enum"]) == 12
     assert list(get_args(TransitionType)) == defs["TransitionType"]["enum"]
-    assert len(defs["TransitionType"]["enum"]) == 22
+    assert len(defs["TransitionType"]["enum"]) == 26
     assert list(get_args(ShakePreset)) == defs["ShakePreset"]["enum"]
     assert len(defs["ShakePreset"]["enum"]) == 9
     assert list(get_args(LightLeakPreset)) == defs["LightLeakPreset"]["enum"]
@@ -563,7 +569,7 @@ def test_pack_b_seven_modules_validate_in_json_schema_and_pydantic(
         list(get_args(AudioVisualizerType))
         == defs["SceneAudioSpectrumStage"]["properties"]["props"]["properties"]["visualizerType"]["enum"]
     )
-    assert len(blueprint_json_schema["properties"]["scenes"]["items"]["oneOf"]) == 34
+    assert len(blueprint_json_schema["properties"]["scenes"]["items"]["oneOf"]) == 42
 
     cam = {
         "zoomFrom": 1.0,
@@ -761,15 +767,15 @@ def test_catalog_registry_and_ai_director_sync(blueprint_json_schema: dict) -> N
     )
 
     stats = get_catalog_stats()
-    assert stats["scene_modules"] == 34
-    assert stats["curated_fonts"] == 58
-    assert stats["transitions"] == 22
-    assert stats["text_animations"] == 15
-    assert stats["text_styles"] == 11
+    assert stats["scene_modules"] == 42
+    assert stats["curated_fonts"] == 64
+    assert stats["transitions"] == 26
+    assert stats["text_animations"] == 16
+    assert stats["text_styles"] == 12
     assert stats["shake_presets"] == 9
-    assert stats["post_fx_sliders"] == 9
+    assert stats["post_fx_sliders"] == 10
     assert stats["color_grades"] == 9
-    assert stats["border_frame_styles"] == 6
+    assert stats["border_frame_styles"] == 7
     assert stats["stop_motion_fps_options"] == 4
 
     # Every Pydantic scene module must have rich metadata registered in SCENE_MODULE_REGISTRY
@@ -1506,3 +1512,238 @@ def test_freeform_papercraft_upgrade_vision_pass1_and_rembg_routes(
     assert "post" in openapi_paths["/api/rembg"]
     assert "/api/assets/{asset_id}/remove-bg" in openapi_paths
     assert "post" in openapi_paths["/api/assets/{asset_id}/remove-bg"]
+
+
+def test_batch_01_all_8_new_modules_and_3d_jj_validate(
+    blueprint_json_schema: dict,
+) -> None:
+    """Validate all 8 Batch 01 Scene Modules, 6 new fonts, 4 new transitions, and 3D JJ rig props."""
+    cam = {
+        "zoomFrom": 1.0,
+        "zoomTo": 1.04,
+        "shakePreset": "dreamy_float",
+        "easing": "expoOut",
+    }
+    payload = {
+        "version": "1.0",
+        "meta": {
+            "title": "Batch 01 Reference Replication Suite",
+            "width": 1080,
+            "height": 1920,
+            "fps": 60,
+            "durationInFrames": 1620,
+            "bpm": 128,
+            "beatFrames": [0, 28, 56, 84, 112, 140],
+        },
+        "theme": {
+            "lightBackground": "#F8F6F2",
+            "darkBackground": "#0A0C12",
+            "primaryTextLight": "#FFFFFF",
+            "primaryTextDark": "#18181B",
+            "accentColor": "#C837AB",
+            "secondaryAccent": "#38BDF8",
+            "fontHeading": "Bagel Fat One",
+            "fontBody": "Allura",
+        },
+        "globalFx": {
+            "lightLeak": "prismatic_vignette",
+            "particles": "sky_mist",
+            "borderFrameStyle": "doodle_torn_dark",
+            "prismaticVignette": 0.65,
+            "persistentPlayerBadge": {
+                "title": "Dreamy Vibes",
+                "handle": "@oneremo.studio",
+                "accentColor": "#1DB954",
+            },
+        },
+        "editableSlots": {
+            "photos": [
+                {
+                    "slotId": "photo_1",
+                    "label": "Hero Photo 1",
+                    "aspectHint": "portrait",
+                    "defaultUrl": "/defaults/jedag-jedug/photo1.jpg",
+                },
+                {
+                    "slotId": "photo_2",
+                    "label": "Hero Photo 2",
+                    "aspectHint": "portrait",
+                    "defaultUrl": "/defaults/jedag-jedug/photo2.jpg",
+                },
+            ],
+            "texts": [
+                {"slotId": "headline_1", "label": "Cloud Headline", "defaultValue": "I hope"},
+                {"slotId": "ig_user", "label": "IG Username", "defaultValue": "katarinabluu"},
+            ],
+            "assets": [],
+            "audio": None,
+        },
+        "scenes": [
+            {
+                "id": "scene_cloud_1",
+                "module": "CLOUD_TYPO_STAGE",
+                "startFrame": 0,
+                "durationInFrames": 180,
+                "backgroundTheme": "dark",
+                "camera": cam,
+                "transitionOut": {"type": "meadow_cloud_parting", "durationFrames": 14},
+                "props": {
+                    "headlineSlot": "headline_1",
+                    "headlineText": "I hope",
+                    "scriptOverlayText": "you never forget this sky",
+                    "skyStyle": "cobalt_dream",
+                },
+            },
+            {
+                "id": "scene_ig_chat_2",
+                "module": "IG_CHAT_STORY",
+                "startFrame": 180,
+                "durationInFrames": 180,
+                "backgroundTheme": "dark",
+                "camera": cam,
+                "transitionOut": {"type": "swirl_spin_blur", "durationFrames": 14},
+                "props": {
+                    "mode": "dark",
+                    "avatarPhotoSlot": "photo_1",
+                    "headerTitleSlot": "ig_user",
+                    "messages": [
+                        {"text": "Hey, are you awake?", "atFrame": 8, "isSender": False},
+                        {
+                            "text": "Always for you",
+                            "atFrame": 48,
+                            "isSender": True,
+                            "reactionEmoji": "❤️",
+                            "reactionAtFrame": 76,
+                        },
+                    ],
+                },
+            },
+            {
+                "id": "scene_heavenly_3",
+                "module": "HEAVENLY_PARALLAX_COLLAGE",
+                "startFrame": 360,
+                "durationInFrames": 180,
+                "backgroundTheme": "dark",
+                "camera": cam,
+                "transitionOut": {"type": "horizontal_strip_slice", "durationFrames": 14},
+                "props": {
+                    "subjectPhotoSlot": "photo_1",
+                    "headlineText": "HEAVENLY",
+                    "scriptCaptionText": "drifting in golden light",
+                },
+            },
+            {
+                "id": "scene_pastel_4",
+                "module": "PASTEL_MOGRAPH_CUTOUT_LYRICS",
+                "startFrame": 540,
+                "durationInFrames": 180,
+                "backgroundTheme": "light",
+                "camera": cam,
+                "transitionOut": {"type": "vhs_scanline_glitch_tear", "durationFrames": 14},
+                "props": {
+                    "photoSlots": ["photo_1", "photo_2"],
+                    "stageMode": "combined",
+                    "morphFromWord": "berbeda",
+                    "morphToWord": "bersama",
+                    "morphAtFrame": 42,
+                },
+            },
+            {
+                "id": "scene_social_5",
+                "module": "SOCIAL_UI_MULTIAPP_STORY",
+                "startFrame": 720,
+                "durationInFrames": 180,
+                "backgroundTheme": "dark",
+                "camera": cam,
+                "transitionOut": {"type": "whip_zoom_blur", "durationFrames": 12},
+                "props": {
+                    "uiMode": "spotify_green_lyrics",
+                    "primaryPhotoSlot": "photo_1",
+                    "titleText": "Midnight Rain",
+                    "subtitleText": "Live Session",
+                    "bodyText": "Every second feels cinematic with you.",
+                },
+            },
+            {
+                "id": "scene_doodle_6",
+                "module": "DOODLE_FRAME_STICKER_JJ",
+                "startFrame": 900,
+                "durationInFrames": 180,
+                "backgroundTheme": "light",
+                "camera": cam,
+                "transitionOut": {"type": "camera_pan_slide", "durationFrames": 14},
+                "props": {
+                    "photoSlots": ["photo_1", "photo_2"],
+                    "cutFrames": [0, 45, 90, 135],
+                    "words": [
+                        {
+                            "text": "SO CUTE",
+                            "atFrame": 12,
+                            "endFrame": 160,
+                            "textStyle": "sticker_outline",
+                            "animation": "letter_swap_morph",
+                        }
+                    ],
+                },
+            },
+            {
+                "id": "scene_wall_7",
+                "module": "TAPED_WALL_WORLD_JOURNEY",
+                "startFrame": 1080,
+                "durationInFrames": 180,
+                "backgroundTheme": "light",
+                "camera": cam,
+                "transitionOut": {"type": "cross_fade", "durationFrames": 12},
+                "props": {
+                    "photoSlots": ["photo_1", "photo_2"],
+                    "noteTitleText": "Memories 2026",
+                },
+            },
+            {
+                "id": "scene_orbital_8",
+                "module": "ORBITAL_SPACE_LASER_STAGE",
+                "startFrame": 1260,
+                "durationInFrames": 180,
+                "backgroundTheme": "dark",
+                "camera": cam,
+                "transitionOut": {"type": "whip_zoom", "durationFrames": 12},
+                "props": {
+                    "photoSlot": "photo_2",
+                    "headlineText": "ACROSS THE UNIVERSE",
+                    "laserStrikeAtFrame": 36,
+                },
+            },
+            {
+                "id": "scene_jj3d_9",
+                "module": "JJ_MULTICAM_VELOCITY",
+                "startFrame": 1440,
+                "durationInFrames": 180,
+                "backgroundTheme": "dark",
+                "camera": cam,
+                "transitionOut": {"type": "cut", "durationFrames": 0},
+                "props": {
+                    "photoSlots": ["photo_1", "photo_2"],
+                    "cutFrames": [0, 30, 60, 90, 120, 150],
+                    "enable3DCamera": True,
+                    "perspectivePx": 1150,
+                    "panStrengthPx": 125,
+                    "zPunchPx": 160,
+                    "rotateYDeg": 16,
+                    "rotateZDeg": 9,
+                    "useMotionTile": True,
+                },
+            },
+        ],
+    }
+
+    jsonschema.validate(instance=payload, schema=blueprint_json_schema)
+    parsed = MotionTemplateBlueprint.model_validate(payload)
+    assert len(parsed.scenes) == 9
+    assert parsed.theme.fontHeading == "Bagel Fat One"
+    assert parsed.theme.fontBody == "Allura"
+    assert parsed.globalFx is not None
+    assert parsed.globalFx.prismaticVignette == 0.65
+    assert parsed.globalFx.persistentPlayerBadge is not None
+    assert parsed.scenes[-1].module == "JJ_MULTICAM_VELOCITY"
+    assert parsed.scenes[-1].props.enable3DCamera is True
+

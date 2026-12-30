@@ -61,6 +61,7 @@ const LIGHT_LEAK_OPTIONS: { value: LightLeakPreset; label: string }[] = [
   { value: "prism_rainbow", label: "Prism Rainbow" },
   { value: "cool_cyan", label: "Cool Cyan" },
   { value: "rose_glow", label: "Rose Glow" },
+  { value: "prismatic_vignette", label: "Prismatic Vignette (4-Corner)" },
 ];
 
 const GOBO_SHADOW_OPTIONS: { value: GoboShadowPreset; label: string }[] = [
@@ -77,6 +78,7 @@ const PARTICLES_OPTIONS: { value: ParticlesPreset; label: string }[] = [
   { value: "confetti_minimal", label: "Confetti Minimal" },
   { value: "embers_spark", label: "Embers Spark" },
   { value: "rain_streaks", label: "Rain Streaks" },
+  { value: "sky_mist", label: "Sky Cloud Mist" },
 ];
 
 const BORDER_FRAME_OPTIONS: {
@@ -89,6 +91,7 @@ const BORDER_FRAME_OPTIONS: {
   { value: "polaroid_mat", label: "Polaroid Mat" },
   { value: "stamp_scallop", label: "Stamp Scallop" },
   { value: "crt_bezel", label: "CRT Monitor Bezel" },
+  { value: "doodle_torn_dark", label: "Doodle Torn Dark Corners" },
 ];
 
 const STOP_MOTION_FPS_OPTIONS: { value: StopMotionFps; label: string }[] = [
@@ -110,6 +113,7 @@ const POST_FX_SLIDERS: {
     | "halftoneOverlay"
     | "paperTexture"
     | "paperFoldCrease"
+    | "prismaticVignette"
   >;
   label: string;
 }[] = [
@@ -122,6 +126,7 @@ const POST_FX_SLIDERS: {
   { key: "halftoneOverlay", label: "Halftone Overlay" },
   { key: "paperTexture", label: "Paper Texture" },
   { key: "paperFoldCrease", label: "Paper Fold Crease" },
+  { key: "prismaticVignette", label: "Prismatic Rainbow Vignette" },
 ];
 
 function mapSlotRole(role: string): AssetRole {
@@ -190,6 +195,7 @@ export function MediaAssetBin({
     halftoneOverlay: 0,
     chromaticBeatBoost: 0,
     borderFrameStyle: "none",
+    prismaticVignette: 0,
     ...(blueprint.globalFx ?? {}),
     ...(customProps.globalFx ?? {}),
   };

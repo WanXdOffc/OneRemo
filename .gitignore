@@ -28,6 +28,10 @@ local_storage/renders/*
 local_storage/temp_scrape/*
 !local_storage/temp_scrape/.gitkeep
 
+# Reference media folders (large local MP4s & extracted frames)
+reference/
+references/
+
 # OS & Editor
 .DS_Store
 Thumbs.db

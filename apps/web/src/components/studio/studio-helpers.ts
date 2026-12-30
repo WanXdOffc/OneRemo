@@ -218,6 +218,54 @@ const MODULE_META: Record<Scene["module"], ModuleDisplayMeta> = {
     trackColor: "#E6FF2A",
     hasTextOverlay: true,
   },
+  CLOUD_TYPO_STAGE: {
+    label: "Volumetric Cloud Typo",
+    shortLabel: "Cloud Typo",
+    trackColor: "#60A5FA",
+    hasTextOverlay: true,
+  },
+  IG_CHAT_STORY: {
+    label: "Instagram DM Chat Story",
+    shortLabel: "IG Chat",
+    trackColor: "#C837AB",
+    hasTextOverlay: true,
+  },
+  HEAVENLY_PARALLAX_COLLAGE: {
+    label: "Heavenly 3D Parallax Collage",
+    shortLabel: "Heavenly 3D",
+    trackColor: "#38BDF8",
+    hasTextOverlay: true,
+  },
+  PASTEL_MOGRAPH_CUTOUT_LYRICS: {
+    label: "Pastel Mograph Cutout",
+    shortLabel: "Pastel Mograph",
+    trackColor: "#F472B6",
+    hasTextOverlay: true,
+  },
+  SOCIAL_UI_MULTIAPP_STORY: {
+    label: "Social UI Multi-App 3D",
+    shortLabel: "Social UI",
+    trackColor: "#1DB954",
+    hasTextOverlay: true,
+  },
+  DOODLE_FRAME_STICKER_JJ: {
+    label: "Doodle Frame Sticker JJ",
+    shortLabel: "Doodle JJ",
+    trackColor: "#FB7185",
+    hasTextOverlay: true,
+  },
+  TAPED_WALL_WORLD_JOURNEY: {
+    label: "Taped Wall World Camera",
+    shortLabel: "Taped Wall",
+    trackColor: "#D97706",
+    hasTextOverlay: true,
+  },
+  ORBITAL_SPACE_LASER_STAGE: {
+    label: "Orbital Space Laser 3D",
+    shortLabel: "Orbital Laser",
+    trackColor: "#0EA5E9",
+    hasTextOverlay: true,
+  },
 };
 
 export function getModuleDisplayMeta(module: Scene["module"]): ModuleDisplayMeta {

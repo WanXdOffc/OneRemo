@@ -17,6 +17,7 @@ import {
   isCollageTextStyle,
 } from "../typography/CollageTextStyles";
 import { loadCuratedFont, useCuratedFont } from "../typography/fonts";
+import { CloudTextFX } from "./CloudTextFX";
 import { EASING_EXPO_OUT } from "./physics";
 
 export { loadCuratedFont, useCuratedFont };
@@ -331,6 +332,11 @@ export const KineticText: React.FC<KineticTextProps> = ({
       opacity = 1;
       break;
     }
+
+    case "letter_swap_morph": {
+      opacity = 1;
+      break;
+    }
   }
 
   const effectiveStyle: TextStylePreset = outlineOnly
@@ -338,6 +344,37 @@ export const KineticText: React.FC<KineticTextProps> = ({
     : textStyle ?? word.textStyle ?? "solid";
 
   const finalOpacity = opacity * exitOpacity;
+
+  if (effectiveStyle === "fluffy_cloud") {
+    return (
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          alignItems:
+            align === "left"
+              ? "flex-start"
+              : align === "right"
+                ? "flex-end"
+                : "center",
+          opacity: exitOpacity,
+          ...style,
+        }}
+      >
+        <CloudTextFX
+          text={displayText}
+          font={font}
+          maxWidth={Math.max(420, fontSize * Math.max(4.5, displayText.length * 0.72))}
+          maxFontSize={fontSize}
+          minFontSize={Math.max(28, Math.round(fontSize * 0.52))}
+          cloudTintColor={word.fillColor ?? "#FFFFFF"}
+          cloudShadowColor={word.strokeColor ?? "#7C93C3"}
+          atFrame={word.atFrame}
+          align={align}
+        />
+      </div>
+    );
+  }
 
   if (isCollageTextStyle(effectiveStyle)) {
     const inferredTail: ComicBubbleTail =
@@ -538,8 +575,9 @@ export const KineticText: React.FC<KineticTextProps> = ({
       );
     }
 
-    if (word.animation === "char_spring_bounce") {
-      // Per-Character Spring Pop: words stay intact on wrap, each glyph pops with snappy elastic overshoot
+    if (word.animation === "char_spring_bounce" || word.animation === "letter_swap_morph") {
+      // Per-Character Spring Pop / Suffix Swap Morph: words stay intact on wrap, each glyph pops with elastic overshoot
+      const isMorph = word.animation === "letter_swap_morph";
       const tokens = displayText.split(/(\s+)/);
       let globalCharIdx = 0;
       return (
@@ -573,14 +611,20 @@ export const KineticText: React.FC<KineticTextProps> = ({
               >
                 {chars.map((ch, cIdx) => {
                   const charIdx = globalCharIdx++;
-                  const delay = charIdx * 2;
+                  const delay = isMorph ? Math.max(0, charIdx - 2) * 2 : charIdx * 2;
                   const cSpring = spring({
                     frame: Math.max(0, localFrame - delay),
                     fps,
-                    config: { damping: 11, stiffness: 210, mass: 0.55 },
+                    config: isMorph
+                      ? { damping: 12, stiffness: 230, mass: 0.6 }
+                      : { damping: 11, stiffness: 210, mass: 0.55 },
                   });
-                  const cScale = interpolate(cSpring, [0, 1], [0.35, 1]);
-                  const cY = interpolate(cSpring, [0, 1], [40, 0]);
+                  const cScale = interpolate(cSpring, [0, 1], [isMorph ? 0.52 : 0.35, 1]);
+                  const cY = interpolate(
+                    cSpring,
+                    [0, 1],
+                    [isMorph ? (charIdx >= 3 ? 46 : 0) : 40, 0]
+                  );
                   const startTilt = charIdx % 2 === 0 ? -9 : 9;
                   const cRot = interpolate(cSpring, [0, 1], [startTilt, 0]);
                   const cOpacity = interpolate(cSpring, [0, 0.45], [0, 1], {
@@ -595,6 +639,7 @@ export const KineticText: React.FC<KineticTextProps> = ({
                         transformOrigin: "center 78%",
                         transform: `translate3d(0, ${cY.toFixed(1)}px, 0) scale(${cScale.toFixed(4)}) rotate(${cRot.toFixed(2)}deg)`,
                         opacity: cOpacity,
+                        color: isMorph && charIdx >= 3 ? accentColor : undefined,
                         willChange: "transform, opacity",
                       }}
                     >

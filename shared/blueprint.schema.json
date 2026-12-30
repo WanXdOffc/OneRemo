@@ -312,6 +312,30 @@
                     },
                     {
                         "$ref": "#/$defs/SceneCustomForgedModule"
+                    },
+                    {
+                        "$ref": "#/$defs/SceneCloudTypoStage"
+                    },
+                    {
+                        "$ref": "#/$defs/SceneIgChatStory"
+                    },
+                    {
+                        "$ref": "#/$defs/SceneHeavenlyParallaxCollage"
+                    },
+                    {
+                        "$ref": "#/$defs/ScenePastelMographCutoutLyrics"
+                    },
+                    {
+                        "$ref": "#/$defs/SceneSocialUiMultiappStory"
+                    },
+                    {
+                        "$ref": "#/$defs/SceneDoodleFrameStickerJj"
+                    },
+                    {
+                        "$ref": "#/$defs/SceneTapedWallWorldJourney"
+                    },
+                    {
+                        "$ref": "#/$defs/SceneOrbitalSpaceLaserStage"
                     }
                 ]
             }
@@ -351,6 +375,8 @@
                 "Homemade Apple",
                 "Dancing Script",
                 "Satisfy",
+                "Allura",
+                "Sacramento",
                 "JetBrains Mono",
                 "Space Mono",
                 "Fira Code",
@@ -365,6 +391,8 @@
                 "Fredoka",
                 "Titan One",
                 "Modak",
+                "Bagel Fat One",
+                "Lilita One",
                 "Bangers",
                 "Bungee",
                 "Rubik Mono One",
@@ -373,6 +401,7 @@
                 "Permanent Marker",
                 "Rock Salt",
                 "Special Elite",
+                "Luckiest Guy",
                 "Lora",
                 "Merriweather",
                 "Libre Baskerville",
@@ -382,7 +411,8 @@
                 "Sora",
                 "Archivo",
                 "Lexend",
-                "Rubik"
+                "Rubik",
+                "Kanit"
             ]
         },
         "ShakePreset": {
@@ -434,7 +464,11 @@
                 "starburst_explode",
                 "whip_zoom_blur",
                 "comic_wipe_diagonal",
-                "camera_pan_slide"
+                "camera_pan_slide",
+                "swirl_spin_blur",
+                "meadow_cloud_parting",
+                "vhs_scanline_glitch_tear",
+                "horizontal_strip_slice"
             ]
         },
         "TextAnimationPreset": {
@@ -454,7 +488,8 @@
                 "wave_bounce",
                 "fade_tracking_expand",
                 "karaoke_fill",
-                "char_spring_bounce"
+                "char_spring_bounce",
+                "letter_swap_morph"
             ]
         },
         "TextStylePreset": {
@@ -470,7 +505,8 @@
                 "sticker_outline",
                 "ransom_tape",
                 "comic_bubble",
-                "underline_scribble"
+                "underline_scribble",
+                "fluffy_cloud"
             ]
         },
         "ComicBubbleTail": {
@@ -489,7 +525,8 @@
                 "vintage_burn",
                 "prism_rainbow",
                 "cool_cyan",
-                "rose_glow"
+                "rose_glow",
+                "prismatic_vignette"
             ]
         },
         "GoboShadowPreset": {
@@ -509,7 +546,8 @@
                 "bokeh_warm",
                 "confetti_minimal",
                 "embers_spark",
-                "rain_streaks"
+                "rain_streaks",
+                "sky_mist"
             ]
         },
         "ColorGradePreset": {
@@ -534,7 +572,8 @@
                 "film_sprocket",
                 "polaroid_mat",
                 "stamp_scallop",
-                "crt_bezel"
+                "crt_bezel",
+                "doodle_torn_dark"
             ]
         },
         "PaletteLock": {
@@ -660,6 +699,35 @@
                 "borderFrameStyle": {
                     "$ref": "#/$defs/BorderFrameStylePreset",
                     "default": "none"
+                },
+                "prismaticVignette": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 0
+                },
+                "persistentPlayerBadge": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "title",
+                        "handle"
+                    ],
+                    "properties": {
+                        "title": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 60
+                        },
+                        "handle": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 40
+                        },
+                        "accentColor": {
+                            "$ref": "#/$defs/HexColor"
+                        }
+                    }
                 }
             }
         },
@@ -2257,6 +2325,44 @@
                             "maximum": 1,
                             "default": 0.7
                         },
+                        "enable3DCamera": {
+                            "type": "boolean",
+                            "default": true
+                        },
+                        "perspectivePx": {
+                            "type": "number",
+                            "minimum": 500,
+                            "maximum": 3000,
+                            "default": 1150
+                        },
+                        "panStrengthPx": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 400,
+                            "default": 110
+                        },
+                        "zPunchPx": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 500,
+                            "default": 140
+                        },
+                        "rotateYDeg": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 45,
+                            "default": 14
+                        },
+                        "rotateZDeg": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 35,
+                            "default": 8
+                        },
+                        "useMotionTile": {
+                            "type": "boolean",
+                            "default": true
+                        },
                         "words": {
                             "type": "array",
                             "items": {
@@ -3671,6 +3777,354 @@
                             "items": {
                                 "type": "string"
                             },
+                            "default": []
+                        }
+                    }
+                }
+            }
+        },
+        "SceneCloudTypoStage": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/SceneBaseProperties"
+                }
+            ],
+            "properties": {
+                "module": {
+                    "const": "CLOUD_TYPO_STAGE"
+                },
+                "props": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "headlineSlot": { "type": "string" },
+                        "headlineText": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120,
+                            "default": "I hope"
+                        },
+                        "scriptOverlaySlot": { "type": "string" },
+                        "scriptOverlayText": { "type": "string", "maxLength": 120 },
+                        "subtitleSlot": { "type": "string" },
+                        "subtitleText": { "type": "string", "maxLength": 120 },
+                        "skyStyle": {
+                            "type": "string",
+                            "enum": ["cobalt_dream", "sunset_peach", "twilight_lavender", "morning_pastel"],
+                            "default": "cobalt_dream"
+                        },
+                        "cloudTintColor": { "$ref": "#/$defs/HexColor", "default": "#FFFFFF" },
+                        "cloudShadowColor": { "$ref": "#/$defs/HexColor", "default": "#7C93C3" },
+                        "scriptColor": { "$ref": "#/$defs/HexColor", "default": "#162354" },
+                        "puffiness": { "type": "number", "minimum": 0.2, "maximum": 2.5, "default": 1.15 },
+                        "showSunbeams": { "type": "boolean", "default": true },
+                        "showCloudBirds": { "type": "boolean", "default": true },
+                        "words": {
+                            "type": "array",
+                            "items": { "$ref": "#/$defs/TimedWord" },
+                            "default": []
+                        }
+                    }
+                }
+            }
+        },
+        "IgChatMessage": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["text", "atFrame"],
+            "properties": {
+                "id": { "type": "string", "maxLength": 40 },
+                "text": { "type": "string", "minLength": 1, "maxLength": 260 },
+                "textSlotId": { "type": "string" },
+                "atFrame": { "type": "integer", "minimum": 0 },
+                "isSender": { "type": "boolean", "default": false },
+                "reactionEmoji": { "type": "string", "maxLength": 12 },
+                "reactionAtFrame": { "type": "integer", "minimum": 0 },
+                "photoSlotId": { "type": "string" },
+                "isReelPreview": { "type": "boolean", "default": false },
+                "reelCaption": { "type": "string", "maxLength": 80 },
+                "timeLabel": { "type": "string", "maxLength": 30 }
+            }
+        },
+        "SceneIgChatStory": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/SceneBaseProperties"
+                }
+            ],
+            "properties": {
+                "module": {
+                    "const": "IG_CHAT_STORY"
+                },
+                "props": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["messages"],
+                    "properties": {
+                        "mode": { "type": "string", "enum": ["dark", "light"], "default": "dark" },
+                        "avatarPhotoSlot": { "type": "string" },
+                        "headerTitleSlot": { "type": "string" },
+                        "headerTitle": { "type": "string", "minLength": 1, "maxLength": 60, "default": "katarinabluu" },
+                        "subtitleSlot": { "type": "string" },
+                        "subtitle": { "type": "string", "maxLength": 60, "default": "Active now" },
+                        "senderBubbleFrom": { "$ref": "#/$defs/HexColor", "default": "#6B5BFF" },
+                        "senderBubbleTo": { "$ref": "#/$defs/HexColor", "default": "#C837AB" },
+                        "enable3DCameraFocus": { "type": "boolean", "default": true },
+                        "showKeyboardBar": { "type": "boolean", "default": true },
+                        "showTypingBeforeIncoming": { "type": "boolean", "default": true },
+                        "messages": {
+                            "type": "array",
+                            "minItems": 1,
+                            "items": { "$ref": "#/$defs/IgChatMessage" }
+                        }
+                    }
+                }
+            }
+        },
+        "SceneHeavenlyParallaxCollage": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/SceneBaseProperties"
+                }
+            ],
+            "properties": {
+                "module": {
+                    "const": "HEAVENLY_PARALLAX_COLLAGE"
+                },
+                "props": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["subjectPhotoSlot"],
+                    "properties": {
+                        "subjectPhotoSlot": { "type": "string" },
+                        "bgPhotoSlot": { "type": "string" },
+                        "headlineSlot": { "type": "string" },
+                        "headlineText": { "type": "string", "maxLength": 100 },
+                        "scriptCaptionSlot": { "type": "string" },
+                        "scriptCaptionText": { "type": "string", "maxLength": 120 },
+                        "skyColorTop": { "$ref": "#/$defs/HexColor", "default": "#082567" },
+                        "skyColorBottom": { "$ref": "#/$defs/HexColor", "default": "#4DA1F7" },
+                        "mistColor": { "$ref": "#/$defs/HexColor", "default": "#F4B8A8" },
+                        "goldAccentColor": { "$ref": "#/$defs/HexColor", "default": "#F2C97D" },
+                        "showPillars": { "type": "boolean", "default": true },
+                        "showDoves": { "type": "boolean", "default": true },
+                        "showMonsteraGold": { "type": "boolean", "default": true },
+                        "showPrismaticVignette": { "type": "boolean", "default": true },
+                        "words": {
+                            "type": "array",
+                            "items": { "$ref": "#/$defs/TimedWord" },
+                            "default": []
+                        }
+                    }
+                }
+            }
+        },
+        "ScenePastelMographCutoutLyrics": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/SceneBaseProperties"
+                }
+            ],
+            "properties": {
+                "module": {
+                    "const": "PASTEL_MOGRAPH_CUTOUT_LYRICS"
+                },
+                "props": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["photoSlots"],
+                    "properties": {
+                        "photoSlots": {
+                            "type": "array",
+                            "minItems": 1,
+                            "items": { "type": "string" }
+                        },
+                        "stageMode": {
+                            "type": "string",
+                            "enum": ["cutout_morph", "strip_slice", "micro_grid_outro", "combined"],
+                            "default": "combined"
+                        },
+                        "gridBgColor": { "$ref": "#/$defs/HexColor", "default": "#EFAAC4" },
+                        "gridLineColor": { "$ref": "#/$defs/HexColor", "default": "#F8D6E4" },
+                        "silhouetteColor": { "$ref": "#/$defs/HexColor", "default": "#F48FB1" },
+                        "morphFromWord": { "type": "string", "minLength": 1, "maxLength": 40, "default": "berbeda" },
+                        "morphToWord": { "type": "string", "minLength": 1, "maxLength": 40, "default": "bersama" },
+                        "morphAtFrame": { "type": "integer", "minimum": 0, "default": 48 },
+                        "morphWordSlot": { "type": "string" },
+                        "showEyeCensorBar": { "type": "boolean", "default": true },
+                        "censorBarText": { "type": "string", "maxLength": 32, "default": "EYES ONLY" },
+                        "showCurvedArrows": { "type": "boolean", "default": true },
+                        "words": {
+                            "type": "array",
+                            "items": { "$ref": "#/$defs/TimedWord" },
+                            "default": []
+                        }
+                    }
+                }
+            }
+        },
+        "SceneSocialUiMultiappStory": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/SceneBaseProperties"
+                }
+            ],
+            "properties": {
+                "module": {
+                    "const": "SOCIAL_UI_MULTIAPP_STORY"
+                },
+                "props": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "uiMode": {
+                            "type": "string",
+                            "enum": [
+                                "ig_notes_search",
+                                "ig_profile_follow",
+                                "ios_reminder_dialog",
+                                "ig_story_carousel",
+                                "ig_feed_post",
+                                "tiktok_comment_reply",
+                                "ios_calendar_scroll",
+                                "spotify_green_lyrics",
+                                "spotify_now_playing"
+                            ],
+                            "default": "ig_profile_follow"
+                        },
+                        "themeMode": { "type": "string", "enum": ["dark", "light"], "default": "dark" },
+                        "primaryPhotoSlot": { "type": "string" },
+                        "secondaryPhotoSlots": {
+                            "type": "array",
+                            "items": { "type": "string" },
+                            "default": []
+                        },
+                        "titleSlot": { "type": "string" },
+                        "titleText": { "type": "string", "minLength": 1, "maxLength": 80, "default": "@username" },
+                        "subtitleSlot": { "type": "string" },
+                        "subtitleText": { "type": "string", "maxLength": 80, "default": "Just now" },
+                        "bodySlot": { "type": "string" },
+                        "bodyText": { "type": "string", "maxLength": 240, "default": "Remember this moment?" },
+                        "actionLabel": { "type": "string", "maxLength": 40, "default": "Follow" },
+                        "triggerActionAtFrame": { "type": "integer", "minimum": 0, "default": 45 },
+                        "accentColor": { "$ref": "#/$defs/HexColor", "default": "#0095F6" },
+                        "enable3DTilt": { "type": "boolean", "default": true },
+                        "words": {
+                            "type": "array",
+                            "items": { "$ref": "#/$defs/TimedWord" },
+                            "default": []
+                        }
+                    }
+                }
+            }
+        },
+        "SceneDoodleFrameStickerJj": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/SceneBaseProperties"
+                }
+            ],
+            "properties": {
+                "module": {
+                    "const": "DOODLE_FRAME_STICKER_JJ"
+                },
+                "props": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["photoSlots"],
+                    "properties": {
+                        "photoSlots": {
+                            "type": "array",
+                            "minItems": 1,
+                            "items": { "type": "string" }
+                        },
+                        "cutFrames": {
+                            "type": "array",
+                            "items": { "type": "integer", "minimum": 0 },
+                            "default": [0, 45, 90, 135]
+                        },
+                        "frameBgColor": { "$ref": "#/$defs/HexColor", "default": "#D8B4C4" },
+                        "innerBorderColor": { "$ref": "#/$defs/HexColor", "default": "#FFF5F8" },
+                        "cornerAccentColor": { "$ref": "#/$defs/HexColor", "default": "#18181B" },
+                        "stickerOutlineColor": { "$ref": "#/$defs/HexColor", "default": "#FFFFFF" },
+                        "stopMotionFps": { "type": "integer", "enum": [60, 24, 15, 12], "default": 15 },
+                        "showFaceDoodles": { "type": "boolean", "default": true },
+                        "showOrbitTextRing": { "type": "boolean", "default": true },
+                        "orbitRingText": { "type": "string", "maxLength": 80, "default": "ALWAYS WITH YOU ★ " },
+                        "words": {
+                            "type": "array",
+                            "items": { "$ref": "#/$defs/TimedWord" },
+                            "default": []
+                        }
+                    }
+                }
+            }
+        },
+        "SceneTapedWallWorldJourney": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/SceneBaseProperties"
+                }
+            ],
+            "properties": {
+                "module": {
+                    "const": "TAPED_WALL_WORLD_JOURNEY"
+                },
+                "props": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["photoSlots"],
+                    "properties": {
+                        "photoSlots": {
+                            "type": "array",
+                            "minItems": 1,
+                            "maxItems": 6,
+                            "items": { "type": "string" }
+                        },
+                        "wallColor": { "$ref": "#/$defs/HexColor", "default": "#E6DDD0" },
+                        "tapeColor": { "$ref": "#/$defs/HexColor", "default": "#F4E8C1" },
+                        "pinColor": { "$ref": "#/$defs/HexColor", "default": "#DC2626" },
+                        "noteTitleSlot": { "type": "string" },
+                        "noteTitleText": { "type": "string", "maxLength": 60, "default": "Memories" },
+                        "noteBodySlot": { "type": "string" },
+                        "noteBodyText": { "type": "string", "maxLength": 180, "default": "Every frame tells our story." },
+                        "showOpenScrapbook": { "type": "boolean", "default": true },
+                        "motionBlurIntensity": { "type": "number", "minimum": 0, "maximum": 2.5, "default": 1.1 },
+                        "words": {
+                            "type": "array",
+                            "items": { "$ref": "#/$defs/TimedWord" },
+                            "default": []
+                        }
+                    }
+                }
+            }
+        },
+        "SceneOrbitalSpaceLaserStage": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/SceneBaseProperties"
+                }
+            ],
+            "properties": {
+                "module": {
+                    "const": "ORBITAL_SPACE_LASER_STAGE"
+                },
+                "props": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "photoSlot": { "type": "string" },
+                        "headlineSlot": { "type": "string" },
+                        "headlineText": { "type": "string", "minLength": 1, "maxLength": 100, "default": "ACROSS THE UNIVERSE" },
+                        "subtitleSlot": { "type": "string" },
+                        "subtitleText": { "type": "string", "maxLength": 100 },
+                        "laserColor": { "$ref": "#/$defs/HexColor", "default": "#38BDF8" },
+                        "atmosphereColor": { "$ref": "#/$defs/HexColor", "default": "#2563EB" },
+                        "laserStrikeAtFrame": { "type": "integer", "minimum": 0, "default": 42 },
+                        "showNightCityOverlay": { "type": "boolean", "default": true },
+                        "words": {
+                            "type": "array",
+                            "items": { "$ref": "#/$defs/TimedWord" },
                             "default": []
                         }
                     }

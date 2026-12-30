@@ -1,0 +1,319 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Paparazzi 3D World Journey — IG Macro, Taped Wall & Space Laser (16:9)",
+    "width": 1920,
+    "height": 1080,
+    "fps": 60,
+    "durationInFrames": 1680,
+    "bpm": 118,
+    "beatFrames": [0, 31, 61, 92, 122, 153, 183, 214, 244, 275, 305, 336, 366, 397, 427, 458, 488, 519, 549, 580, 610, 641, 671, 702, 732, 763, 793, 824, 854, 885, 915, 946, 976, 1007, 1037, 1068, 1098, 1129, 1159, 1190, 1220, 1251, 1281, 1312, 1342, 1373, 1403, 1434, 1464, 1495, 1525, 1556, 1586, 1617, 1647]
+  },
+  "theme": {
+    "lightBackground": "#D6CCC2",
+    "darkBackground": "#0A0B0F",
+    "lyricsBackground": "#040711",
+    "primaryTextLight": "#FFFFFF",
+    "primaryTextDark": "#181818",
+    "accentColor": "#3E59F7",
+    "secondaryAccent": "#38BDF8",
+    "fontHeading": "Orbitron",
+    "fontBody": "Inter"
+  },
+  "artDirection": {
+    "paletteLock": {
+      "background": "#0A0B0F",
+      "primaryText": "#FFFFFF",
+      "accent": "#3E59F7",
+      "secondaryAccent": "#38BDF8",
+      "surface": "#D6CCC2"
+    },
+    "mood": "16:9 Mixed-Reality 3D Camera Journey: IG Profile Macro, Taped Plaster Wall, Dark DM & Space Orbital Laser"
+  },
+  "globalFx": {
+    "filmGrain": 0.1,
+    "vignette": 0.22,
+    "lightLeak": "cool_cyan",
+    "particles": "none",
+    "stopMotionFps": 60
+  },
+  "colorGrade": "cool_cinema",
+  "editableSlots": {
+    "photos": [
+      {
+        "slotId": "photo_avatar",
+        "label": "Foto Profil & Hero 1",
+        "aspectHint": "landscape",
+        "defaultUrl": "/defaults/jedag-jedug/photo-1.png"
+      },
+      {
+        "slotId": "photo_wall_2",
+        "label": "Foto Dinding 2",
+        "aspectHint": "landscape",
+        "defaultUrl": "/defaults/jedag-jedug/photo-2.png"
+      },
+      {
+        "slotId": "photo_wall_3",
+        "label": "Foto Dinding 3",
+        "aspectHint": "landscape",
+        "defaultUrl": "/defaults/jedag-jedug/photo-3.png"
+      },
+      {
+        "slotId": "photo_space_city",
+        "label": "Foto Kota Malam / Orbital",
+        "aspectHint": "landscape",
+        "defaultUrl": "/defaults/negoro-angin/photo-cover.jpg"
+      }
+    ],
+    "texts": [
+      {
+        "slotId": "ig_handle",
+        "label": "Username IG Profile",
+        "defaultValue": "@superstar.hq"
+      },
+      {
+        "slotId": "wall_title",
+        "label": "Judul Catatan Dinding",
+        "defaultValue": "Take 02 · Paparazzi"
+      },
+      {
+        "slotId": "wall_body",
+        "label": "Isi Catatan Scrapbook",
+        "defaultValue": "Baby there's no other superstar you know that I'll be."
+      },
+      {
+        "slotId": "dm_line_1",
+        "label": "Chat DM Baris 1",
+        "defaultValue": "I'll follow you until you love me"
+      },
+      {
+        "slotId": "dm_line_2",
+        "label": "Chat DM Baris 2",
+        "defaultValue": "Promise I'll be kind ✨"
+      },
+      {
+        "slotId": "orbital_headline",
+        "label": "Judul Orbital Laser",
+        "defaultValue": "CHASE YOU DOWN"
+      },
+      {
+        "slotId": "finale_word",
+        "label": "Hook Finale 3D JJ",
+        "defaultValue": "DO YOU REALLY LOVE"
+      }
+    ],
+    "assets": [],
+    "audio": {
+      "slotId": "bg_audio",
+      "label": "Audio Sinematik 118 BPM",
+      "defaultUrl": "/defaults/lirik-vscode/audio.mp3",
+      "startFromSec": 0,
+      "volume": 1
+    }
+  },
+  "scenes": [
+    {
+      "id": "scene_1_ig_profile",
+      "module": "SOCIAL_UI_MULTIAPP_STORY",
+      "startFrame": 0,
+      "durationInFrames": 300,
+      "backgroundTheme": "dark",
+      "camera": {
+        "zoomFrom": 1.0,
+        "zoomTo": 1.06,
+        "panX": 0,
+        "panY": 0,
+        "rotateDeg": 0,
+        "shakePreset": "subtle_handheld",
+        "easing": "expoOut"
+      },
+      "transitionOut": {
+        "type": "whip_pan_left",
+        "durationFrames": 14
+      },
+      "props": {
+        "uiMode": "ig_profile_follow",
+        "themeMode": "dark",
+        "primaryPhotoSlot": "photo_avatar",
+        "secondaryPhotoSlots": ["photo_avatar", "photo_wall_2", "photo_wall_3"],
+        "titleSlot": "ig_handle",
+        "titleText": "@superstar.hq",
+        "subtitleText": "139 posts · 3.4M followers",
+        "bodyText": "Cause you know that baby I am — your biggest fan.",
+        "actionLabel": "Follow",
+        "triggerActionAtFrame": 95,
+        "accentColor": "#3E59F7",
+        "enable3DTilt": true
+      }
+    },
+    {
+      "id": "scene_2_taped_wall",
+      "module": "TAPED_WALL_WORLD_JOURNEY",
+      "startFrame": 300,
+      "durationInFrames": 420,
+      "backgroundTheme": "light",
+      "camera": {
+        "zoomFrom": 1.0,
+        "zoomTo": 1.0,
+        "panX": 0,
+        "panY": 0,
+        "rotateDeg": 0,
+        "shakePreset": "none",
+        "easing": "linear"
+      },
+      "transitionOut": {
+        "type": "camera_pan_slide",
+        "durationFrames": 14
+      },
+      "props": {
+        "photoSlots": ["photo_avatar", "photo_wall_2", "photo_wall_3", "photo_space_city"],
+        "wallColor": "#D6CCC2",
+        "tapeColor": "#E8DFD1",
+        "pinColor": "#DC2626",
+        "noteTitleSlot": "wall_title",
+        "noteTitleText": "Take 02 · Paparazzi",
+        "noteBodySlot": "wall_body",
+        "noteBodyText": "Baby there's no other superstar you know that I'll be.",
+        "showOpenScrapbook": true,
+        "motionBlurIntensity": 1.15
+      }
+    },
+    {
+      "id": "scene_3_dm_macro",
+      "module": "IG_CHAT_STORY",
+      "startFrame": 720,
+      "durationInFrames": 300,
+      "backgroundTheme": "dark",
+      "camera": {
+        "zoomFrom": 1.0,
+        "zoomTo": 1.03,
+        "panX": 0,
+        "panY": 0,
+        "rotateDeg": 0,
+        "shakePreset": "none",
+        "easing": "easeOut"
+      },
+      "transitionOut": {
+        "type": "vhs_scanline_glitch_tear",
+        "durationFrames": 14
+      },
+      "props": {
+        "mode": "dark",
+        "avatarPhotoSlot": "photo_avatar",
+        "headerTitleSlot": "ig_handle",
+        "headerTitle": "@superstar.hq",
+        "subtitle": "Active now",
+        "senderBubbleFrom": "#3E59F7",
+        "senderBubbleTo": "#4C64FF",
+        "enable3DCameraFocus": true,
+        "showKeyboardBar": true,
+        "showTypingBeforeIncoming": true,
+        "messages": [
+          {
+            "id": "p1",
+            "text": "I'll follow you until you love me",
+            "textSlotId": "dm_line_1",
+            "atFrame": 12,
+            "isSender": true
+          },
+          {
+            "id": "p2",
+            "text": "Promise I'll be kind ✨",
+            "textSlotId": "dm_line_2",
+            "atFrame": 105,
+            "isSender": false,
+            "reactionEmoji": "⚡",
+            "reactionAtFrame": 152,
+            "timeLabel": "Delivered"
+          }
+        ]
+      }
+    },
+    {
+      "id": "scene_4_orbital_laser",
+      "module": "ORBITAL_SPACE_LASER_STAGE",
+      "startFrame": 1020,
+      "durationInFrames": 360,
+      "backgroundTheme": "dark",
+      "camera": {
+        "zoomFrom": 1.0,
+        "zoomTo": 1.0,
+        "panX": 0,
+        "panY": 0,
+        "rotateDeg": 0,
+        "shakePreset": "impact_micro",
+        "easing": "expoOut"
+      },
+      "transitionOut": {
+        "type": "whip_zoom_blur",
+        "durationFrames": 14
+      },
+      "props": {
+        "photoSlot": "photo_space_city",
+        "headlineSlot": "orbital_headline",
+        "headlineText": "CHASE YOU DOWN",
+        "subtitleText": "ORBITAL SIGNAL · 16:9 CINEMA",
+        "laserColor": "#38BDF8",
+        "atmosphereColor": "#2563EB",
+        "laserStrikeAtFrame": 48,
+        "showNightCityOverlay": true,
+        "words": [
+          {
+            "text": "UNTIL YOU LOVE ME",
+            "atFrame": 140,
+            "endFrame": 345,
+            "highlight": true,
+            "animation": "char_spring_bounce",
+            "textStyle": "neon_bloom"
+          }
+        ]
+      }
+    },
+    {
+      "id": "scene_5_jj3d_finale",
+      "module": "JJ_MULTICAM_VELOCITY",
+      "startFrame": 1380,
+      "durationInFrames": 300,
+      "backgroundTheme": "dark",
+      "camera": {
+        "zoomFrom": 1.0,
+        "zoomTo": 1.0,
+        "panX": 0,
+        "panY": 0,
+        "rotateDeg": 0,
+        "shakePreset": "none",
+        "easing": "linear"
+      },
+      "transitionOut": {
+        "type": "cut",
+        "durationFrames": 0
+      },
+      "props": {
+        "photoSlots": ["photo_avatar", "photo_wall_2", "photo_wall_3"],
+        "cutFrames": [0, 31, 61, 92, 122, 153, 183, 214, 244],
+        "choreography": "whip_bounce",
+        "flashIntensity": 0.52,
+        "rgbSplitOnBeat": true,
+        "blurIntensity": 0.8,
+        "enable3DCamera": true,
+        "perspectivePx": 1200,
+        "panStrengthPx": 135,
+        "zPunchPx": 160,
+        "rotateYDeg": 15,
+        "rotateZDeg": 7,
+        "useMotionTile": true,
+        "words": [
+          {
+            "text": "DO YOU REALLY LOVE",
+            "textSlotId": "finale_word",
+            "atFrame": 16,
+            "endFrame": 288,
+            "highlight": true,
+            "animation": "tilt_slam",
+            "textStyle": "neon_bloom"
+          }
+        ]
+      }
+    }
+  ]
+}

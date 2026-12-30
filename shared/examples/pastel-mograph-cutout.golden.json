@@ -1,0 +1,294 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Pastel Pink Mograph Cutout & Morph Lyrics",
+    "width": 1080,
+    "height": 1350,
+    "fps": 60,
+    "durationInFrames": 1020,
+    "bpm": 136,
+    "beatFrames": [0, 26, 53, 79, 106, 132, 159, 185, 212, 238, 265, 291, 318, 344, 371, 397, 424, 450, 476, 503, 529, 556, 582, 609, 635, 662, 688, 715, 741, 768, 794, 821, 847, 874, 900, 926, 953, 979, 1006]
+  },
+  "theme": {
+    "lightBackground": "#FAFAFA",
+    "darkBackground": "#141418",
+    "lyricsBackground": "#FDECF2",
+    "primaryTextLight": "#FFFFFF",
+    "primaryTextDark": "#8F1D42",
+    "accentColor": "#D9386A",
+    "secondaryAccent": "#EC729C",
+    "fontHeading": "Kanit",
+    "fontBody": "Plus Jakarta Sans"
+  },
+  "artDirection": {
+    "paletteLock": {
+      "background": "#FAFAFA",
+      "primaryText": "#8F1D42",
+      "accent": "#D9386A",
+      "secondaryAccent": "#EC729C",
+      "surface": "#FADCE5"
+    },
+    "mood": "Pastel-Pink Japanese Mograph Lyrics & Monochrome Cutout Collage"
+  },
+  "globalFx": {
+    "filmGrain": 0.08,
+    "vignette": 0.14,
+    "lightLeak": "prismatic_vignette",
+    "prismaticVignette": 0.52,
+    "particles": "none",
+    "stopMotionFps": 60
+  },
+  "colorGrade": "pastel_dream",
+  "editableSlots": {
+    "photos": [
+      {
+        "slotId": "photo_hero",
+        "label": "Foto Utama Cutout",
+        "aspectHint": "portrait",
+        "defaultUrl": "/defaults/jedag-jedug/photo-2.png"
+      },
+      {
+        "slotId": "photo_strip_1",
+        "label": "Foto Strip 1",
+        "aspectHint": "landscape",
+        "defaultUrl": "/defaults/jedag-jedug/photo-1.png"
+      },
+      {
+        "slotId": "photo_strip_2",
+        "label": "Foto Strip 2",
+        "aspectHint": "landscape",
+        "defaultUrl": "/defaults/jedag-jedug/photo-3.png"
+      }
+    ],
+    "texts": [
+      {
+        "slotId": "lyric_intro",
+        "label": "Lirik Pembuka",
+        "defaultValue": "BY THE WAY"
+      },
+      {
+        "slotId": "morph_target",
+        "label": "Kata Morph Akhir",
+        "defaultValue": "fancy"
+      },
+      {
+        "slotId": "lyric_strip",
+        "label": "Judul Strip Masterpiece",
+        "defaultValue": "MASTERPIECE"
+      },
+      {
+        "slotId": "lyric_drop",
+        "label": "Hook Drop 3D JJ",
+        "defaultValue": "NATIONALITY"
+      },
+      {
+        "slotId": "lyric_outro",
+        "label": "Suku Kata Outro",
+        "defaultValue": "ATT · ENT · ION"
+      }
+    ],
+    "assets": [],
+    "audio": {
+      "slotId": "bg_audio",
+      "label": "Audio Beat Pop 136 BPM",
+      "defaultUrl": "/defaults/jedag-jedug/audio.mp3",
+      "startFromSec": 0,
+      "volume": 1
+    }
+  },
+  "scenes": [
+    {
+      "id": "scene_1_cutout_morph",
+      "module": "PASTEL_MOGRAPH_CUTOUT_LYRICS",
+      "startFrame": 0,
+      "durationInFrames": 360,
+      "backgroundTheme": "light",
+      "camera": {
+        "zoomFrom": 1.0,
+        "zoomTo": 1.04,
+        "panX": 0,
+        "panY": 0,
+        "rotateDeg": 0,
+        "shakePreset": "none",
+        "easing": "expoOut"
+      },
+      "transitionOut": {
+        "type": "horizontal_strip_slice",
+        "durationFrames": 14
+      },
+      "props": {
+        "photoSlots": ["photo_hero", "photo_strip_1", "photo_strip_2"],
+        "stageMode": "cutout_morph",
+        "gridBgColor": "#F9E2EC",
+        "gridLineColor": "#FFFFFF",
+        "silhouetteColor": "#F48FB1",
+        "morphFromWord": "nasty",
+        "morphToWord": "fancy",
+        "morphAtFrame": 120,
+        "morphWordSlot": "morph_target",
+        "showEyeCensorBar": true,
+        "censorBarText": "SHE MOVES",
+        "showCurvedArrows": true,
+        "words": [
+          {
+            "text": "BY THE WAY",
+            "textSlotId": "lyric_intro",
+            "atFrame": 8,
+            "endFrame": 112,
+            "highlight": true,
+            "animation": "char_spring_bounce",
+            "textStyle": "paper_pill"
+          },
+          {
+            "text": "THEN SHE STARTED DANCIN'",
+            "atFrame": 180,
+            "endFrame": 348,
+            "highlight": true,
+            "animation": "letter_swap_morph",
+            "textStyle": "sticker_outline"
+          }
+        ]
+      }
+    },
+    {
+      "id": "scene_2_strip_slice",
+      "module": "PASTEL_MOGRAPH_CUTOUT_LYRICS",
+      "startFrame": 360,
+      "durationInFrames": 240,
+      "backgroundTheme": "light",
+      "camera": {
+        "zoomFrom": 1.02,
+        "zoomTo": 1.0,
+        "panX": 0,
+        "panY": 0,
+        "rotateDeg": 0,
+        "shakePreset": "none",
+        "easing": "expoOut"
+      },
+      "transitionOut": {
+        "type": "whip_zoom_blur",
+        "durationFrames": 12
+      },
+      "props": {
+        "photoSlots": ["photo_hero", "photo_strip_1", "photo_strip_2"],
+        "stageMode": "strip_slice",
+        "gridBgColor": "#F9E2EC",
+        "gridLineColor": "#FFFFFF",
+        "silhouetteColor": "#F48FB1",
+        "morphFromWord": "nasty",
+        "morphToWord": "fancy",
+        "morphAtFrame": 60,
+        "showEyeCensorBar": false,
+        "showCurvedArrows": true,
+        "words": [
+          {
+            "text": "MASTERPIECE",
+            "textSlotId": "lyric_strip",
+            "atFrame": 18,
+            "endFrame": 226,
+            "highlight": true,
+            "animation": "tilt_slam",
+            "textStyle": "sticker_outline"
+          }
+        ]
+      }
+    },
+    {
+      "id": "scene_3_drop_jj3d",
+      "module": "JJ_MULTICAM_VELOCITY",
+      "startFrame": 600,
+      "durationInFrames": 240,
+      "backgroundTheme": "dark",
+      "camera": {
+        "zoomFrom": 1.0,
+        "zoomTo": 1.0,
+        "panX": 0,
+        "panY": 0,
+        "rotateDeg": 0,
+        "shakePreset": "none",
+        "easing": "linear"
+      },
+      "transitionOut": {
+        "type": "whip_pan_left",
+        "durationFrames": 12
+      },
+      "props": {
+        "photoSlots": ["photo_hero", "photo_strip_1", "photo_strip_2"],
+        "cutFrames": [0, 32, 64, 96, 128, 160, 192],
+        "choreography": "alight_4step",
+        "flashIntensity": 0.55,
+        "rgbSplitOnBeat": true,
+        "blurIntensity": 0.78,
+        "enable3DCamera": true,
+        "perspectivePx": 1150,
+        "panStrengthPx": 115,
+        "zPunchPx": 145,
+        "rotateYDeg": 14,
+        "rotateZDeg": 7,
+        "useMotionTile": true,
+        "words": [
+          {
+            "text": "NATIONALITY",
+            "textSlotId": "lyric_drop",
+            "atFrame": 12,
+            "endFrame": 124,
+            "highlight": true,
+            "animation": "tilt_slam",
+            "textStyle": "neon_bloom"
+          },
+          {
+            "text": "I WONDER IF THERE'S MORE",
+            "atFrame": 130,
+            "endFrame": 232,
+            "highlight": true,
+            "animation": "char_spring_bounce",
+            "textStyle": "solid"
+          }
+        ]
+      }
+    },
+    {
+      "id": "scene_4_micro_grid_outro",
+      "module": "PASTEL_MOGRAPH_CUTOUT_LYRICS",
+      "startFrame": 840,
+      "durationInFrames": 180,
+      "backgroundTheme": "light",
+      "camera": {
+        "zoomFrom": 1.06,
+        "zoomTo": 1.0,
+        "panX": 0,
+        "panY": 0,
+        "rotateDeg": 0,
+        "shakePreset": "none",
+        "easing": "easeOut"
+      },
+      "transitionOut": {
+        "type": "cut",
+        "durationFrames": 0
+      },
+      "props": {
+        "photoSlots": ["photo_hero", "photo_strip_1", "photo_strip_2"],
+        "stageMode": "micro_grid_outro",
+        "gridBgColor": "#F9E2EC",
+        "gridLineColor": "#FFFFFF",
+        "silhouetteColor": "#F48FB1",
+        "morphFromWord": "nasty",
+        "morphToWord": "fancy",
+        "morphAtFrame": 60,
+        "showEyeCensorBar": false,
+        "showCurvedArrows": false,
+        "words": [
+          {
+            "text": "ATT · ENT · ION",
+            "textSlotId": "lyric_outro",
+            "atFrame": 24,
+            "endFrame": 174,
+            "highlight": true,
+            "animation": "fade_tracking_expand",
+            "textStyle": "paper_pill"
+          }
+        ]
+      }
+    }
+  ]
+}

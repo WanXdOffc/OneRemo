@@ -1,6 +1,10 @@
 import React, { useId } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
 import { computeBeatPhysics } from "./physics";
+import {
+  PersistentPlayerBadgeOverlay,
+  PrismaticRainbowVignette,
+} from "./Batch01Primitives";
 import { StopMotionWrapper } from "./StopMotionWrapper";
 import type {
   BorderFrameStylePreset,
@@ -340,6 +344,30 @@ const ParticlesOverlay: React.FC<{
           );
         }
 
+        if (preset === "sky_mist") {
+          const x = ((s1 * width + t * (16 + s3 * 22)) % (width + 260)) - 130;
+          const y = ((s2 * height + Math.sin(t * 0.6 + idx) * 28) % height + height) % height;
+          const size = 90 + s4 * 140;
+          const opacity = 0.08 + (Math.sin(t * 0.7 + idx) * 0.5 + 0.5) * 0.14;
+          return (
+            <div
+              key={idx}
+              style={{
+                position: "absolute",
+                width: size * 1.6,
+                height: size,
+                borderRadius: "50%",
+                background:
+                  "radial-gradient(ellipse, rgba(255,255,255,0.72) 0%, rgba(230,244,255,0.28) 52%, rgba(255,255,255,0) 78%)",
+                filter: "blur(14px)",
+                opacity,
+                transform: `translate3d(${(x - size * 0.8).toFixed(1)}px, ${(y - size * 0.5).toFixed(1)}px, 0)`,
+                willChange: "transform",
+              }}
+            />
+          );
+        }
+
         // rain_streaks
         const x = ((s1 * width - t * 140) % width + width) % width;
         const y = ((s2 * height + t * (620 + s3 * 360)) % height + height) % height;
@@ -529,6 +557,48 @@ const BorderFrameOverlay: React.FC<{
     );
   }
 
+  if (stylePreset === "doodle_torn_dark") {
+    const pad = Math.round(minSide * 0.035);
+    const cornerSize = Math.round(minSide * 0.18);
+    return (
+      <AbsoluteFill style={{ pointerEvents: "none" }}>
+        {/* Double editorial hairline border */}
+        <div
+          style={{
+            position: "absolute",
+            inset: pad,
+            border: "4px solid rgba(255,245,248,0.92)",
+            boxShadow: "0 0 0 2px rgba(24,24,27,0.72)",
+          }}
+        />
+        {/* Jagged dark torn-paper corner triangles */}
+        <svg
+          width={width}
+          height={height}
+          viewBox={`0 0 ${width} ${height}`}
+          style={{ position: "absolute", inset: 0 }}
+        >
+          <polygon
+            points={`0,0 ${cornerSize},0 ${cornerSize * 0.74},${cornerSize * 0.24} ${cornerSize * 0.34},${cornerSize * 0.52} 0,${cornerSize}`}
+            fill="#141418"
+          />
+          <polygon
+            points={`${width},0 ${width - cornerSize},0 ${width - cornerSize * 0.72},${cornerSize * 0.26} ${width - cornerSize * 0.32},${cornerSize * 0.55} ${width},${cornerSize}`}
+            fill="#141418"
+          />
+          <polygon
+            points={`0,${height} ${cornerSize},${height} ${cornerSize * 0.7},${height - cornerSize * 0.26} ${cornerSize * 0.28},${height - cornerSize * 0.56} 0,${height - cornerSize}`}
+            fill="#141418"
+          />
+          <polygon
+            points={`${width},${height} ${width - cornerSize},${height} ${width - cornerSize * 0.68},${height - cornerSize * 0.24} ${width - cornerSize * 0.3},${height - cornerSize * 0.52} ${width},${height - cornerSize}`}
+            fill="#141418"
+          />
+        </svg>
+      </AbsoluteFill>
+    );
+  }
+
   // crt_bezel: Curved retro CRT monitor housing
   const bezel = Math.round(minSide * 0.038);
   return (
@@ -585,6 +655,8 @@ export const GlobalOverlayLayer: React.FC<GlobalOverlayLayerProps> = ({
   const chromaticBeatBoost = clamp01(globalFx?.chromaticBeatBoost);
   const borderFrameStyle: BorderFrameStylePreset =
     globalFx?.borderFrameStyle ?? "none";
+  const prismaticVignette = clamp01(globalFx?.prismaticVignette);
+  const persistentPlayerBadge = globalFx?.persistentPlayerBadge;
 
   const hasColorGrade = colorGrade !== "none";
   const hasStopMotion = stopMotionFps < 60;
@@ -602,7 +674,9 @@ export const GlobalOverlayLayer: React.FC<GlobalOverlayLayerProps> = ({
     paperFoldCrease > 0 ||
     halftoneOverlay > 0 ||
     chromaticBeatBoost > 0 ||
-    borderFrameStyle !== "none";
+    borderFrameStyle !== "none" ||
+    prismaticVignette > 0 ||
+    Boolean(persistentPlayerBadge);
 
   if (!hasColorGrade && !hasAnyFx) {
     return <>{children}</>;
@@ -742,7 +816,16 @@ export const GlobalOverlayLayer: React.FC<GlobalOverlayLayerProps> = ({
       />
 
       {/* 5. Light Leaks (screen blend) */}
-      <LightLeakOverlay preset={lightLeak} frame={frame} fps={fps} />
+      {lightLeak === "prismatic_vignette" ? (
+        <PrismaticRainbowVignette intensity={0.82} />
+      ) : (
+        <LightLeakOverlay preset={lightLeak} frame={frame} fps={fps} />
+      )}
+
+      {/* 5b. Dedicated Prismatic Rainbow Vignette slider */}
+      {prismaticVignette > 0 && lightLeak !== "prismatic_vignette" && (
+        <PrismaticRainbowVignette intensity={prismaticVignette} />
+      )}
 
       {/* 6. CRT Scanlines */}
       {scanlines > 0 && (
@@ -855,6 +938,15 @@ export const GlobalOverlayLayer: React.FC<GlobalOverlayLayerProps> = ({
         fps={fps}
         uid={cleanId}
       />
+
+      {/* 11. Persistent Music / Social Player Badge */}
+      {persistentPlayerBadge && (
+        <PersistentPlayerBadgeOverlay
+          title={persistentPlayerBadge.title}
+          handle={persistentPlayerBadge.handle}
+          accentColor={persistentPlayerBadge.accentColor}
+        />
+      )}
     </AbsoluteFill>
   );
 };

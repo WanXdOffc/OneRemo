@@ -69,6 +69,7 @@ GLOBAL_POST_FX_SLIDERS: tuple[str, ...] = (
     "halftoneOverlay",
     "paperTexture",
     "paperFoldCrease",
+    "prismaticVignette",
 )
 
 # Hard-blocked photo-dependent modules when photo_count == 0 or user requests Pure-Lyrics / Kinetic Typography mode
@@ -86,12 +87,20 @@ PHOTO_BLOCKED_MODULES: frozenset[str] = frozenset(
         "DUOTONE_VINYL_CUTOUT",
         "AIRMAIL_AIRPLANE_REVEAL",
         "POSTAGE_STAMP_LETTER_FINALE",
+        "HEAVENLY_PARALLAX_COLLAGE",
+        "PASTEL_MOGRAPH_CUTOUT_LYRICS",
+        "DOODLE_FRAME_STICKER_JJ",
+        "TAPED_WALL_WORLD_JOURNEY",
     }
 )
 
 # Prioritized pure-typography & 3D world-camera modules for Zero-Photo / Pure-Lyrics mode
 PURE_TYPOGRAPHY_MODULES: tuple[str, ...] = (
     "FREEFORM_MOTION_CANVAS",
+    "CLOUD_TYPO_STAGE",
+    "ORBITAL_SPACE_LASER_STAGE",
+    "IG_CHAT_STORY",
+    "SOCIAL_UI_MULTIAPP_STORY",
     "SYNCED_LYRICS_VIEW",
     "KINETIC_TYPO_SOLO",
     "RIBBON_PATH_TYPOGRAPHY",
@@ -391,6 +400,71 @@ SCENE_MODULE_REGISTRY: dict[str, SceneModuleSpec] = {
         recommended_shake="none",
         recommended_transition="cross_fade",
     ),
+    # --- E. Pack D — Batch 01 Reference Replication Modules (8 Modules) ---
+    "CLOUD_TYPO_STAGE": SceneModuleSpec(
+        module="CLOUD_TYPO_STAGE",
+        group="Dreamy Sky & Volumetric Cloud (Pack D)",
+        best_for="Volumetric 3D fluffy cumulus cloud typography (`Bagel Fat One` + SVG turbulence/displacement/inner shadow) over animated sky with sunbeams, birds, and delicate `Allura` cursive script.",
+        props_summary="{ headlineSlot?, headlineText, scriptOverlaySlot?, scriptOverlayText?, subtitleSlot?, subtitleText?, skyStyle [cobalt_dream|sunset_peach|twilight_lavender|morning_pastel], cloudTintColor, cloudShadowColor, scriptColor, puffiness, showSunbeams, showCloudBirds, words[] }",
+        recommended_shake="dreamy_float",
+        recommended_transition="meadow_cloud_parting",
+    ),
+    "IG_CHAT_STORY": SceneModuleSpec(
+        module="IG_CHAT_STORY",
+        group="Authentic Social UI & Storytelling (Pack D)",
+        best_for="Authentic Instagram DM chat story (dark & light mode) with top nav bar, avatar + green dot, IG gradient sender bubbles, emoji reactions, 3-dot typing indicator, mini photo/Reel cards, and 3D camera bubble focus.",
+        props_summary="{ mode [dark|light], avatarPhotoSlot?, headerTitleSlot?, headerTitle, subtitleSlot?, subtitle, senderBubbleFrom, senderBubbleTo, enable3DCameraFocus, showKeyboardBar, showTypingBeforeIncoming, messages[{text, textSlotId?, atFrame, isSender, reactionEmoji?, reactionAtFrame?, photoSlotId?, isReelPreview?, reelCaption?, timeLabel?}] }",
+        recommended_shake="none",
+        recommended_transition="slide_up",
+    ),
+    "HEAVENLY_PARALLAX_COLLAGE": SceneModuleSpec(
+        module="HEAVENLY_PARALLAX_COLLAGE",
+        group="Dreamy Sky & Volumetric Cloud (Pack D)",
+        best_for="5-plane 3D WorldCamera parallax heavenly collage with cobalt sky, fluted Grecian marble columns, arched golden portrait cutout, soaring white doves, peach mist, golden monstera, and prismatic rainbow vignette.",
+        props_summary="{ subjectPhotoSlot, bgPhotoSlot?, headlineSlot?, headlineText?, scriptCaptionSlot?, scriptCaptionText?, skyColorTop, skyColorBottom, mistColor, goldAccentColor, showPillars, showDoves, showMonsteraGold, showPrismaticVignette, words[] }",
+        recommended_shake="dreamy_float",
+        recommended_transition="meadow_cloud_parting",
+    ),
+    "PASTEL_MOGRAPH_CUTOUT_LYRICS": SceneModuleSpec(
+        module="PASTEL_MOGRAPH_CUTOUT_LYRICS",
+        group="Pastel Mograph & Kawaii Collage (Pack D)",
+        best_for="Pastel-pink grid motion graphics with curved SVG arrows, B&W cutout + pink silhouette echo + EyeCensorBar, PerCharWordMorph ('berbeda'->'bersama'), 3-strip photo slice, and 3x3 micro-grid outro.",
+        props_summary="{ photoSlots[min 1], stageMode [cutout_morph|strip_slice|micro_grid_outro|combined], gridBgColor, gridLineColor, silhouetteColor, morphFromWord, morphToWord, morphAtFrame, morphWordSlot?, showEyeCensorBar, censorBarText, showCurvedArrows, words[] }",
+        recommended_shake="none",
+        recommended_transition="horizontal_strip_slice",
+    ),
+    "SOCIAL_UI_MULTIAPP_STORY": SceneModuleSpec(
+        module="SOCIAL_UI_MULTIAPP_STORY",
+        group="Authentic Social UI & Storytelling (Pack D)",
+        best_for="3D macro multi-app UI storytelling: IG Profile Follow, IG Notes/Feed/Story, iOS Reminder Dialog, TikTok Comment Reply, iOS Calendar Scroll, Spotify Green Lyrics, and Spotify Now Playing.",
+        props_summary="{ uiMode [ig_notes_search|ig_profile_follow|ios_reminder_dialog|ig_story_carousel|ig_feed_post|tiktok_comment_reply|ios_calendar_scroll|spotify_green_lyrics|spotify_now_playing], themeMode [dark|light], primaryPhotoSlot?, secondaryPhotoSlots[], titleSlot?, titleText, subtitleSlot?, subtitleText, bodySlot?, bodyText, actionLabel, triggerActionAtFrame, accentColor, enable3DTilt, words[] }",
+        recommended_shake="dreamy_float",
+        recommended_transition="swirl_spin_blur",
+    ),
+    "DOODLE_FRAME_STICKER_JJ": SceneModuleSpec(
+        module="DOODLE_FRAME_STICKER_JJ",
+        group="Pastel Mograph & Kawaii Collage (Pack D)",
+        best_for="Double-bordered pastel/mauve card over 15fps stop-motion B&W doodle wallpaper + jagged dark corners + inner 3D JJ bounce + Kawaii face doodles + rotating CircularOrbitTextRing + die-cut sticker lyrics.",
+        props_summary="{ photoSlots[min 1], cutFrames[], frameBgColor, innerBorderColor, cornerAccentColor, stickerOutlineColor, stopMotionFps, showFaceDoodles, showOrbitTextRing, orbitRingText, words[] }",
+        recommended_shake="none",
+        recommended_transition="whip_zoom_blur",
+    ),
+    "TAPED_WALL_WORLD_JOURNEY": SceneModuleSpec(
+        module="TAPED_WALL_WORLD_JOURNEY",
+        group="3D World Camera & Cosmic (Pack D)",
+        best_for="Warm textured plaster gallery wall with taped photo prints, red pushpins, and open scrapbook card explored via `<WorldCamera>` whip-pans with velocity directional motion blur.",
+        props_summary="{ photoSlots[1..6], wallColor, tapeColor, pinColor, noteTitleSlot?, noteTitleText, noteBodySlot?, noteBodyText, showOpenScrapbook, motionBlurIntensity, words[] }",
+        recommended_shake="none",
+        recommended_transition="camera_pan_slide",
+    ),
+    "ORBITAL_SPACE_LASER_STAGE": SceneModuleSpec(
+        module="ORBITAL_SPACE_LASER_STAGE",
+        group="3D World Camera & Cosmic (Pack D)",
+        best_for="Curved Earth horizon in starfield space with electric atmospheric limb glow, animated blue SVG orbital laser strike + shockwaves, night-city dive overlay, and 3D tilted kinetic lyrics.",
+        props_summary="{ photoSlot?, headlineSlot?, headlineText, subtitleSlot?, subtitleText?, laserColor, atmosphereColor, laserStrikeAtFrame, showNightCityOverlay, words[] }",
+        recommended_shake="impact_micro",
+        recommended_transition="vhs_scanline_glitch_tear",
+    ),
 }
 
 # Dynamic in-memory registry of Admin-forged modules promoted to AI (`PUBLISHED_FOR_AI` / `PUBLISHED_STORE`)
@@ -503,9 +577,11 @@ CURATED_FONT_GROUPS: dict[str, dict[str, Any]] = {
             "Homemade Apple",
             "Dancing Script",
             "Satisfy",
+            "Allura",
+            "Sacramento",
         ],
-        "vibe": "Scrapbook collage notes, Polaroid captions, personal diary/Apple Notes accents, warm analog film captions.",
-        "pair_with": "Cormorant Garamond / Instrument Serif / DM Sans",
+        "vibe": "Scrapbook collage notes, Polaroid captions, dreamy fine script overlays (Allura/Sacramento), personal diary/Apple Notes accents.",
+        "pair_with": "Bagel Fat One / Cormorant Garamond / Instrument Serif / DM Sans",
     },
     "Tech, Coding, HUD & Cyber": {
         "fonts": [
@@ -529,9 +605,11 @@ CURATED_FONT_GROUPS: dict[str, dict[str, Any]] = {
             "Fredoka",
             "Titan One",
             "Modak",
+            "Bagel Fat One",
+            "Lilita One",
         ],
-        "vibe": "Pop-art lyric stickers, groovy retro collage, bubbly die-cut captions, warm nostalgic titles.",
-        "pair_with": "Fredoka / Sora / DM Sans",
+        "vibe": "Volumetric fluffy cloud text (Bagel Fat One), kawaii die-cut sticker lyrics (Lilita One), pop-art lyric stickers, bubbly captions.",
+        "pair_with": "Allura / Fredoka / Sora / DM Sans",
     },
     "Comic, Stamp & Impact Bold": {
         "fonts": [
@@ -543,8 +621,9 @@ CURATED_FONT_GROUPS: dict[str, dict[str, Any]] = {
             "Permanent Marker",
             "Rock Salt",
             "Special Elite",
+            "Luckiest Guy",
         ],
-        "vibe": "Comic sunburst callouts, grunge rubber stamps, marker scribbles, typewriter zine labels.",
+        "vibe": "Comic sunburst callouts, grunge rubber stamps, playful bold impact stickers (Luckiest Guy), marker scribbles.",
         "pair_with": "Special Elite / Space Mono / Rubik",
     },
     "Expressive Serif Italic & Magazine": {
@@ -560,8 +639,8 @@ CURATED_FONT_GROUPS: dict[str, dict[str, Any]] = {
         "pair_with": "Archivo / Lexend / DM Sans",
     },
     "Clean Geometric & Modern Kinetic": {
-        "fonts": ["Sora", "Archivo", "Lexend", "Rubik"],
-        "vibe": "Ultra-clean geometric headlines, punchy kinetic subtitles, modern mixed-media UI.",
+        "fonts": ["Sora", "Archivo", "Lexend", "Rubik", "Kanit"],
+        "vibe": "Ultra-clean geometric headlines, punchy italic kinetic lyrics (Kanit), modern mixed-media UI.",
         "pair_with": "Fraunces / JetBrains Mono / Bangers",
     },
 }
@@ -590,6 +669,10 @@ TRANSITION_DESCRIPTIONS: dict[str, str] = {
     "whip_zoom_blur": "Extreme high-speed center zoom punch with peak radial/directional SVG blur mid-transition.",
     "comic_wipe_diagonal": "Angled diagonal comic wipe accented with multi-color comic speed stripes.",
     "camera_pan_slide": "Seamless continuous camera glide panning across a single shared large paper board.",
+    "swirl_spin_blur": "Vortex 360-deg spin with heavy radial motion blur (signature for social UI & kinetic reels).",
+    "meadow_cloud_parting": "Dreamy center-parting cloud/meadow reveal with soft sunlit mist glow (signature for Cloud Typo & Heavenly Collage).",
+    "vhs_scanline_glitch_tear": "Heavy analog VHS tracking bar & horizontal chromatic scanline tear (signature for Orbital Space & retro transitions).",
+    "horizontal_strip_slice": "3 staggered horizontal slices wiping cleanly across the canvas (signature for Pastel Mograph Cutout).",
 }
 
 

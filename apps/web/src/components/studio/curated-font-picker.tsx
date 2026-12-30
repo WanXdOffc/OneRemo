@@ -50,6 +50,8 @@ export const CURATED_FONT_GROUPS: { label: string; fonts: CuratedFont[] }[] = [
       "Homemade Apple",
       "Dancing Script",
       "Satisfy",
+      "Allura",
+      "Sacramento",
     ],
   },
   {
@@ -74,6 +76,8 @@ export const CURATED_FONT_GROUPS: { label: string; fonts: CuratedFont[] }[] = [
       "Fredoka",
       "Titan One",
       "Modak",
+      "Bagel Fat One",
+      "Lilita One",
     ],
   },
   {
@@ -87,6 +91,7 @@ export const CURATED_FONT_GROUPS: { label: string; fonts: CuratedFont[] }[] = [
       "Permanent Marker",
       "Rock Salt",
       "Special Elite",
+      "Luckiest Guy",
     ],
   },
   {
@@ -102,7 +107,7 @@ export const CURATED_FONT_GROUPS: { label: string; fonts: CuratedFont[] }[] = [
   },
   {
     label: "Clean Geometric & Modern Kinetic",
-    fonts: ["Sora", "Archivo", "Lexend", "Rubik"],
+    fonts: ["Sora", "Archivo", "Lexend", "Rubik", "Kanit"],
   },
 ];
 
@@ -204,7 +209,7 @@ export function CuratedFontPicker({
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Cari 58 font..."
+              placeholder="Cari 64 font..."
               autoFocus
               className="w-full bg-transparent text-[11px] text-[#ECEEF2] placeholder:text-[#7C8394] focus:outline-none"
             />

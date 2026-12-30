@@ -7,3 +7,9 @@
 [render-worker] Listening on BullMQ queue "remotion-render" (API=http://localhost:8000)
 [render-worker] Remotion bundle progress: 100%
 [render-worker] Remotion bundle cached in 3.5s -> C:\Users\iketu\AppData\Local\Temp\remotion-webpack-bundle-WivGzQ
+8:25:07 AM [tsx] change in ./..\..\packages\remotion\src\schema.ts Restarting...
+[render-worker] Bundling Remotion entry: C:\Users\iketu\OneDrive\Desktop\_Project\OneRemo\packages\remotion\src\entry.ts
+[render-worker] Fast Still Critic HTTP server listening on http://127.0.0.1:8010/internal/render-stills
+[render-worker] Listening on BullMQ queue "remotion-render" (API=http://localhost:8000)
+[render-worker] Remotion bundle progress: 100%
+[render-worker] Remotion bundle cached in 5.6s -> C:\Users\iketu\AppData\Local\Temp\remotion-webpack-bundle-u1zKC0

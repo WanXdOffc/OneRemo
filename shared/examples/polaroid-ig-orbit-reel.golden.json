@@ -1,0 +1,262 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Polaroid & IG Orbit Reel — Playful Comic Loop",
+    "width": 1080,
+    "height": 1080,
+    "fps": 60,
+    "durationInFrames": 1260,
+    "bpm": 112,
+    "beatFrames": [0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448, 480, 512, 544, 576, 608, 640, 672, 704, 736, 768, 800, 832, 864, 896, 928, 960, 992, 1024, 1056, 1088, 1120, 1152, 1184, 1216, 1248]
+  },
+  "theme": {
+    "lightBackground": "#FFFFFF",
+    "darkBackground": "#111318",
+    "lyricsBackground": "#F8F8FA",
+    "primaryTextLight": "#FFFFFF",
+    "primaryTextDark": "#1D1F23",
+    "accentColor": "#F4A922",
+    "secondaryAccent": "#C73E4B",
+    "fontHeading": "Luckiest Guy",
+    "fontBody": "Inter"
+  },
+  "artDirection": {
+    "paletteLock": {
+      "background": "#FFFFFF",
+      "primaryText": "#1D1F23",
+      "accent": "#F4A922",
+      "secondaryAccent": "#C73E4B",
+      "surface": "#111318"
+    },
+    "mood": "SoundCloud-Badge Playful Polaroid, IG Feed Dark & Chunky Comic Lyrics"
+  },
+  "globalFx": {
+    "filmGrain": 0.08,
+    "vignette": 0.12,
+    "lightLeak": "none",
+    "particles": "none",
+    "stopMotionFps": 60,
+    "persistentPlayerBadge": {
+      "title": "Beautiful",
+      "handle": "@oneremo.studio",
+      "accentColor": "#F4A922"
+    }
+  },
+  "colorGrade": "warm_kodak",
+  "editableSlots": {
+    "photos": [
+      {
+        "slotId": "photo_1",
+        "label": "Foto Polaroid 1",
+        "aspectHint": "square",
+        "defaultUrl": "/defaults/jedag-jedug/photo-2.png"
+      },
+      {
+        "slotId": "photo_2",
+        "label": "Foto Polaroid 2",
+        "aspectHint": "square",
+        "defaultUrl": "/defaults/jedag-jedug/photo-1.png"
+      },
+      {
+        "slotId": "photo_3",
+        "label": "Foto Polaroid 3",
+        "aspectHint": "square",
+        "defaultUrl": "/defaults/jedag-jedug/photo-3.png"
+      }
+    ],
+    "texts": [
+      {
+        "slotId": "polaroid_title",
+        "label": "Judul Polaroid",
+        "defaultValue": "Angel"
+      },
+      {
+        "slotId": "polaroid_sub",
+        "label": "Subjudul Polaroid",
+        "defaultValue": "BEAUTIFUL · SIDE A"
+      },
+      {
+        "slotId": "ig_handle",
+        "label": "Username IG Post",
+        "defaultValue": "@angel.archive"
+      },
+      {
+        "slotId": "ig_caption",
+        "label": "Caption IG Post",
+        "defaultValue": "love your imperfections — every single frame."
+      },
+      {
+        "slotId": "comic_hook_1",
+        "label": "Lirik Komik 1",
+        "defaultValue": "TOMORROW COMES"
+      },
+      {
+        "slotId": "comic_hook_2",
+        "label": "Lirik Komik 2",
+        "defaultValue": "GOES BEFORE YOU KNOW"
+      }
+    ],
+    "assets": [],
+    "audio": {
+      "slotId": "bg_audio",
+      "label": "Audio Playful 112 BPM",
+      "defaultUrl": "/defaults/negoro-angin/sample-bgm.mp3",
+      "startFromSec": 0,
+      "volume": 1
+    }
+  },
+  "scenes": [
+    {
+      "id": "scene_1_polaroid_intro",
+      "module": "POLAROID_TABLE_SHOWCASE",
+      "startFrame": 0,
+      "durationInFrames": 300,
+      "backgroundTheme": "light",
+      "camera": {
+        "zoomFrom": 1.0,
+        "zoomTo": 1.06,
+        "panX": 0,
+        "panY": 0,
+        "rotateDeg": 0,
+        "shakePreset": "dreamy_float",
+        "easing": "expoOut"
+      },
+      "transitionOut": {
+        "type": "whip_zoom_blur",
+        "durationFrames": 12
+      },
+      "props": {
+        "surfaceStyle": "linen_light",
+        "photoSlots": ["photo_1", "photo_2", "photo_3"],
+        "centerPhotoSlot": "photo_1",
+        "centerTitleSlot": "polaroid_title",
+        "centerSubtitleSlot": "polaroid_sub",
+        "polaroidCaptions": ["golden light", "sunday coffee", "pure angel"],
+        "sunlightIntensity": 0.48
+      }
+    },
+    {
+      "id": "scene_2_ig_feed_post",
+      "module": "SOCIAL_UI_MULTIAPP_STORY",
+      "startFrame": 300,
+      "durationInFrames": 300,
+      "backgroundTheme": "dark",
+      "camera": {
+        "zoomFrom": 1.0,
+        "zoomTo": 1.04,
+        "panX": 0,
+        "panY": 0,
+        "rotateDeg": 0,
+        "shakePreset": "subtle_handheld",
+        "easing": "easeOut"
+      },
+      "transitionOut": {
+        "type": "swirl_spin_blur",
+        "durationFrames": 16
+      },
+      "props": {
+        "uiMode": "ig_feed_post",
+        "themeMode": "dark",
+        "primaryPhotoSlot": "photo_2",
+        "secondaryPhotoSlots": ["photo_1", "photo_2", "photo_3"],
+        "titleSlot": "ig_handle",
+        "titleText": "@angel.archive",
+        "subtitleText": "147K likes · 1,807 comments",
+        "bodySlot": "ig_caption",
+        "bodyText": "love your imperfections — every single frame.",
+        "actionLabel": "Follow",
+        "triggerActionAtFrame": 90,
+        "accentColor": "#F4A922",
+        "enable3DTilt": true
+      }
+    },
+    {
+      "id": "scene_3_orbit_ring",
+      "module": "DOODLE_FRAME_STICKER_JJ",
+      "startFrame": 600,
+      "durationInFrames": 300,
+      "backgroundTheme": "light",
+      "camera": {
+        "zoomFrom": 1.0,
+        "zoomTo": 1.0,
+        "panX": 0,
+        "panY": 0,
+        "rotateDeg": 0,
+        "shakePreset": "none",
+        "easing": "linear"
+      },
+      "transitionOut": {
+        "type": "swirl_spin_blur",
+        "durationFrames": 16
+      },
+      "props": {
+        "photoSlots": ["photo_1", "photo_3", "photo_2"],
+        "cutFrames": [0, 64, 128, 192, 256],
+        "frameBgColor": "#FAF6F0",
+        "innerBorderColor": "#FFFFFF",
+        "cornerAccentColor": "#C73E4B",
+        "stickerOutlineColor": "#FFFFFF",
+        "stopMotionFps": 15,
+        "showFaceDoodles": false,
+        "showOrbitTextRing": true,
+        "orbitRingText": "ANGEL · BEAUTIFUL · ",
+        "words": [
+          {
+            "text": "BEAUTIFUL!",
+            "atFrame": 16,
+            "endFrame": 286,
+            "highlight": true,
+            "animation": "char_spring_bounce",
+            "textStyle": "sticker_outline"
+          }
+        ]
+      }
+    },
+    {
+      "id": "scene_4_comic_lyrics",
+      "module": "KINETIC_TYPO_SOLO",
+      "startFrame": 900,
+      "durationInFrames": 360,
+      "backgroundTheme": "light",
+      "camera": {
+        "zoomFrom": 1.02,
+        "zoomTo": 1.0,
+        "panX": 0,
+        "panY": 0,
+        "rotateDeg": 0,
+        "shakePreset": "impact_micro",
+        "easing": "expoOut"
+      },
+      "transitionOut": {
+        "type": "cut",
+        "durationFrames": 0
+      },
+      "props": {
+        "layout": "center_stack",
+        "visualStyle": "editorial",
+        "echoSubtitle": "LOVE YOUR IMPERFECTIONS",
+        "showBottomWaveform": true,
+        "words": [
+          {
+            "text": "TOMORROW COMES",
+            "textSlotId": "comic_hook_1",
+            "atFrame": 14,
+            "endFrame": 175,
+            "highlight": true,
+            "animation": "char_spring_bounce",
+            "textStyle": "sticker_outline"
+          },
+          {
+            "text": "GOES BEFORE YOU KNOW",
+            "textSlotId": "comic_hook_2",
+            "atFrame": 182,
+            "endFrame": 350,
+            "highlight": true,
+            "animation": "wave_bounce",
+            "textStyle": "comic_bubble"
+          }
+        ]
+      }
+    }
+  ]
+}

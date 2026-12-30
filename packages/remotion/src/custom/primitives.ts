@@ -54,6 +54,18 @@ import {
   WorldCamera,
   WorldNode,
 } from "../effects/WorldCamera";
+import { JJ3DCameraRig, evaluateJJ3DCameraAtFrame } from "../effects/JJ3DCameraRig";
+import { CloudTextFX, VolumetricSkyBackdrop } from "../effects/CloudTextFX";
+import {
+  CircularOrbitTextRing,
+  EyeCensorBar,
+  KawaiiFaceDoodleOverlay,
+  LetterHolePhotoMask,
+  PageCurlPhotoCard,
+  PerCharWordMorph,
+  PersistentPlayerBadgeOverlay,
+  PrismaticRainbowVignette,
+} from "../effects/Batch01Primitives";
 import {
   CollageTextRenderer,
   ComicBubbleText,
@@ -120,6 +132,20 @@ export const ONEREMO_PRIMITIVES = {
   RubberStampText,
   StickerOutlineText,
   UnderlineScribbleText,
+
+  // Batch 01 Primitives (3D JJ Rig, Volumetric Cloud Text, Social & Collage FX)
+  JJ3DCameraRig,
+  evaluateJJ3DCameraAtFrame,
+  CloudTextFX,
+  VolumetricSkyBackdrop,
+  PrismaticRainbowVignette,
+  PerCharWordMorph,
+  CircularOrbitTextRing,
+  LetterHolePhotoMask,
+  PageCurlPhotoCard,
+  PersistentPlayerBadgeOverlay,
+  KawaiiFaceDoodleOverlay,
+  EyeCensorBar,
 } as const;
 
 export type OneRemoPrimitivesModule = typeof ONEREMO_PRIMITIVES;

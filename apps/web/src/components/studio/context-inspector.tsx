@@ -55,6 +55,10 @@ const TRANSITION_OPTIONS: { value: TransitionType; label: string }[] = [
   { value: "whip_zoom_blur", label: "Whip Zoom Blur" },
   { value: "comic_wipe_diagonal", label: "Comic Wipe Diagonal" },
   { value: "camera_pan_slide", label: "Camera Pan Slide" },
+  { value: "swirl_spin_blur", label: "Swirl Spin Blur" },
+  { value: "meadow_cloud_parting", label: "Meadow Cloud Parting" },
+  { value: "vhs_scanline_glitch_tear", label: "VHS Scanline Glitch Tear" },
+  { value: "horizontal_strip_slice", label: "Horizontal Strip Slice" },
 ];
 
 const SHAKE_PRESET_OPTIONS: { value: ShakePreset; label: string }[] = [

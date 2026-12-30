@@ -1,0 +1,361 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Multi-App 3D Social Story — December DM & Spotify",
+    "width": 1080,
+    "height": 1080,
+    "fps": 60,
+    "durationInFrames": 1800,
+    "bpm": 136,
+    "beatFrames": [0, 26, 53, 79, 106, 132, 159, 185, 212, 238, 265, 291, 318, 344, 371, 397, 424, 450, 476, 503, 529, 556, 582, 609, 635, 662, 688, 715, 741, 768, 794, 821, 847, 874, 900, 926, 953, 979, 1006, 1032, 1059, 1085, 1112, 1138, 1165, 1191, 1218, 1244, 1271, 1297, 1324, 1350, 1376, 1403, 1429, 1456, 1482, 1509, 1535, 1562, 1588, 1615, 1641, 1668, 1694, 1721, 1747, 1774]
+  },
+  "theme": {
+    "lightBackground": "#F7F8FA",
+    "darkBackground": "#0B0C10",
+    "lyricsBackground": "#121216",
+    "primaryTextLight": "#F5F6F8",
+    "primaryTextDark": "#111318",
+    "accentColor": "#5E54F3",
+    "secondaryAccent": "#1DB954",
+    "fontHeading": "Inter",
+    "fontBody": "Plus Jakarta Sans"
+  },
+  "artDirection": {
+    "paletteLock": {
+      "background": "#0B0C10",
+      "primaryText": "#F5F6F8",
+      "accent": "#5E54F3",
+      "secondaryAccent": "#1DB954",
+      "surface": "#1C1E26"
+    },
+    "mood": "Late-Night Multi-App 3D UI Storytelling (IG DM, iOS Reminder, Calendar, Notes, Spotify)"
+  },
+  "globalFx": {
+    "filmGrain": 0.12,
+    "vignette": 0.24,
+    "lightLeak": "none",
+    "particles": "none",
+    "stopMotionFps": 60
+  },
+  "colorGrade": "cool_cinema",
+  "editableSlots": {
+    "photos": [
+      {
+        "slotId": "avatar_profile",
+        "label": "Foto Avatar Profil IG",
+        "aspectHint": "square",
+        "defaultUrl": "/defaults/jedag-jedug/photo-1.png"
+      },
+      {
+        "slotId": "memory_photo_1",
+        "label": "Foto Kenangan di Chat & Notes",
+        "aspectHint": "square",
+        "defaultUrl": "/defaults/jedag-jedug/photo-2.png"
+      },
+      {
+        "slotId": "album_cover",
+        "label": "Cover Lagu Spotify",
+        "aspectHint": "square",
+        "defaultUrl": "/defaults/negoro-angin/photo-cover.jpg"
+      }
+    ],
+    "texts": [
+      {
+        "slotId": "ig_username",
+        "label": "Username Instagram",
+        "defaultValue": "december.notes"
+      },
+      {
+        "slotId": "dm_msg_1",
+        "label": "Pesan DM 1",
+        "defaultValue": "Only in my darkest moments..."
+      },
+      {
+        "slotId": "dm_msg_2",
+        "label": "Pesan DM 2 (Balasan)",
+        "defaultValue": "I still think about this December."
+      },
+      {
+        "slotId": "reminder_title",
+        "label": "Judul iOS Reminder",
+        "defaultValue": "Gone Without a Sound"
+      },
+      {
+        "slotId": "notes_date",
+        "label": "Tanggal Apple Notes",
+        "defaultValue": "December 28 · 01:42"
+      },
+      {
+        "slotId": "notes_title",
+        "label": "Judul Catatan",
+        "defaultValue": "This December"
+      },
+      {
+        "slotId": "spotify_song",
+        "label": "Judul Lagu Spotify",
+        "defaultValue": "This December"
+      },
+      {
+        "slotId": "spotify_lyric",
+        "label": "Lirik Spotify Hijau",
+        "defaultValue": "I'm alright if you're alright, and I'm okay if you're okay."
+      },
+      {
+        "slotId": "finale_hook",
+        "label": "Teks Finale Starfield",
+        "defaultValue": "I'M LIVING IN"
+      }
+    ],
+    "assets": [],
+    "audio": {
+      "slotId": "bg_audio",
+      "label": "Audio Storytelling Late Night",
+      "defaultUrl": "/defaults/lirik-video/audio.mp3",
+      "startFromSec": 0,
+      "volume": 1
+    }
+  },
+  "scenes": [
+    {
+      "id": "scene_1_ig_dm",
+      "module": "IG_CHAT_STORY",
+      "startFrame": 0,
+      "durationInFrames": 360,
+      "backgroundTheme": "dark",
+      "camera": {
+        "zoomFrom": 1.0,
+        "zoomTo": 1.02,
+        "panX": 0,
+        "panY": 0,
+        "rotateDeg": 0,
+        "shakePreset": "none",
+        "easing": "easeOut"
+      },
+      "transitionOut": {
+        "type": "slide_up",
+        "durationFrames": 14
+      },
+      "props": {
+        "mode": "dark",
+        "avatarPhotoSlot": "avatar_profile",
+        "headerTitleSlot": "ig_username",
+        "headerTitle": "december.notes",
+        "subtitle": "Active 2m ago",
+        "senderBubbleFrom": "#5E54F3",
+        "senderBubbleTo": "#735CF6",
+        "enable3DCameraFocus": true,
+        "showKeyboardBar": true,
+        "showTypingBeforeIncoming": true,
+        "messages": [
+          {
+            "id": "m1",
+            "text": "Only in my darkest moments...",
+            "textSlotId": "dm_msg_1",
+            "atFrame": 12,
+            "isSender": false,
+            "photoSlotId": "memory_photo_1",
+            "isReelPreview": false
+          },
+          {
+            "id": "m2",
+            "text": "I still think about this December.",
+            "textSlotId": "dm_msg_2",
+            "atFrame": 110,
+            "isSender": true,
+            "reactionEmoji": "❤️",
+            "reactionAtFrame": 156,
+            "timeLabel": "Seen 01:41"
+          },
+          {
+            "id": "m3",
+            "text": "Will you remember when I do?",
+            "atFrame": 220,
+            "isSender": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "scene_2_ios_reminder",
+      "module": "SOCIAL_UI_MULTIAPP_STORY",
+      "startFrame": 360,
+      "durationInFrames": 240,
+      "backgroundTheme": "dark",
+      "camera": {
+        "zoomFrom": 1.0,
+        "zoomTo": 1.03,
+        "panX": 0,
+        "panY": 0,
+        "rotateDeg": 0,
+        "shakePreset": "dreamy_float",
+        "easing": "expoOut"
+      },
+      "transitionOut": {
+        "type": "whip_pan_left",
+        "durationFrames": 12
+      },
+      "props": {
+        "uiMode": "ios_reminder_dialog",
+        "themeMode": "light",
+        "titleSlot": "reminder_title",
+        "titleText": "Gone Without a Sound",
+        "subtitleText": "REMINDER · 01:42 AM",
+        "bodyText": "Well this December, I'll remember every quiet word we left unsaid.",
+        "actionLabel": "Remember",
+        "triggerActionAtFrame": 96,
+        "accentColor": "#007AFF",
+        "enable3DTilt": true
+      }
+    },
+    {
+      "id": "scene_3_ios_calendar",
+      "module": "SOCIAL_UI_MULTIAPP_STORY",
+      "startFrame": 600,
+      "durationInFrames": 240,
+      "backgroundTheme": "light",
+      "camera": {
+        "zoomFrom": 1.0,
+        "zoomTo": 1.04,
+        "panX": 0,
+        "panY": 0,
+        "rotateDeg": 0,
+        "shakePreset": "none",
+        "easing": "expoOut"
+      },
+      "transitionOut": {
+        "type": "paper_fold",
+        "durationFrames": 14
+      },
+      "props": {
+        "uiMode": "ios_calendar_scroll",
+        "themeMode": "light",
+        "titleText": "December",
+        "subtitleText": "2026",
+        "bodyText": "Marking the day everything changed.",
+        "actionLabel": "Select",
+        "triggerActionAtFrame": 88,
+        "accentColor": "#F25C78",
+        "enable3DTilt": true
+      }
+    },
+    {
+      "id": "scene_4_apple_notes",
+      "module": "NOTES_STORY_TYPING",
+      "startFrame": 840,
+      "durationInFrames": 300,
+      "backgroundTheme": "dark",
+      "camera": {
+        "zoomFrom": 1.0,
+        "zoomTo": 1.04,
+        "panX": 0,
+        "panY": 0,
+        "rotateDeg": 0,
+        "shakePreset": "none",
+        "easing": "easeOut"
+      },
+      "transitionOut": {
+        "type": "vhs_scanline_glitch_tear",
+        "durationFrames": 14
+      },
+      "props": {
+        "dateHeaderSlot": "notes_date",
+        "titleSlot": "notes_title",
+        "photoSlot": "memory_photo_1",
+        "paperStyle": "apple_notes_dark",
+        "lines": [
+          {
+            "text": "want you to see it when I do",
+            "startFrame": 16,
+            "endFrame": 145,
+            "emphasis": "underline_handdrawn"
+          },
+          {
+            "text": "god knows I tried to stay",
+            "startFrame": 110,
+            "endFrame": 288,
+            "emphasis": "circle_handdrawn"
+          }
+        ]
+      }
+    },
+    {
+      "id": "scene_5_spotify_green",
+      "module": "SOCIAL_UI_MULTIAPP_STORY",
+      "startFrame": 1140,
+      "durationInFrames": 360,
+      "backgroundTheme": "dark",
+      "camera": {
+        "zoomFrom": 1.0,
+        "zoomTo": 1.05,
+        "panX": 0,
+        "panY": 0,
+        "rotateDeg": 0,
+        "shakePreset": "dreamy_float",
+        "easing": "expoOut"
+      },
+      "transitionOut": {
+        "type": "blur_dissolve",
+        "durationFrames": 14
+      },
+      "props": {
+        "uiMode": "spotify_green_lyrics",
+        "themeMode": "dark",
+        "primaryPhotoSlot": "album_cover",
+        "titleSlot": "spotify_song",
+        "titleText": "This December",
+        "subtitleText": "Midnight Radio · Live Lyrics",
+        "bodySlot": "spotify_lyric",
+        "bodyText": "I'm alright if you're alright, and I'm okay if you're okay.",
+        "actionLabel": "Playing",
+        "triggerActionAtFrame": 60,
+        "accentColor": "#1DB954",
+        "enable3DTilt": true
+      }
+    },
+    {
+      "id": "scene_6_starfield_finale",
+      "module": "KINETIC_TYPO_SOLO",
+      "startFrame": 1500,
+      "durationInFrames": 300,
+      "backgroundTheme": "dark",
+      "camera": {
+        "zoomFrom": 1.0,
+        "zoomTo": 1.06,
+        "panX": 0,
+        "panY": 0,
+        "rotateDeg": 0,
+        "shakePreset": "dreamy_float",
+        "easing": "easeOut"
+      },
+      "transitionOut": {
+        "type": "cut",
+        "durationFrames": 0
+      },
+      "props": {
+        "layout": "big_hook",
+        "visualStyle": "glow_particles",
+        "echoSubtitle": "IT'S JUST A LITTLE BIT",
+        "showBottomWaveform": false,
+        "words": [
+          {
+            "text": "I'M LIVING IN",
+            "textSlotId": "finale_hook",
+            "atFrame": 14,
+            "endFrame": 145,
+            "highlight": true,
+            "animation": "fade_tracking_expand",
+            "textStyle": "neon_bloom"
+          },
+          {
+            "text": "IT'S JUST A LITTLE BIT",
+            "atFrame": 152,
+            "endFrame": 292,
+            "highlight": true,
+            "animation": "char_spring_bounce",
+            "textStyle": "neon_bloom"
+          }
+        ]
+      }
+    }
+  ]
+}

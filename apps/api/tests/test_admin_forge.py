@@ -134,6 +134,68 @@ def _seed_users(sync_sess: Session) -> tuple[User, User, User]:
     return free_u, prem_u, admin_u
 
 
+def test_forge_preview_storage_awaits_and_returns_str_url() -> None:
+    """Verify `_save_preview_frame_if_present` properly awaits LocalStorageProvider.save_bytes and writes `str | None` (never a coroutine)."""
+    import base64
+    from app.routers.admin_forge import (
+        _sanitize_preview_image_url,
+        _save_preview_frame_if_present,
+    )
+
+    # 1x1 valid PNG
+    tiny_png_b64 = (
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+    )
+    sample_frames = [{"frame": 30, "dataUrl": f"data:image/png;base64,{tiny_png_b64}", "sizeBytes": 68}]
+
+    async def _run() -> None:
+        url = await _save_preview_frame_if_present("cloud-test-v1", sample_frames)
+        assert isinstance(url, str), f"Expected str URL, got {type(url)}: {url}"
+        assert "/storage/forge_previews/cloud-test-v1_" in url
+        assert url.endswith(".png")
+
+        # Verify file was actually written to local_storage and clean up
+        rel_path = url.split("/storage/", 1)[1]
+        saved_file = settings.resolved_local_storage_path / rel_path
+        assert saved_file.is_file()
+        assert saved_file.read_bytes() == base64.b64decode(tiny_png_b64)
+        saved_file.unlink(missing_ok=True)
+
+        # Verify guard protects DB INSERT even if a non-str object (like a coroutine or object) slips in
+        assert _sanitize_preview_image_url(url) == url
+        assert _sanitize_preview_image_url(None) is None
+        assert _sanitize_preview_image_url("") is None
+        assert _sanitize_preview_image_url({"unexpected": True}) is None
+
+        # Verify SQLAlchemy INSERT into custom_modules succeeds cleanly with the saved URL string
+        engine, sync_sess, _ = _make_test_db()
+        try:
+            mod = CustomModule(
+                slug="storage-guard-test-v1",
+                name="Storage Guard Test",
+                module_kind=CustomModuleKind.SCENE_MODULE,
+                description="Tests preview_image_url string persistence",
+                style_tags=["test"],
+                source_tsx="export default function X(){ return null; }",
+                compiled_js="exports.default = function X(){ return null; };",
+                props_schema_json={},
+                preview_image_url=_sanitize_preview_image_url(url),
+                status=CustomModuleStatus.DRAFT,
+                version=1,
+            )
+            sync_sess.add(mod)
+            sync_sess.commit()
+            loaded = sync_sess.execute(
+                select(CustomModule).where(CustomModule.slug == "storage-guard-test-v1")
+            ).scalar_one()
+            assert loaded.preview_image_url == url
+        finally:
+            sync_sess.close()
+            engine.dispose()
+
+    asyncio.run(_run())
+
+
 def test_forge_ast_security_scanner_blocks_dangerous_code() -> None:
     """Verify AST Security Scanner strictly blocks fs, fetch, eval, Function, process.env, localStorage, document.cookie, and dynamic import."""
     malicious_samples = [

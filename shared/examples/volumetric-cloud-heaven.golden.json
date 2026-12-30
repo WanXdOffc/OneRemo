@@ -1,0 +1,296 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Volumetric 3D Cloud & Heavenly Parallax Collage",
+    "width": 1080,
+    "height": 1920,
+    "fps": 60,
+    "durationInFrames": 1680,
+    "bpm": 129,
+    "beatFrames": [0, 28, 56, 84, 112, 140, 168, 196, 224, 252, 280, 308, 336, 364, 392, 420, 448, 476, 504, 532, 560, 588, 616, 644, 672, 700, 728, 756, 784, 812, 840, 868, 896, 924, 952, 980, 1008, 1036, 1064, 1092, 1120, 1148, 1176, 1204, 1232, 1260, 1288, 1316, 1344, 1372, 1400, 1428, 1456, 1484, 1512, 1540, 1568, 1596, 1624, 1652]
+  },
+  "theme": {
+    "lightBackground": "#D9EEFC",
+    "darkBackground": "#082567",
+    "lyricsBackground": "#2F86D8",
+    "primaryTextLight": "#FFFFFF",
+    "primaryTextDark": "#8E1723",
+    "accentColor": "#8E1723",
+    "secondaryAccent": "#F2C97D",
+    "fontHeading": "Bagel Fat One",
+    "fontBody": "Allura"
+  },
+  "artDirection": {
+    "paletteLock": {
+      "background": "#2F86D8",
+      "primaryText": "#FFFFFF",
+      "accent": "#8E1723",
+      "secondaryAccent": "#F2C97D",
+      "surface": "#D9EEFC"
+    },
+    "mood": "Dreamy Volumetric 3D Fluffy Cloud Typography + Heavenly Grecian Parallax & Split JJ"
+  },
+  "globalFx": {
+    "filmGrain": 0.08,
+    "vignette": 0.14,
+    "lightLeak": "prismatic_vignette",
+    "prismaticVignette": 0.45,
+    "particles": "sky_mist",
+    "stopMotionFps": 60
+  },
+  "colorGrade": "pastel_dream",
+  "editableSlots": {
+    "photos": [
+      {
+        "slotId": "photo_subject",
+        "label": "Foto Subjek Utama (Arch Emas)",
+        "aspectHint": "portrait",
+        "defaultUrl": "/defaults/jedag-jedug/photo-2.png"
+      },
+      {
+        "slotId": "photo_sky_bg",
+        "label": "Foto Latar & Split Atas",
+        "aspectHint": "portrait",
+        "defaultUrl": "/defaults/jedag-jedug/photo-1.png"
+      },
+      {
+        "slotId": "photo_split_2",
+        "label": "Foto Split Bawah & Finale",
+        "aspectHint": "portrait",
+        "defaultUrl": "/defaults/jedag-jedug/photo-3.png"
+      }
+    ],
+    "texts": [
+      {
+        "slotId": "cloud_hook_1",
+        "label": "Teks Awan 1",
+        "defaultValue": "I MISS U"
+      },
+      {
+        "slotId": "script_name_1",
+        "label": "Teks Skrip Halus 1",
+        "defaultValue": "Angelina Christy"
+      },
+      {
+        "slotId": "cloud_hook_2",
+        "label": "Teks Awan 2",
+        "defaultValue": "YOU KNOW"
+      },
+      {
+        "slotId": "script_name_2",
+        "label": "Teks Skrip Halus 2",
+        "defaultValue": "it's true forever"
+      },
+      {
+        "slotId": "heaven_headline",
+        "label": "Judul Kolase Surgawi",
+        "defaultValue": "HEAVENLY"
+      },
+      {
+        "slotId": "heaven_caption",
+        "label": "Caption Skrip Kolase",
+        "defaultValue": "making my way back to you"
+      },
+      {
+        "slotId": "outro_cta",
+        "label": "Teks Penutup",
+        "defaultValue": "ALWAYS IN MY SKY"
+      }
+    ],
+    "assets": [],
+    "audio": {
+      "slotId": "bg_audio",
+      "label": "Audio Dreamy 129 BPM",
+      "defaultUrl": "/defaults/negoro-angin/sample-bgm.mp3",
+      "startFromSec": 0,
+      "volume": 1
+    }
+  },
+  "scenes": [
+    {
+      "id": "scene_1_cloud_intro",
+      "module": "CLOUD_TYPO_STAGE",
+      "startFrame": 0,
+      "durationInFrames": 360,
+      "backgroundTheme": "dark",
+      "camera": {
+        "zoomFrom": 1.0,
+        "zoomTo": 1.04,
+        "panX": 0,
+        "panY": 0,
+        "rotateDeg": 0,
+        "shakePreset": "dreamy_float",
+        "easing": "easeOut"
+      },
+      "transitionOut": {
+        "type": "meadow_cloud_parting",
+        "durationFrames": 16
+      },
+      "props": {
+        "headlineSlot": "cloud_hook_1",
+        "headlineText": "I MISS U",
+        "scriptOverlaySlot": "script_name_1",
+        "scriptOverlayText": "Angelina Christy",
+        "subtitleText": "DREAMY SKY EDITION · 60FPS",
+        "skyStyle": "cobalt_dream",
+        "cloudTintColor": "#FFFFFF",
+        "cloudShadowColor": "#8B96A6",
+        "scriptColor": "#8E1723",
+        "puffiness": 1.25,
+        "showSunbeams": true,
+        "showCloudBirds": true
+      }
+    },
+    {
+      "id": "scene_2_cloud_verse",
+      "module": "CLOUD_TYPO_STAGE",
+      "startFrame": 360,
+      "durationInFrames": 300,
+      "backgroundTheme": "dark",
+      "camera": {
+        "zoomFrom": 1.02,
+        "zoomTo": 1.06,
+        "panX": 0,
+        "panY": 0,
+        "rotateDeg": 0,
+        "shakePreset": "dreamy_float",
+        "easing": "easeOut"
+      },
+      "transitionOut": {
+        "type": "meadow_cloud_parting",
+        "durationFrames": 16
+      },
+      "props": {
+        "headlineSlot": "cloud_hook_2",
+        "headlineText": "YOU KNOW",
+        "scriptOverlaySlot": "script_name_2",
+        "scriptOverlayText": "it's true forever",
+        "skyStyle": "morning_pastel",
+        "cloudTintColor": "#FFFFFF",
+        "cloudShadowColor": "#7C93C3",
+        "scriptColor": "#8E1723",
+        "puffiness": 1.2,
+        "showSunbeams": true,
+        "showCloudBirds": true
+      }
+    },
+    {
+      "id": "scene_3_heavenly_parallax",
+      "module": "HEAVENLY_PARALLAX_COLLAGE",
+      "startFrame": 660,
+      "durationInFrames": 420,
+      "backgroundTheme": "dark",
+      "camera": {
+        "zoomFrom": 1.0,
+        "zoomTo": 1.0,
+        "panX": 0,
+        "panY": 0,
+        "rotateDeg": 0,
+        "shakePreset": "none",
+        "easing": "linear"
+      },
+      "transitionOut": {
+        "type": "warm_sunlight_flare",
+        "durationFrames": 16
+      },
+      "props": {
+        "subjectPhotoSlot": "photo_subject",
+        "bgPhotoSlot": "photo_sky_bg",
+        "headlineSlot": "heaven_headline",
+        "headlineText": "HEAVENLY",
+        "scriptCaptionSlot": "heaven_caption",
+        "scriptCaptionText": "making my way back to you",
+        "skyColorTop": "#082567",
+        "skyColorBottom": "#4DA1F7",
+        "mistColor": "#DAB595",
+        "goldAccentColor": "#F2C97D",
+        "showPillars": true,
+        "showDoves": true,
+        "showMonsteraGold": true,
+        "showPrismaticVignette": true
+      }
+    },
+    {
+      "id": "scene_4_split_jj",
+      "module": "SPLIT_SCREEN_BENTO_BEAT",
+      "startFrame": 1080,
+      "durationInFrames": 300,
+      "backgroundTheme": "dark",
+      "camera": {
+        "zoomFrom": 1.0,
+        "zoomTo": 1.04,
+        "panX": 0,
+        "panY": 0,
+        "rotateDeg": 0,
+        "shakePreset": "beat_punch",
+        "easing": "expoOut"
+      },
+      "transitionOut": {
+        "type": "whip_zoom_blur",
+        "durationFrames": 12
+      },
+      "props": {
+        "photoSlots": ["photo_subject", "photo_split_2"],
+        "layout": "split_horizontal_2",
+        "animateOnBeat": true,
+        "gapPx": 10,
+        "words": [
+          {
+            "text": "LOVE YOU · MISS YOU",
+            "atFrame": 18,
+            "endFrame": 286,
+            "highlight": true,
+            "animation": "char_spring_bounce",
+            "textStyle": "glass_badge"
+          }
+        ]
+      }
+    },
+    {
+      "id": "scene_5_jj3d_outro",
+      "module": "JJ_MULTICAM_VELOCITY",
+      "startFrame": 1380,
+      "durationInFrames": 300,
+      "backgroundTheme": "dark",
+      "camera": {
+        "zoomFrom": 1.0,
+        "zoomTo": 1.0,
+        "panX": 0,
+        "panY": 0,
+        "rotateDeg": 0,
+        "shakePreset": "none",
+        "easing": "linear"
+      },
+      "transitionOut": {
+        "type": "cut",
+        "durationFrames": 0
+      },
+      "props": {
+        "photoSlots": ["photo_subject", "photo_sky_bg", "photo_split_2"],
+        "cutFrames": [0, 28, 56, 84, 112, 140, 168, 196, 224, 252],
+        "choreography": "pendulum_swing",
+        "flashIntensity": 0.45,
+        "rgbSplitOnBeat": true,
+        "blurIntensity": 0.65,
+        "enable3DCamera": true,
+        "perspectivePx": 1200,
+        "panStrengthPx": 96,
+        "zPunchPx": 130,
+        "rotateYDeg": 12,
+        "rotateZDeg": 6,
+        "useMotionTile": true,
+        "words": [
+          {
+            "text": "ALWAYS IN MY SKY",
+            "textSlotId": "outro_cta",
+            "atFrame": 22,
+            "endFrame": 290,
+            "highlight": true,
+            "animation": "fade_tracking_expand",
+            "textStyle": "fluffy_cloud"
+          }
+        ]
+      }
+    }
+  ]
+}

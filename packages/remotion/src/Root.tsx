@@ -6,6 +6,12 @@ import lirikVideoRaw from "../../../shared/examples/lirik-video.golden.json";
 import lirikVscodeRaw from "../../../shared/examples/lirik-vscode.golden.json";
 import negoroAnginRaw from "../../../shared/examples/negoro-angin.golden.json";
 import scrapbookPolaroidRaw from "../../../shared/examples/scrapbook-polaroid-motion.golden.json";
+import pastelMographRaw from "../../../shared/examples/pastel-mograph-cutout.golden.json";
+import multiappSocialRaw from "../../../shared/examples/multiapp-social-story.golden.json";
+import polaroidIgOrbitRaw from "../../../shared/examples/polaroid-ig-orbit-reel.golden.json";
+import volumetricCloudHeavenRaw from "../../../shared/examples/volumetric-cloud-heaven.golden.json";
+import paparazziWorldRaw from "../../../shared/examples/paparazzi-3d-world-journey.golden.json";
+import mauveDoodleJjRaw from "../../../shared/examples/mauve-doodle-sticker-jj.golden.json";
 import { SCENE_MODULES_LAB } from "./lab/sceneModulesLab";
 import {
   MasterComposition,
@@ -20,6 +26,24 @@ const lirikVscodeBlueprint = MotionTemplateBlueprintSchema.parse(lirikVscodeRaw)
 const lirikVideoBlueprint = MotionTemplateBlueprintSchema.parse(lirikVideoRaw);
 const scrapbookPolaroidBlueprint = MotionTemplateBlueprintSchema.parse(
   scrapbookPolaroidRaw
+);
+const pastelMographBlueprint = MotionTemplateBlueprintSchema.parse(
+  pastelMographRaw
+);
+const multiappSocialBlueprint = MotionTemplateBlueprintSchema.parse(
+  multiappSocialRaw
+);
+const polaroidIgOrbitBlueprint = MotionTemplateBlueprintSchema.parse(
+  polaroidIgOrbitRaw
+);
+const volumetricCloudHeavenBlueprint = MotionTemplateBlueprintSchema.parse(
+  volumetricCloudHeavenRaw
+);
+const paparazziWorldBlueprint = MotionTemplateBlueprintSchema.parse(
+  paparazziWorldRaw
+);
+const mauveDoodleJjBlueprint = MotionTemplateBlueprintSchema.parse(
+  mauveDoodleJjRaw
 );
 
 const calculateBlueprintMetadata: CalculateMetadataFunction<
@@ -111,6 +135,84 @@ export const RemotionRoot: React.FC = () => {
         calculateMetadata={calculateBlueprintMetadata}
         defaultProps={{
           blueprint: scrapbookPolaroidBlueprint,
+        } satisfies MasterCompositionProps}
+      />
+
+      <Composition
+        id="PastelMographCutout"
+        component={MasterComposition}
+        durationInFrames={pastelMographBlueprint.meta.durationInFrames}
+        fps={pastelMographBlueprint.meta.fps}
+        width={pastelMographBlueprint.meta.width}
+        height={pastelMographBlueprint.meta.height}
+        calculateMetadata={calculateBlueprintMetadata}
+        defaultProps={{
+          blueprint: pastelMographBlueprint,
+        } satisfies MasterCompositionProps}
+      />
+
+      <Composition
+        id="MultiappSocialStory"
+        component={MasterComposition}
+        durationInFrames={multiappSocialBlueprint.meta.durationInFrames}
+        fps={multiappSocialBlueprint.meta.fps}
+        width={multiappSocialBlueprint.meta.width}
+        height={multiappSocialBlueprint.meta.height}
+        calculateMetadata={calculateBlueprintMetadata}
+        defaultProps={{
+          blueprint: multiappSocialBlueprint,
+        } satisfies MasterCompositionProps}
+      />
+
+      <Composition
+        id="PolaroidIgOrbitReel"
+        component={MasterComposition}
+        durationInFrames={polaroidIgOrbitBlueprint.meta.durationInFrames}
+        fps={polaroidIgOrbitBlueprint.meta.fps}
+        width={polaroidIgOrbitBlueprint.meta.width}
+        height={polaroidIgOrbitBlueprint.meta.height}
+        calculateMetadata={calculateBlueprintMetadata}
+        defaultProps={{
+          blueprint: polaroidIgOrbitBlueprint,
+        } satisfies MasterCompositionProps}
+      />
+
+      <Composition
+        id="VolumetricCloudHeaven"
+        component={MasterComposition}
+        durationInFrames={volumetricCloudHeavenBlueprint.meta.durationInFrames}
+        fps={volumetricCloudHeavenBlueprint.meta.fps}
+        width={volumetricCloudHeavenBlueprint.meta.width}
+        height={volumetricCloudHeavenBlueprint.meta.height}
+        calculateMetadata={calculateBlueprintMetadata}
+        defaultProps={{
+          blueprint: volumetricCloudHeavenBlueprint,
+        } satisfies MasterCompositionProps}
+      />
+
+      <Composition
+        id="Paparazzi3DWorldJourney"
+        component={MasterComposition}
+        durationInFrames={paparazziWorldBlueprint.meta.durationInFrames}
+        fps={paparazziWorldBlueprint.meta.fps}
+        width={paparazziWorldBlueprint.meta.width}
+        height={paparazziWorldBlueprint.meta.height}
+        calculateMetadata={calculateBlueprintMetadata}
+        defaultProps={{
+          blueprint: paparazziWorldBlueprint,
+        } satisfies MasterCompositionProps}
+      />
+
+      <Composition
+        id="MauveDoodleStickerJj"
+        component={MasterComposition}
+        durationInFrames={mauveDoodleJjBlueprint.meta.durationInFrames}
+        fps={mauveDoodleJjBlueprint.meta.fps}
+        width={mauveDoodleJjBlueprint.meta.width}
+        height={mauveDoodleJjBlueprint.meta.height}
+        calculateMetadata={calculateBlueprintMetadata}
+        defaultProps={{
+          blueprint: mauveDoodleJjBlueprint,
         } satisfies MasterCompositionProps}
       />
 

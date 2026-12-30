@@ -1,0 +1,281 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Mauve Doodle Frame & Kawaii Sticker JJ (Spotify Bookends)",
+    "width": 1080,
+    "height": 1920,
+    "fps": 60,
+    "durationInFrames": 1200,
+    "bpm": 129,
+    "beatFrames": [0, 28, 56, 84, 112, 140, 168, 196, 224, 252, 280, 308, 336, 364, 392, 420, 448, 476, 504, 532, 560, 588, 616, 644, 672, 700, 728, 756, 784, 812, 840, 868, 896, 924, 952, 980, 1008, 1036, 1064, 1092, 1120, 1148, 1176]
+  },
+  "theme": {
+    "lightBackground": "#F7F5F7",
+    "darkBackground": "#1C161A",
+    "lyricsBackground": "#9E8599",
+    "primaryTextLight": "#F5F2F4",
+    "primaryTextDark": "#2B1B24",
+    "accentColor": "#9E8599",
+    "secondaryAccent": "#FFE066",
+    "fontHeading": "Lilita One",
+    "fontBody": "Inter"
+  },
+  "artDirection": {
+    "paletteLock": {
+      "background": "#9E8599",
+      "primaryText": "#2B1B24",
+      "accent": "#9E8599",
+      "secondaryAccent": "#FFE066",
+      "surface": "#1C161A"
+    },
+    "mood": "Pastel-Mauve 15fps Doodle Frame + Spotify Now-Playing Bookends + Kawaii Sticker JJ"
+  },
+  "globalFx": {
+    "filmGrain": 0.08,
+    "vignette": 0.14,
+    "halftoneDots": 0.12,
+    "lightLeak": "none",
+    "particles": "none",
+    "stopMotionFps": 60
+  },
+  "colorGrade": "pastel_dream",
+  "editableSlots": {
+    "photos": [
+      {
+        "slotId": "photo_cover",
+        "label": "Cover Spotify & Foto Utama",
+        "aspectHint": "portrait",
+        "defaultUrl": "/defaults/jedag-jedug/photo-2.png"
+      },
+      {
+        "slotId": "photo_jj_2",
+        "label": "Foto Doodle JJ 2",
+        "aspectHint": "portrait",
+        "defaultUrl": "/defaults/jedag-jedug/photo-1.png"
+      },
+      {
+        "slotId": "photo_jj_3",
+        "label": "Foto Close-Up Finale",
+        "aspectHint": "portrait",
+        "defaultUrl": "/defaults/jedag-jedug/photo-3.png"
+      }
+    ],
+    "texts": [
+      {
+        "slotId": "spotify_title",
+        "label": "Judul Lagu Spotify",
+        "defaultValue": "DJ Timur Kawaii"
+      },
+      {
+        "slotId": "spotify_artist",
+        "label": "Nama Artis / Kreator",
+        "defaultValue": "MEMAINKAN DARI PENCARIAN"
+      },
+      {
+        "slotId": "lyric_1",
+        "label": "Lirik Die-Cut 1",
+        "defaultValue": "MULAI BAA SUARA"
+      },
+      {
+        "slotId": "lyric_2",
+        "label": "Lirik Die-Cut 2",
+        "defaultValue": "KATONG SAMA SAMA"
+      },
+      {
+        "slotId": "lyric_3",
+        "label": "Lirik Die-Cut 3",
+        "defaultValue": "UNTUK SATU INDONESIA"
+      },
+      {
+        "slotId": "finale_name",
+        "label": "Nama Finale Sticker",
+        "defaultValue": "CARMEN!"
+      }
+    ],
+    "assets": [],
+    "audio": {
+      "slotId": "bg_audio",
+      "label": "Audio Timur Bounce 129 BPM",
+      "defaultUrl": "/defaults/jj-timur/audio.mp3",
+      "startFromSec": 0,
+      "volume": 1
+    }
+  },
+  "scenes": [
+    {
+      "id": "scene_1_spotify_intro",
+      "module": "SOCIAL_UI_MULTIAPP_STORY",
+      "startFrame": 0,
+      "durationInFrames": 180,
+      "backgroundTheme": "dark",
+      "camera": {
+        "zoomFrom": 1.0,
+        "zoomTo": 1.05,
+        "panX": 0,
+        "panY": 0,
+        "rotateDeg": 0,
+        "shakePreset": "none",
+        "easing": "expoOut"
+      },
+      "transitionOut": {
+        "type": "whip_zoom_blur",
+        "durationFrames": 14
+      },
+      "props": {
+        "uiMode": "spotify_now_playing",
+        "themeMode": "dark",
+        "primaryPhotoSlot": "photo_cover",
+        "titleSlot": "spotify_title",
+        "titleText": "DJ Timur Kawaii",
+        "subtitleSlot": "spotify_artist",
+        "subtitleText": "MEMAINKAN DARI PENCARIAN",
+        "bodyText": "Now playing in 60fps",
+        "actionLabel": "Like",
+        "triggerActionAtFrame": 60,
+        "accentColor": "#1DB954",
+        "enable3DTilt": false
+      }
+    },
+    {
+      "id": "scene_2_doodle_frame_jj",
+      "module": "DOODLE_FRAME_STICKER_JJ",
+      "startFrame": 180,
+      "durationInFrames": 480,
+      "backgroundTheme": "light",
+      "camera": {
+        "zoomFrom": 1.0,
+        "zoomTo": 1.0,
+        "panX": 0,
+        "panY": 0,
+        "rotateDeg": 0,
+        "shakePreset": "none",
+        "easing": "linear"
+      },
+      "transitionOut": {
+        "type": "whip_zoom_blur",
+        "durationFrames": 12
+      },
+      "props": {
+        "photoSlots": ["photo_cover", "photo_jj_2", "photo_jj_3"],
+        "cutFrames": [0, 56, 112, 168, 224, 280, 336, 392, 448],
+        "frameBgColor": "#D8B4C4",
+        "innerBorderColor": "#FFFFFF",
+        "cornerAccentColor": "#2D1C26",
+        "stickerOutlineColor": "#FFFFFF",
+        "stopMotionFps": 15,
+        "showFaceDoodles": true,
+        "showOrbitTextRing": true,
+        "orbitRingText": "SAMA SAMA · BAA SUDARA ★ ",
+        "words": [
+          {
+            "text": "MULAI BAA SUARA",
+            "textSlotId": "lyric_1",
+            "atFrame": 12,
+            "endFrame": 156,
+            "highlight": true,
+            "animation": "char_spring_bounce",
+            "textStyle": "sticker_outline"
+          },
+          {
+            "text": "KATONG SAMA SAMA",
+            "textSlotId": "lyric_2",
+            "atFrame": 164,
+            "endFrame": 318,
+            "highlight": true,
+            "animation": "char_spring_bounce",
+            "textStyle": "sticker_outline"
+          },
+          {
+            "text": "UNTUK SATU INDONESIA",
+            "textSlotId": "lyric_3",
+            "atFrame": 324,
+            "endFrame": 472,
+            "highlight": true,
+            "animation": "char_spring_bounce",
+            "textStyle": "sticker_outline"
+          }
+        ]
+      }
+    },
+    {
+      "id": "scene_3_closeup_jj3d",
+      "module": "JJ_MULTICAM_VELOCITY",
+      "startFrame": 660,
+      "durationInFrames": 360,
+      "backgroundTheme": "dark",
+      "camera": {
+        "zoomFrom": 1.0,
+        "zoomTo": 1.0,
+        "panX": 0,
+        "panY": 0,
+        "rotateDeg": 0,
+        "shakePreset": "none",
+        "easing": "linear"
+      },
+      "transitionOut": {
+        "type": "whip_zoom",
+        "durationFrames": 12
+      },
+      "props": {
+        "photoSlots": ["photo_jj_3", "photo_cover", "photo_jj_2"],
+        "cutFrames": [0, 28, 56, 84, 112, 140, 168, 196, 224, 252, 280, 308],
+        "choreography": "alight_4step",
+        "flashIntensity": 0.5,
+        "rgbSplitOnBeat": true,
+        "blurIntensity": 0.72,
+        "enable3DCamera": true,
+        "perspectivePx": 1150,
+        "panStrengthPx": 105,
+        "zPunchPx": 140,
+        "rotateYDeg": 13,
+        "rotateZDeg": 7,
+        "useMotionTile": true,
+        "words": [
+          {
+            "text": "CARMEN!",
+            "textSlotId": "finale_name",
+            "atFrame": 16,
+            "endFrame": 348,
+            "highlight": true,
+            "animation": "char_spring_bounce",
+            "textStyle": "sticker_outline"
+          }
+        ]
+      }
+    },
+    {
+      "id": "scene_4_spotify_outro",
+      "module": "SOCIAL_UI_MULTIAPP_STORY",
+      "startFrame": 1020,
+      "durationInFrames": 180,
+      "backgroundTheme": "dark",
+      "camera": {
+        "zoomFrom": 1.06,
+        "zoomTo": 1.0,
+        "panX": 0,
+        "panY": 0,
+        "rotateDeg": 0,
+        "shakePreset": "none",
+        "easing": "easeOut"
+      },
+      "transitionOut": {
+        "type": "cut",
+        "durationFrames": 0
+      },
+      "props": {
+        "uiMode": "spotify_now_playing",
+        "themeMode": "dark",
+        "primaryPhotoSlot": "photo_cover",
+        "titleSlot": "spotify_title",
+        "titleText": "DJ Timur Kawaii",
+        "subtitleSlot": "spotify_artist",
+        "subtitleText": "MEMAINKAN DARI PENCARIAN",
+        "bodyText": "Replay the beat",
+        "actionLabel": "Liked",
+        "triggerActionAtFrame": 20,
+        "accentColor": "#1DB954",
+        "enable3DTilt": false
+      }
+    }
+  ]
+}

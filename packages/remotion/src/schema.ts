@@ -42,6 +42,8 @@ export const CuratedFontSchema = z.enum([
   "Homemade Apple",
   "Dancing Script",
   "Satisfy",
+  "Allura",
+  "Sacramento",
   // Tech, Coding, HUD & Cyber
   "JetBrains Mono",
   "Space Mono",
@@ -58,6 +60,8 @@ export const CuratedFontSchema = z.enum([
   "Fredoka",
   "Titan One",
   "Modak",
+  "Bagel Fat One",
+  "Lilita One",
   // Comic, Stamp & Impact Bold
   "Bangers",
   "Bungee",
@@ -67,6 +71,7 @@ export const CuratedFontSchema = z.enum([
   "Permanent Marker",
   "Rock Salt",
   "Special Elite",
+  "Luckiest Guy",
   // Expressive Serif Italic & Magazine
   "Lora",
   "Merriweather",
@@ -79,6 +84,7 @@ export const CuratedFontSchema = z.enum([
   "Archivo",
   "Lexend",
   "Rubik",
+  "Kanit",
 ]);
 
 export const ShakePresetSchema = z.enum([
@@ -125,6 +131,10 @@ export const TransitionTypeSchema = z.enum([
   "whip_zoom_blur",
   "comic_wipe_diagonal",
   "camera_pan_slide",
+  "swirl_spin_blur",
+  "meadow_cloud_parting",
+  "vhs_scanline_glitch_tear",
+  "horizontal_strip_slice",
 ]);
 
 export const TextAnimationPresetSchema = z.enum([
@@ -143,6 +153,7 @@ export const TextAnimationPresetSchema = z.enum([
   "fade_tracking_expand",
   "karaoke_fill",
   "char_spring_bounce",
+  "letter_swap_morph",
 ]);
 
 export const TextStylePresetSchema = z.enum([
@@ -157,6 +168,7 @@ export const TextStylePresetSchema = z.enum([
   "ransom_tape",
   "comic_bubble",
   "underline_scribble",
+  "fluffy_cloud",
 ]);
 
 export const ComicBubbleTailSchema = z.enum(["left", "right", "bottom"]);
@@ -168,6 +180,7 @@ export const LightLeakPresetSchema = z.enum([
   "prism_rainbow",
   "cool_cyan",
   "rose_glow",
+  "prismatic_vignette",
 ]);
 
 export const GoboShadowPresetSchema = z.enum([
@@ -184,6 +197,7 @@ export const ParticlesPresetSchema = z.enum([
   "confetti_minimal",
   "embers_spark",
   "rain_streaks",
+  "sky_mist",
 ]);
 
 export const ColorGradePresetSchema = z.enum([
@@ -205,7 +219,16 @@ export const BorderFrameStylePresetSchema = z.enum([
   "polaroid_mat",
   "stamp_scallop",
   "crt_bezel",
+  "doodle_torn_dark",
 ]);
+
+export const PersistentPlayerBadgeSchema = z
+  .object({
+    title: z.string().min(1).max(60),
+    handle: z.string().min(1).max(40),
+    accentColor: HexColorSchema.optional(),
+  })
+  .strict();
 
 export const StopMotionFpsSchema = z.union([
   z.literal(60),
@@ -230,6 +253,8 @@ export const GlobalFxConfigSchema = z
     halftoneOverlay: z.number().min(0).max(1).default(0),
     chromaticBeatBoost: z.number().min(0).max(1).default(0),
     borderFrameStyle: BorderFrameStylePresetSchema.default("none"),
+    prismaticVignette: z.number().min(0).max(1).default(0),
+    persistentPlayerBadge: PersistentPlayerBadgeSchema.optional(),
   })
   .strict();
 
@@ -978,6 +1003,13 @@ export const JjMulticamVelocityPropsSchema = z
     flashIntensity: z.number().min(0).max(1).default(0.55),
     rgbSplitOnBeat: z.boolean().default(true),
     blurIntensity: z.number().min(0).max(1).default(0.7),
+    enable3DCamera: z.boolean().default(true),
+    perspectivePx: z.number().min(500).max(3000).default(1150),
+    panStrengthPx: z.number().min(0).max(400).default(110),
+    zPunchPx: z.number().min(0).max(500).default(140),
+    rotateYDeg: z.number().min(0).max(45).default(14),
+    rotateZDeg: z.number().min(0).max(35).default(8),
+    useMotionTile: z.boolean().default(true),
     words: z.array(TimedWordSchema).default([]),
   })
   .strict();
@@ -1464,6 +1496,257 @@ export const SceneCustomForgedModuleSchema = z
   })
   .strict();
 
+// -----------------------------------------------------------------------------
+// Pack D — Batch 01 Reference Replication Modules (8 Modules)
+// -----------------------------------------------------------------------------
+
+export const CloudSkyStyleSchema = z.enum([
+  "cobalt_dream",
+  "sunset_peach",
+  "twilight_lavender",
+  "morning_pastel",
+]);
+
+export const CloudTypoStagePropsSchema = z
+  .object({
+    headlineSlot: z.string().optional(),
+    headlineText: z.string().min(1).max(120).default("I hope"),
+    scriptOverlaySlot: z.string().optional(),
+    scriptOverlayText: z.string().max(120).optional(),
+    subtitleSlot: z.string().optional(),
+    subtitleText: z.string().max(120).optional(),
+    skyStyle: CloudSkyStyleSchema.default("cobalt_dream"),
+    cloudTintColor: HexColorSchema.default("#FFFFFF"),
+    cloudShadowColor: HexColorSchema.default("#7C93C3"),
+    scriptColor: HexColorSchema.default("#162354"),
+    puffiness: z.number().min(0.2).max(2.5).default(1.15),
+    showSunbeams: z.boolean().default(true),
+    showCloudBirds: z.boolean().default(true),
+    words: z.array(TimedWordSchema).default([]),
+  })
+  .strict();
+
+export const SceneCloudTypoStageSchema = z
+  .object({
+    ...sceneBaseShape,
+    module: z.literal("CLOUD_TYPO_STAGE"),
+    props: CloudTypoStagePropsSchema,
+  })
+  .strict();
+
+export const IgChatMessageSchema = z
+  .object({
+    id: z.string().max(40).optional(),
+    text: z.string().min(1).max(260),
+    textSlotId: z.string().optional(),
+    atFrame: z.number().int().min(0),
+    isSender: z.boolean().default(false),
+    reactionEmoji: z.string().max(12).optional(),
+    reactionAtFrame: z.number().int().min(0).optional(),
+    photoSlotId: z.string().optional(),
+    isReelPreview: z.boolean().default(false),
+    reelCaption: z.string().max(80).optional(),
+    timeLabel: z.string().max(30).optional(),
+  })
+  .strict();
+
+export const IgChatStoryPropsSchema = z
+  .object({
+    mode: z.enum(["dark", "light"]).default("dark"),
+    avatarPhotoSlot: z.string().optional(),
+    headerTitleSlot: z.string().optional(),
+    headerTitle: z.string().min(1).max(60).default("katarinabluu"),
+    subtitleSlot: z.string().optional(),
+    subtitle: z.string().max(60).default("Active now"),
+    senderBubbleFrom: HexColorSchema.default("#6B5BFF"),
+    senderBubbleTo: HexColorSchema.default("#C837AB"),
+    enable3DCameraFocus: z.boolean().default(true),
+    showKeyboardBar: z.boolean().default(true),
+    showTypingBeforeIncoming: z.boolean().default(true),
+    messages: z.array(IgChatMessageSchema).min(1),
+  })
+  .strict();
+
+export const SceneIgChatStorySchema = z
+  .object({
+    ...sceneBaseShape,
+    module: z.literal("IG_CHAT_STORY"),
+    props: IgChatStoryPropsSchema,
+  })
+  .strict();
+
+export const HeavenlyParallaxCollagePropsSchema = z
+  .object({
+    subjectPhotoSlot: z.string(),
+    bgPhotoSlot: z.string().optional(),
+    headlineSlot: z.string().optional(),
+    headlineText: z.string().max(100).optional(),
+    scriptCaptionSlot: z.string().optional(),
+    scriptCaptionText: z.string().max(120).optional(),
+    skyColorTop: HexColorSchema.default("#082567"),
+    skyColorBottom: HexColorSchema.default("#4DA1F7"),
+    mistColor: HexColorSchema.default("#F4B8A8"),
+    goldAccentColor: HexColorSchema.default("#F2C97D"),
+    showPillars: z.boolean().default(true),
+    showDoves: z.boolean().default(true),
+    showMonsteraGold: z.boolean().default(true),
+    showPrismaticVignette: z.boolean().default(true),
+    words: z.array(TimedWordSchema).default([]),
+  })
+  .strict();
+
+export const SceneHeavenlyParallaxCollageSchema = z
+  .object({
+    ...sceneBaseShape,
+    module: z.literal("HEAVENLY_PARALLAX_COLLAGE"),
+    props: HeavenlyParallaxCollagePropsSchema,
+  })
+  .strict();
+
+export const PastelMographStageModeSchema = z.enum([
+  "cutout_morph",
+  "strip_slice",
+  "micro_grid_outro",
+  "combined",
+]);
+
+export const PastelMographCutoutLyricsPropsSchema = z
+  .object({
+    photoSlots: z.array(z.string()).min(1),
+    stageMode: PastelMographStageModeSchema.default("combined"),
+    gridBgColor: HexColorSchema.default("#EFAAC4"),
+    gridLineColor: HexColorSchema.default("#F8D6E4"),
+    silhouetteColor: HexColorSchema.default("#F48FB1"),
+    morphFromWord: z.string().min(1).max(40).default("berbeda"),
+    morphToWord: z.string().min(1).max(40).default("bersama"),
+    morphAtFrame: z.number().int().min(0).default(48),
+    morphWordSlot: z.string().optional(),
+    showEyeCensorBar: z.boolean().default(true),
+    censorBarText: z.string().max(32).default("EYES ONLY"),
+    showCurvedArrows: z.boolean().default(true),
+    words: z.array(TimedWordSchema).default([]),
+  })
+  .strict();
+
+export const ScenePastelMographCutoutLyricsSchema = z
+  .object({
+    ...sceneBaseShape,
+    module: z.literal("PASTEL_MOGRAPH_CUTOUT_LYRICS"),
+    props: PastelMographCutoutLyricsPropsSchema,
+  })
+  .strict();
+
+export const SocialMultiAppModeSchema = z.enum([
+  "ig_notes_search",
+  "ig_profile_follow",
+  "ios_reminder_dialog",
+  "ig_story_carousel",
+  "ig_feed_post",
+  "tiktok_comment_reply",
+  "ios_calendar_scroll",
+  "spotify_green_lyrics",
+  "spotify_now_playing",
+]);
+
+export const SocialUiMultiappStoryPropsSchema = z
+  .object({
+    uiMode: SocialMultiAppModeSchema.default("ig_profile_follow"),
+    themeMode: z.enum(["dark", "light"]).default("dark"),
+    primaryPhotoSlot: z.string().optional(),
+    secondaryPhotoSlots: z.array(z.string()).default([]),
+    titleSlot: z.string().optional(),
+    titleText: z.string().min(1).max(80).default("@username"),
+    subtitleSlot: z.string().optional(),
+    subtitleText: z.string().max(80).default("Just now"),
+    bodySlot: z.string().optional(),
+    bodyText: z.string().max(240).default("Remember this moment?"),
+    actionLabel: z.string().max(40).default("Follow"),
+    triggerActionAtFrame: z.number().int().min(0).default(45),
+    accentColor: HexColorSchema.default("#0095F6"),
+    enable3DTilt: z.boolean().default(true),
+    words: z.array(TimedWordSchema).default([]),
+  })
+  .strict();
+
+export const SceneSocialUiMultiappStorySchema = z
+  .object({
+    ...sceneBaseShape,
+    module: z.literal("SOCIAL_UI_MULTIAPP_STORY"),
+    props: SocialUiMultiappStoryPropsSchema,
+  })
+  .strict();
+
+export const DoodleFrameStickerJjPropsSchema = z
+  .object({
+    photoSlots: z.array(z.string()).min(1),
+    cutFrames: z.array(z.number().int().min(0)).default([0, 45, 90, 135]),
+    frameBgColor: HexColorSchema.default("#D8B4C4"),
+    innerBorderColor: HexColorSchema.default("#FFF5F8"),
+    cornerAccentColor: HexColorSchema.default("#18181B"),
+    stickerOutlineColor: HexColorSchema.default("#FFFFFF"),
+    stopMotionFps: StopMotionFpsSchema.default(15),
+    showFaceDoodles: z.boolean().default(true),
+    showOrbitTextRing: z.boolean().default(true),
+    orbitRingText: z.string().max(80).default("ALWAYS WITH YOU ★ "),
+    words: z.array(TimedWordSchema).default([]),
+  })
+  .strict();
+
+export const SceneDoodleFrameStickerJjSchema = z
+  .object({
+    ...sceneBaseShape,
+    module: z.literal("DOODLE_FRAME_STICKER_JJ"),
+    props: DoodleFrameStickerJjPropsSchema,
+  })
+  .strict();
+
+export const TapedWallWorldJourneyPropsSchema = z
+  .object({
+    photoSlots: z.array(z.string()).min(1).max(6),
+    wallColor: HexColorSchema.default("#E6DDD0"),
+    tapeColor: HexColorSchema.default("#F4E8C1"),
+    pinColor: HexColorSchema.default("#DC2626"),
+    noteTitleSlot: z.string().optional(),
+    noteTitleText: z.string().max(60).default("Memories"),
+    noteBodySlot: z.string().optional(),
+    noteBodyText: z.string().max(180).default("Every frame tells our story."),
+    showOpenScrapbook: z.boolean().default(true),
+    motionBlurIntensity: z.number().min(0).max(2.5).default(1.1),
+    words: z.array(TimedWordSchema).default([]),
+  })
+  .strict();
+
+export const SceneTapedWallWorldJourneySchema = z
+  .object({
+    ...sceneBaseShape,
+    module: z.literal("TAPED_WALL_WORLD_JOURNEY"),
+    props: TapedWallWorldJourneyPropsSchema,
+  })
+  .strict();
+
+export const OrbitalSpaceLaserStagePropsSchema = z
+  .object({
+    photoSlot: z.string().optional(),
+    headlineSlot: z.string().optional(),
+    headlineText: z.string().min(1).max(100).default("ACROSS THE UNIVERSE"),
+    subtitleSlot: z.string().optional(),
+    subtitleText: z.string().max(100).optional(),
+    laserColor: HexColorSchema.default("#38BDF8"),
+    atmosphereColor: HexColorSchema.default("#2563EB"),
+    laserStrikeAtFrame: z.number().int().min(0).default(42),
+    showNightCityOverlay: z.boolean().default(true),
+    words: z.array(TimedWordSchema).default([]),
+  })
+  .strict();
+
+export const SceneOrbitalSpaceLaserStageSchema = z
+  .object({
+    ...sceneBaseShape,
+    module: z.literal("ORBITAL_SPACE_LASER_STAGE"),
+    props: OrbitalSpaceLaserStagePropsSchema,
+  })
+  .strict();
+
 export const SceneSchema = z.discriminatedUnion("module", [
   SceneDeviceCameraIntroSchema,
   ScenePhoneMockupStageSchema,
@@ -1499,6 +1782,14 @@ export const SceneSchema = z.discriminatedUnion("module", [
   SceneDuotoneVinylCutoutSchema,
   ScenePostageStampLetterFinaleSchema,
   SceneCustomForgedModuleSchema,
+  SceneCloudTypoStageSchema,
+  SceneIgChatStorySchema,
+  SceneHeavenlyParallaxCollageSchema,
+  ScenePastelMographCutoutLyricsSchema,
+  SceneSocialUiMultiappStorySchema,
+  SceneDoodleFrameStickerJjSchema,
+  SceneTapedWallWorldJourneySchema,
+  SceneOrbitalSpaceLaserStageSchema,
 ]);
 
 // -----------------------------------------------------------------------------
@@ -1663,6 +1954,33 @@ export type CustomForgedModuleProps = z.infer<
 >;
 export type SceneCustomForgedModule = z.infer<
   typeof SceneCustomForgedModuleSchema
+>;
+export type PersistentPlayerBadge = z.infer<typeof PersistentPlayerBadgeSchema>;
+export type CloudSkyStyle = z.infer<typeof CloudSkyStyleSchema>;
+export type IgChatMessage = z.infer<typeof IgChatMessageSchema>;
+export type PastelMographStageMode = z.infer<
+  typeof PastelMographStageModeSchema
+>;
+export type SocialMultiAppMode = z.infer<typeof SocialMultiAppModeSchema>;
+export type SceneCloudTypoStage = z.infer<typeof SceneCloudTypoStageSchema>;
+export type SceneIgChatStory = z.infer<typeof SceneIgChatStorySchema>;
+export type SceneHeavenlyParallaxCollage = z.infer<
+  typeof SceneHeavenlyParallaxCollageSchema
+>;
+export type ScenePastelMographCutoutLyrics = z.infer<
+  typeof ScenePastelMographCutoutLyricsSchema
+>;
+export type SceneSocialUiMultiappStory = z.infer<
+  typeof SceneSocialUiMultiappStorySchema
+>;
+export type SceneDoodleFrameStickerJj = z.infer<
+  typeof SceneDoodleFrameStickerJjSchema
+>;
+export type SceneTapedWallWorldJourney = z.infer<
+  typeof SceneTapedWallWorldJourneySchema
+>;
+export type SceneOrbitalSpaceLaserStage = z.infer<
+  typeof SceneOrbitalSpaceLaserStageSchema
 >;
 
 export type PaletteLock = z.infer<typeof PaletteLockSchema>;

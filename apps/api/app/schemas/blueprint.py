@@ -48,6 +48,8 @@ CuratedFont = Literal[
     "Homemade Apple",
     "Dancing Script",
     "Satisfy",
+    "Allura",
+    "Sacramento",
     # Tech, Coding, HUD & Cyber
     "JetBrains Mono",
     "Space Mono",
@@ -64,6 +66,8 @@ CuratedFont = Literal[
     "Fredoka",
     "Titan One",
     "Modak",
+    "Bagel Fat One",
+    "Lilita One",
     # Comic, Stamp & Impact Bold
     "Bangers",
     "Bungee",
@@ -73,6 +77,7 @@ CuratedFont = Literal[
     "Permanent Marker",
     "Rock Salt",
     "Special Elite",
+    "Luckiest Guy",
     # Expressive Serif Italic & Magazine
     "Lora",
     "Merriweather",
@@ -85,6 +90,7 @@ CuratedFont = Literal[
     "Archivo",
     "Lexend",
     "Rubik",
+    "Kanit",
 ]
 
 ShakePreset = Literal[
@@ -131,6 +137,10 @@ TransitionType = Literal[
     "whip_zoom_blur",
     "comic_wipe_diagonal",
     "camera_pan_slide",
+    "swirl_spin_blur",
+    "meadow_cloud_parting",
+    "vhs_scanline_glitch_tear",
+    "horizontal_strip_slice",
 ]
 
 TextAnimationPreset = Literal[
@@ -149,6 +159,7 @@ TextAnimationPreset = Literal[
     "fade_tracking_expand",
     "karaoke_fill",
     "char_spring_bounce",
+    "letter_swap_morph",
 ]
 
 TextStylePreset = Literal[
@@ -163,6 +174,7 @@ TextStylePreset = Literal[
     "ransom_tape",
     "comic_bubble",
     "underline_scribble",
+    "fluffy_cloud",
 ]
 
 ComicBubbleTail = Literal["left", "right", "bottom"]
@@ -174,6 +186,7 @@ LightLeakPreset = Literal[
     "prism_rainbow",
     "cool_cyan",
     "rose_glow",
+    "prismatic_vignette",
 ]
 
 GoboShadowPreset = Literal[
@@ -190,6 +203,7 @@ ParticlesPreset = Literal[
     "confetti_minimal",
     "embers_spark",
     "rain_streaks",
+    "sky_mist",
 ]
 
 ColorGradePreset = Literal[
@@ -211,6 +225,7 @@ BorderFrameStylePreset = Literal[
     "polaroid_mat",
     "stamp_scallop",
     "crt_bezel",
+    "doodle_torn_dark",
 ]
 
 StopMotionFpsPreset = Literal[60, 24, 15, 12]
@@ -360,6 +375,12 @@ class TransitionConfig(StrictBlueprintModel):
     durationFrames: int = Field(ge=0, le=60)
 
 
+class PersistentPlayerBadge(StrictBlueprintModel):
+    title: str = Field(min_length=1, max_length=60)
+    handle: str = Field(min_length=1, max_length=40)
+    accentColor: Optional[HexColor] = None
+
+
 class GlobalFxConfig(StrictBlueprintModel):
     filmGrain: float = Field(default=0.0, ge=0.0, le=1.0)
     vignette: float = Field(default=0.0, ge=0.0, le=1.0)
@@ -375,6 +396,8 @@ class GlobalFxConfig(StrictBlueprintModel):
     halftoneOverlay: float = Field(default=0.0, ge=0.0, le=1.0)
     chromaticBeatBoost: float = Field(default=0.0, ge=0.0, le=1.0)
     borderFrameStyle: BorderFrameStylePreset = "none"
+    prismaticVignette: float = Field(default=0.0, ge=0.0, le=1.0)
+    persistentPlayerBadge: Optional[PersistentPlayerBadge] = None
 
 
 class PaletteLock(StrictBlueprintModel):
@@ -755,6 +778,13 @@ class JjMulticamVelocityProps(StrictBlueprintModel):
     flashIntensity: float = Field(default=0.55, ge=0.0, le=1.0)
     rgbSplitOnBeat: bool = True
     blurIntensity: float = Field(default=0.7, ge=0.0, le=1.0)
+    enable3DCamera: bool = True
+    perspectivePx: float = Field(default=1150, ge=500, le=3000)
+    panStrengthPx: float = Field(default=110, ge=0, le=400)
+    zPunchPx: float = Field(default=140, ge=0, le=500)
+    rotateYDeg: float = Field(default=14, ge=0, le=45)
+    rotateZDeg: float = Field(default=8, ge=0, le=35)
+    useMotionTile: bool = True
     words: list[TimedWord] = Field(default_factory=list)
 
 
@@ -1141,6 +1171,214 @@ class SceneCustomForgedModule(SceneBase):
     props: CustomForgedModuleProps
 
 
+# -----------------------------------------------------------------------------
+# Pack D — Batch 01 Reference Replication Modules (8 Modules)
+# -----------------------------------------------------------------------------
+
+CloudSkyStyle = Literal[
+    "cobalt_dream", "sunset_peach", "twilight_lavender", "morning_pastel"
+]
+PastelMographStageMode = Literal[
+    "cutout_morph", "strip_slice", "micro_grid_outro", "combined"
+]
+SocialMultiAppMode = Literal[
+    "ig_notes_search",
+    "ig_profile_follow",
+    "ios_reminder_dialog",
+    "ig_story_carousel",
+    "ig_feed_post",
+    "tiktok_comment_reply",
+    "ios_calendar_scroll",
+    "spotify_green_lyrics",
+    "spotify_now_playing",
+]
+
+
+class CloudTypoStageProps(StrictBlueprintModel):
+    headlineSlot: Optional[str] = None
+    headlineText: str = Field(default="I hope", min_length=1, max_length=120)
+    scriptOverlaySlot: Optional[str] = None
+    scriptOverlayText: Optional[str] = Field(default=None, max_length=120)
+    subtitleSlot: Optional[str] = None
+    subtitleText: Optional[str] = Field(default=None, max_length=120)
+    skyStyle: CloudSkyStyle = "cobalt_dream"
+    cloudTintColor: HexColor = "#FFFFFF"
+    cloudShadowColor: HexColor = "#7C93C3"
+    scriptColor: HexColor = "#162354"
+    puffiness: float = Field(default=1.15, ge=0.2, le=2.5)
+    showSunbeams: bool = True
+    showCloudBirds: bool = True
+    words: list[TimedWord] = Field(default_factory=list)
+
+
+class SceneCloudTypoStage(SceneBase):
+    module: Literal["CLOUD_TYPO_STAGE"]
+    props: CloudTypoStageProps
+
+
+class IgChatMessage(StrictBlueprintModel):
+    id: Optional[str] = Field(default=None, max_length=40)
+    text: str = Field(min_length=1, max_length=260)
+    textSlotId: Optional[str] = None
+    atFrame: int = Field(ge=0)
+    isSender: bool = False
+    reactionEmoji: Optional[str] = Field(default=None, max_length=12)
+    reactionAtFrame: Optional[int] = Field(default=None, ge=0)
+    photoSlotId: Optional[str] = None
+    isReelPreview: bool = False
+    reelCaption: Optional[str] = Field(default=None, max_length=80)
+    timeLabel: Optional[str] = Field(default=None, max_length=30)
+
+
+class IgChatStoryProps(StrictBlueprintModel):
+    mode: Literal["dark", "light"] = "dark"
+    avatarPhotoSlot: Optional[str] = None
+    headerTitleSlot: Optional[str] = None
+    headerTitle: str = Field(default="katarinabluu", min_length=1, max_length=60)
+    subtitleSlot: Optional[str] = None
+    subtitle: str = Field(default="Active now", max_length=60)
+    senderBubbleFrom: HexColor = "#6B5BFF"
+    senderBubbleTo: HexColor = "#C837AB"
+    enable3DCameraFocus: bool = True
+    showKeyboardBar: bool = True
+    showTypingBeforeIncoming: bool = True
+    messages: list[IgChatMessage] = Field(min_length=1)
+
+
+class SceneIgChatStory(SceneBase):
+    module: Literal["IG_CHAT_STORY"]
+    props: IgChatStoryProps
+
+
+class HeavenlyParallaxCollageProps(StrictBlueprintModel):
+    subjectPhotoSlot: str
+    bgPhotoSlot: Optional[str] = None
+    headlineSlot: Optional[str] = None
+    headlineText: Optional[str] = Field(default=None, max_length=100)
+    scriptCaptionSlot: Optional[str] = None
+    scriptCaptionText: Optional[str] = Field(default=None, max_length=120)
+    skyColorTop: HexColor = "#082567"
+    skyColorBottom: HexColor = "#4DA1F7"
+    mistColor: HexColor = "#F4B8A8"
+    goldAccentColor: HexColor = "#F2C97D"
+    showPillars: bool = True
+    showDoves: bool = True
+    showMonsteraGold: bool = True
+    showPrismaticVignette: bool = True
+    words: list[TimedWord] = Field(default_factory=list)
+
+
+class SceneHeavenlyParallaxCollage(SceneBase):
+    module: Literal["HEAVENLY_PARALLAX_COLLAGE"]
+    props: HeavenlyParallaxCollageProps
+
+
+class PastelMographCutoutLyricsProps(StrictBlueprintModel):
+    photoSlots: list[str] = Field(min_length=1)
+    stageMode: PastelMographStageMode = "combined"
+    gridBgColor: HexColor = "#EFAAC4"
+    gridLineColor: HexColor = "#F8D6E4"
+    silhouetteColor: HexColor = "#F48FB1"
+    morphFromWord: str = Field(default="berbeda", min_length=1, max_length=40)
+    morphToWord: str = Field(default="bersama", min_length=1, max_length=40)
+    morphAtFrame: int = Field(default=48, ge=0)
+    morphWordSlot: Optional[str] = None
+    showEyeCensorBar: bool = True
+    censorBarText: str = Field(default="EYES ONLY", max_length=32)
+    showCurvedArrows: bool = True
+    words: list[TimedWord] = Field(default_factory=list)
+
+
+class ScenePastelMographCutoutLyrics(SceneBase):
+    module: Literal["PASTEL_MOGRAPH_CUTOUT_LYRICS"]
+    props: PastelMographCutoutLyricsProps
+
+
+class SocialUiMultiappStoryProps(StrictBlueprintModel):
+    uiMode: SocialMultiAppMode = "ig_profile_follow"
+    themeMode: Literal["dark", "light"] = "dark"
+    primaryPhotoSlot: Optional[str] = None
+    secondaryPhotoSlots: list[str] = Field(default_factory=list)
+    titleSlot: Optional[str] = None
+    titleText: str = Field(default="@username", min_length=1, max_length=80)
+    subtitleSlot: Optional[str] = None
+    subtitleText: str = Field(default="Just now", max_length=80)
+    bodySlot: Optional[str] = None
+    bodyText: str = Field(default="Remember this moment?", max_length=240)
+    actionLabel: str = Field(default="Follow", max_length=40)
+    triggerActionAtFrame: int = Field(default=45, ge=0)
+    accentColor: HexColor = "#0095F6"
+    enable3DTilt: bool = True
+    words: list[TimedWord] = Field(default_factory=list)
+
+
+class SceneSocialUiMultiappStory(SceneBase):
+    module: Literal["SOCIAL_UI_MULTIAPP_STORY"]
+    props: SocialUiMultiappStoryProps
+
+
+class DoodleFrameStickerJjProps(StrictBlueprintModel):
+    photoSlots: list[str] = Field(min_length=1)
+    cutFrames: list[Annotated[int, Field(ge=0)]] = Field(
+        default_factory=lambda: [0, 45, 90, 135]
+    )
+    frameBgColor: HexColor = "#D8B4C4"
+    innerBorderColor: HexColor = "#FFF5F8"
+    cornerAccentColor: HexColor = "#18181B"
+    stickerOutlineColor: HexColor = "#FFFFFF"
+    stopMotionFps: StopMotionFpsPreset = 15
+    showFaceDoodles: bool = True
+    showOrbitTextRing: bool = True
+    orbitRingText: str = Field(default="ALWAYS WITH YOU ★ ", max_length=80)
+    words: list[TimedWord] = Field(default_factory=list)
+
+
+class SceneDoodleFrameStickerJj(SceneBase):
+    module: Literal["DOODLE_FRAME_STICKER_JJ"]
+    props: DoodleFrameStickerJjProps
+
+
+class TapedWallWorldJourneyProps(StrictBlueprintModel):
+    photoSlots: list[str] = Field(min_length=1, max_length=6)
+    wallColor: HexColor = "#E6DDD0"
+    tapeColor: HexColor = "#F4E8C1"
+    pinColor: HexColor = "#DC2626"
+    noteTitleSlot: Optional[str] = None
+    noteTitleText: str = Field(default="Memories", max_length=60)
+    noteBodySlot: Optional[str] = None
+    noteBodyText: str = Field(
+        default="Every frame tells our story.", max_length=180
+    )
+    showOpenScrapbook: bool = True
+    motionBlurIntensity: float = Field(default=1.1, ge=0.0, le=2.5)
+    words: list[TimedWord] = Field(default_factory=list)
+
+
+class SceneTapedWallWorldJourney(SceneBase):
+    module: Literal["TAPED_WALL_WORLD_JOURNEY"]
+    props: TapedWallWorldJourneyProps
+
+
+class OrbitalSpaceLaserStageProps(StrictBlueprintModel):
+    photoSlot: Optional[str] = None
+    headlineSlot: Optional[str] = None
+    headlineText: str = Field(
+        default="ACROSS THE UNIVERSE", min_length=1, max_length=100
+    )
+    subtitleSlot: Optional[str] = None
+    subtitleText: Optional[str] = Field(default=None, max_length=100)
+    laserColor: HexColor = "#38BDF8"
+    atmosphereColor: HexColor = "#2563EB"
+    laserStrikeAtFrame: int = Field(default=42, ge=0)
+    showNightCityOverlay: bool = True
+    words: list[TimedWord] = Field(default_factory=list)
+
+
+class SceneOrbitalSpaceLaserStage(SceneBase):
+    module: Literal["ORBITAL_SPACE_LASER_STAGE"]
+    props: OrbitalSpaceLaserStageProps
+
+
 Scene = Annotated[
     Union[
         SceneDeviceCameraIntro,
@@ -1177,6 +1415,14 @@ Scene = Annotated[
         SceneDuotoneVinylCutout,
         ScenePostageStampLetterFinale,
         SceneCustomForgedModule,
+        SceneCloudTypoStage,
+        SceneIgChatStory,
+        SceneHeavenlyParallaxCollage,
+        ScenePastelMographCutoutLyrics,
+        SceneSocialUiMultiappStory,
+        SceneDoodleFrameStickerJj,
+        SceneTapedWallWorldJourney,
+        SceneOrbitalSpaceLaserStage,
     ],
     Field(discriminator="module"),
 ]

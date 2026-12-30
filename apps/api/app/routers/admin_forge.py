@@ -258,9 +258,24 @@ def _serialize_module(mod: CustomModule) -> CustomModuleResponse:
     )
 
 
-def _save_preview_frame_if_present(
+def _sanitize_preview_image_url(value: Any) -> Optional[str]:
+    """Strict guard ensuring `preview_image_url` written to PostgreSQL is ALWAYS `str | None`."""
+    if value is None:
+        return None
+    if isinstance(value, str):
+        cleaned = value.strip()
+        return cleaned if cleaned else None
+    print(
+        f"[ADMIN FORGE] WARNING: Invalid preview_image_url type ({type(value).__name__}); forcing None to protect TSX save.",
+        flush=True,
+    )
+    return None
+
+
+async def _save_preview_frame_if_present(
     slug: str, preview_frames: list[dict[str, Any]]
 ) -> Optional[str]:
+    """Persist first base64 PNG preview frame to LocalStorageProvider and return its `public_url: str | None`."""
     if not preview_frames:
         return None
     data_url = str(preview_frames[0].get("dataUrl") or "")
@@ -271,8 +286,14 @@ def _save_preview_frame_if_present(
         storage = get_storage_provider()
         safe_slug = re.sub(r"[^a-z0-9_-]+", "-", slug.lower())[:64] or "module"
         key = f"forge_previews/{safe_slug}_{uuid.uuid4().hex[:8]}.png"
-        return storage.save_bytes(raw_bytes, key, content_type="image/png")
-    except Exception:
+        stored = await storage.save_bytes(key, raw_bytes, content_type="image/png")
+        public_url = getattr(stored, "public_url", stored)
+        return _sanitize_preview_image_url(public_url)
+    except Exception as exc:
+        print(
+            f"[ADMIN FORGE] WARNING: Failed to persist preview frame for '{slug}': {exc}",
+            flush=True,
+        )
         return None
 
 
@@ -460,8 +481,10 @@ async def _execute_forge_job(
                 job.push("FAILED", 100, summary)
                 return
 
-            preview_url = _save_preview_frame_if_present(
-                gen["slug"], gen.get("preview_frames") or []
+            preview_url = _sanitize_preview_image_url(
+                await _save_preview_frame_if_present(
+                    gen["slug"], gen.get("preview_frames") or []
+                )
             )
 
             if existing_row is not None:
@@ -476,8 +499,11 @@ async def _execute_forge_job(
                 existing_row.source_tsx = gen["source_tsx"]
                 existing_row.compiled_js = gen["compiled_js"]
                 existing_row.props_schema_json = gen["props_schema_json"]
-                if preview_url:
+                if preview_url is not None:
                     existing_row.preview_image_url = preview_url
+                existing_row.preview_image_url = _sanitize_preview_image_url(
+                    existing_row.preview_image_url
+                )
                 existing_row.version += 1
                 await db.commit()
                 await db.refresh(existing_row)
@@ -517,7 +543,7 @@ async def _execute_forge_job(
                     source_tsx=gen["source_tsx"],
                     compiled_js=gen["compiled_js"],
                     props_schema_json=gen["props_schema_json"],
-                    preview_image_url=preview_url,
+                    preview_image_url=_sanitize_preview_image_url(preview_url),
                     status=CustomModuleStatus.DRAFT,
                     version=1,
                     created_by=admin_id,
@@ -809,9 +835,12 @@ async def update_forge_module(
         preview_frames = list(compile_res.get("previewFrames") or [])
         compile_ms = int(compile_res.get("compileMs") or 0)
         warnings = list(compile_res.get("warnings") or [])
-        saved_preview = _save_preview_frame_if_present(mod.slug, preview_frames)
-        if saved_preview:
+        saved_preview = _sanitize_preview_image_url(
+            await _save_preview_frame_if_present(mod.slug, preview_frames)
+        )
+        if saved_preview is not None:
             mod.preview_image_url = saved_preview
+        mod.preview_image_url = _sanitize_preview_image_url(mod.preview_image_url)
 
     if body.name is not None:
         mod.name = body.name.strip()

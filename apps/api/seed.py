@@ -111,6 +111,84 @@ SEED_SPECS: list[SeedTemplateSpec] = [
         price_idr=45000,
         thumbnail_url="/defaults/assets/oneremo-logo.svg",
     ),
+    SeedTemplateSpec(
+        slug="pastel-mograph-cutout",
+        filename="pastel-mograph-cutout.golden.json",
+        title="Pastel Pink Mograph — Cutout & Letter Morph (4:5)",
+        description=(
+            "Template mograph Jepang 4:5 60fps dengan grid pink pastel, panah SVG melengkung, "
+            "cutout monochrome ber-siluet pink & eye censor-bar, morph huruf per karakter (nasty → fancy), "
+            "3-strip horizontal photo slice, 3D JJ velocity drop, dan 3x3 micro-grid outro."
+        ),
+        category=TemplateCategory.LYRICS,
+        price_idr=49000,
+        thumbnail_url="/defaults/thumbnails/pastel-mograph-cutout.png",
+    ),
+    SeedTemplateSpec(
+        slug="multiapp-social-story",
+        filename="multiapp-social-story.golden.json",
+        title="December Multi-App 3D — IG DM, Notes & Spotify (1:1)",
+        description=(
+            "Template storytelling multi-aplikasi 1:1 60fps: Instagram DM 3D dark mode dengan "
+            "reaksi hati & typing indicator, iOS Reminder dialog, iOS Calendar, Apple Notes gelap, "
+            "transisi VHS glitch menuju Spotify Green Lyrics, dan finale starfield bercahaya."
+        ),
+        category=TemplateCategory.SHOWCASE,
+        price_idr=59000,
+        thumbnail_url="/defaults/thumbnails/multiapp-social-story.png",
+    ),
+    SeedTemplateSpec(
+        slug="polaroid-ig-orbit-reel",
+        filename="polaroid-ig-orbit-reel.golden.json",
+        title="Polaroid & IG Orbit Reel — Playful Comic Loop (1:1)",
+        description=(
+            "Template reel 1:1 60fps dengan persistent SoundCloud-style mini player badge, "
+            "meja Polaroid hangat, 3D Instagram Feed Post dark mode, teks melingkar mengorbit foto "
+            "dengan transisi swirl spin blur, dan tipografi komik outline tebal Luckiest Guy."
+        ),
+        category=TemplateCategory.SHOWCASE,
+        price_idr=45000,
+        thumbnail_url="/defaults/thumbnails/polaroid-ig-orbit-reel.png",
+    ),
+    SeedTemplateSpec(
+        slug="volumetric-cloud-heaven",
+        filename="volumetric-cloud-heaven.golden.json",
+        title="Volumetric 3D Cloud & Heavenly Parallax Collage (9:16)",
+        description=(
+            "Template dreamy 9:16 60fps dengan teks awan 3D volumetrik fluffy (Bagel Fat One + "
+            "SVG turbulence & displacement) dan skrip kursif Allura di langit biru, kolase 5-lapis "
+            "3D parallax pilar marmer Yunani + merpati + kabut persik, split-screen JJ, dan 3D JJ finale."
+        ),
+        category=TemplateCategory.LYRICS,
+        price_idr=65000,
+        thumbnail_url="/defaults/thumbnails/volumetric-cloud-heaven.png",
+    ),
+    SeedTemplateSpec(
+        slug="paparazzi-3d-world-journey",
+        filename="paparazzi-3d-world-journey.golden.json",
+        title="Paparazzi 3D World — IG Macro, Taped Wall & Space Laser (16:9)",
+        description=(
+            "Template sinematik 16:9 60fps lintas-dunia: makro 3D profil Instagram dengan klik tombol Follow, "
+            "dinding plester berselotip & pushpin merah dijelajahi WorldCamera velocity blur, DM 3D biru elektrik, "
+            "horizon Bumi ruang angkasa dengan tembakan laser orbital, dan finale 3D JJ velocity."
+        ),
+        category=TemplateCategory.SHOWCASE,
+        price_idr=69000,
+        thumbnail_url="/defaults/thumbnails/paparazzi-3d-world-journey.png",
+    ),
+    SeedTemplateSpec(
+        slug="mauve-doodle-sticker-jj",
+        filename="mauve-doodle-sticker-jj.golden.json",
+        title="Mauve Doodle Frame & Kawaii Sticker JJ (9:16)",
+        description=(
+            "Template JJ kawaii 9:16 60fps berbingkai Spotify Now-Playing dark plum intro/outro, "
+            "bingkai mauve berlapis di atas wallpaper doodle 15fps + sudut sobekan gelap, "
+            "stiker doodle wajah & teks die-cut Lilita One, serta close-up 3D JJ camera ber-MotionTile."
+        ),
+        category=TemplateCategory.VELOCITY,
+        price_idr=49000,
+        thumbnail_url="/defaults/thumbnails/mauve-doodle-sticker-jj.png",
+    ),
 ]
 
 

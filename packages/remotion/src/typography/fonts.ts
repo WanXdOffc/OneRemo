@@ -27,10 +27,12 @@ import { loadFont as loadSyne } from "@remotion/google-fonts/Syne";
 import { loadFont as loadUnbounded } from "@remotion/google-fonts/Unbounded";
 
 // Handwritten, Scrapbook & Polaroid
+import { loadFont as loadAllura } from "@remotion/google-fonts/Allura";
 import { loadFont as loadCaveat } from "@remotion/google-fonts/Caveat";
 import { loadFont as loadDancingScript } from "@remotion/google-fonts/DancingScript";
 import { loadFont as loadHomemadeApple } from "@remotion/google-fonts/HomemadeApple";
 import { loadFont as loadReenieBeanie } from "@remotion/google-fonts/ReenieBeanie";
+import { loadFont as loadSacramento } from "@remotion/google-fonts/Sacramento";
 import { loadFont as loadSatisfy } from "@remotion/google-fonts/Satisfy";
 import { loadFont as loadShadowsIntoLight } from "@remotion/google-fonts/ShadowsIntoLight";
 
@@ -43,9 +45,11 @@ import { loadFont as loadSpaceMono } from "@remotion/google-fonts/SpaceMono";
 import { loadFont as loadVT323 } from "@remotion/google-fonts/VT323";
 
 // Retro Bubble & Groovy Serif
+import { loadFont as loadBagelFatOne } from "@remotion/google-fonts/BagelFatOne";
 import { loadFont as loadBerkshireSwash } from "@remotion/google-fonts/BerkshireSwash";
 import { loadFont as loadFraunces } from "@remotion/google-fonts/Fraunces";
 import { loadFont as loadFredoka } from "@remotion/google-fonts/Fredoka";
+import { loadFont as loadLilitaOne } from "@remotion/google-fonts/LilitaOne";
 import { loadFont as loadLobster } from "@remotion/google-fonts/Lobster";
 import { loadFont as loadModak } from "@remotion/google-fonts/Modak";
 import { loadFont as loadPacifico } from "@remotion/google-fonts/Pacifico";
@@ -56,6 +60,7 @@ import { loadFont as loadTitanOne } from "@remotion/google-fonts/TitanOne";
 import { loadFont as loadBangers } from "@remotion/google-fonts/Bangers";
 import { loadFont as loadBlackOpsOne } from "@remotion/google-fonts/BlackOpsOne";
 import { loadFont as loadBungee } from "@remotion/google-fonts/Bungee";
+import { loadFont as loadLuckiestGuy } from "@remotion/google-fonts/LuckiestGuy";
 import { loadFont as loadPermanentMarker } from "@remotion/google-fonts/PermanentMarker";
 import { loadFont as loadRockSalt } from "@remotion/google-fonts/RockSalt";
 import { loadFont as loadRubikMonoOne } from "@remotion/google-fonts/RubikMonoOne";
@@ -72,6 +77,7 @@ import { loadFont as loadYesevaOne } from "@remotion/google-fonts/YesevaOne";
 
 // Clean Geometric & Modern Kinetic
 import { loadFont as loadArchivo } from "@remotion/google-fonts/Archivo";
+import { loadFont as loadKanit } from "@remotion/google-fonts/Kanit";
 import { loadFont as loadLexend } from "@remotion/google-fonts/Lexend";
 import { loadFont as loadRubik } from "@remotion/google-fonts/Rubik";
 import { loadFont as loadSora } from "@remotion/google-fonts/Sora";
@@ -144,6 +150,8 @@ export const CURATED_FONT_GROUPS: readonly FontCategoryGroup[] = [
       "Homemade Apple",
       "Dancing Script",
       "Satisfy",
+      "Allura",
+      "Sacramento",
     ],
   },
   {
@@ -170,6 +178,8 @@ export const CURATED_FONT_GROUPS: readonly FontCategoryGroup[] = [
       "Fredoka",
       "Titan One",
       "Modak",
+      "Bagel Fat One",
+      "Lilita One",
     ],
   },
   {
@@ -184,6 +194,7 @@ export const CURATED_FONT_GROUPS: readonly FontCategoryGroup[] = [
       "Permanent Marker",
       "Rock Salt",
       "Special Elite",
+      "Luckiest Guy",
     ],
   },
   {
@@ -201,7 +212,7 @@ export const CURATED_FONT_GROUPS: readonly FontCategoryGroup[] = [
   {
     id: "geometric_kinetic",
     label: "Clean Geometric & Modern Kinetic",
-    fonts: ["Sora", "Archivo", "Lexend", "Rubik"],
+    fonts: ["Sora", "Archivo", "Lexend", "Rubik", "Kanit"],
   },
 ] as const;
 
@@ -243,6 +254,8 @@ const FALLBACK_STACK: Record<CuratedFont, string> = {
   "Homemade Apple": '"Homemade Apple", cursive',
   "Dancing Script": '"Dancing Script", cursive',
   Satisfy: '"Satisfy", cursive',
+  Allura: '"Allura", cursive',
+  Sacramento: '"Sacramento", cursive',
 
   // Tech, Coding, HUD & Cyber
   "JetBrains Mono": '"JetBrains Mono", ui-monospace, monospace',
@@ -261,6 +274,8 @@ const FALLBACK_STACK: Record<CuratedFont, string> = {
   Fredoka: '"Fredoka", sans-serif',
   "Titan One": '"Titan One", Impact, sans-serif',
   Modak: '"Modak", cursive',
+  "Bagel Fat One": '"Bagel Fat One", cursive',
+  "Lilita One": '"Lilita One", Impact, sans-serif',
 
   // Comic, Stamp & Impact Bold
   Bangers: '"Bangers", Impact, sans-serif',
@@ -271,6 +286,7 @@ const FALLBACK_STACK: Record<CuratedFont, string> = {
   "Permanent Marker": '"Permanent Marker", cursive',
   "Rock Salt": '"Rock Salt", cursive',
   "Special Elite": '"Special Elite", ui-monospace, monospace',
+  "Luckiest Guy": '"Luckiest Guy", Impact, sans-serif',
 
   // Expressive Serif Italic & Magazine
   Lora: '"Lora", Georgia, serif',
@@ -285,6 +301,7 @@ const FALLBACK_STACK: Record<CuratedFont, string> = {
   Archivo: '"Archivo", sans-serif',
   Lexend: '"Lexend", sans-serif',
   Rubik: '"Rubik", sans-serif',
+  Kanit: '"Kanit", sans-serif',
 };
 
 const loadedFontFamilyCache = new Map<CuratedFont, string>();
@@ -468,6 +485,18 @@ export function loadCuratedFont(font: CuratedFont): string {
           subsets: ["latin"],
         }).fontFamily;
         break;
+      case "Allura":
+        family = loadAllura("normal", {
+          weights: ["400"],
+          subsets: ["latin"],
+        }).fontFamily;
+        break;
+      case "Sacramento":
+        family = loadSacramento("normal", {
+          weights: ["400"],
+          subsets: ["latin"],
+        }).fontFamily;
+        break;
 
       // Tech, Coding, HUD & Cyber
       case "JetBrains Mono":
@@ -556,6 +585,18 @@ export function loadCuratedFont(font: CuratedFont): string {
           subsets: ["latin"],
         }).fontFamily;
         break;
+      case "Bagel Fat One":
+        family = loadBagelFatOne("normal", {
+          weights: ["400"],
+          subsets: ["latin"],
+        }).fontFamily;
+        break;
+      case "Lilita One":
+        family = loadLilitaOne("normal", {
+          weights: ["400"],
+          subsets: ["latin"],
+        }).fontFamily;
+        break;
 
       // Comic, Stamp & Impact Bold
       case "Bangers":
@@ -602,6 +643,12 @@ export function loadCuratedFont(font: CuratedFont): string {
         break;
       case "Special Elite":
         family = loadSpecialElite("normal", {
+          weights: ["400"],
+          subsets: ["latin"],
+        }).fontFamily;
+        break;
+      case "Luckiest Guy":
+        family = loadLuckiestGuy("normal", {
           weights: ["400"],
           subsets: ["latin"],
         }).fontFamily;
@@ -667,6 +714,12 @@ export function loadCuratedFont(font: CuratedFont): string {
       case "Rubik":
         family = loadRubik("normal", {
           weights: ["400", "600", "700"],
+          subsets: ["latin"],
+        }).fontFamily;
+        break;
+      case "Kanit":
+        family = loadKanit("normal", {
+          weights: ["400", "600", "700", "800"],
           subsets: ["latin"],
         }).fontFamily;
         break;

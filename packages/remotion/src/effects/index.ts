@@ -112,3 +112,34 @@ export {
   type EvaluatedCameraState,
   type EvaluatedLayerState,
 } from "./keyframeEngine";
+export {
+  evaluateJJ3DCameraAtFrame,
+  JJ3DCameraRig,
+  type JJ3DCameraRigProps,
+  type JJ3DCameraState,
+  type JJ3DChoreography,
+} from "./JJ3DCameraRig";
+export {
+  CloudTextFX,
+  VolumetricSkyBackdrop,
+  type CloudTextFXProps,
+  type VolumetricSkyBackdropProps,
+} from "./CloudTextFX";
+export {
+  CircularOrbitTextRing,
+  EyeCensorBar,
+  KawaiiFaceDoodleOverlay,
+  LetterHolePhotoMask,
+  PageCurlPhotoCard,
+  PerCharWordMorph,
+  PersistentPlayerBadgeOverlay,
+  PrismaticRainbowVignette,
+  type CircularOrbitTextRingProps,
+  type EyeCensorBarProps,
+  type KawaiiFaceDoodleOverlayProps,
+  type LetterHolePhotoMaskProps,
+  type PageCurlPhotoCardProps,
+  type PerCharWordMorphProps,
+  type PersistentPlayerBadgeOverlayProps,
+  type PrismaticRainbowVignetteProps,
+} from "./Batch01Primitives";

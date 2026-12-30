@@ -18,12 +18,16 @@ import {
   AirmailAirplaneReveal,
   AudioSpectrumStage,
   CelebrationGreetingStage,
+  CloudTypoStage,
   CodeEditorWindow,
   DeviceCameraIntro,
+  DoodleFrameStickerJj,
   DuotoneVinylCutout,
   FilmStripRoll,
   FreeformMotionCanvas,
   GlassAlbumShowcase,
+  HeavenlyParallaxCollage,
+  IgChatStory,
   IosChatNotification,
   JjMulticamVelocity,
   Kinetic3DGridStage,
@@ -33,6 +37,8 @@ import {
   NewspaperMagazineCollage,
   NotebookStampCollage,
   NotesStoryTyping,
+  OrbitalSpaceLaserStage,
+  PastelMographCutoutLyrics,
   PhoneMockupStage,
   PhotoVelocityCut,
   PolaroidTableShowcase,
@@ -41,10 +47,12 @@ import {
   PuzzleDuoStage,
   RibbonPathTypography,
   ScrapbookCollageJourney,
+  SocialUiMultiappStory,
   SplitScreenBentoBeat,
   SpotifyWrappedCard,
   SunlitMinimalTypo,
   SyncedLyricsView,
+  TapedWallWorldJourney,
   ThreeDCardCarousel,
   VhsRetroCamcorder,
   VinylTurntable,
@@ -265,6 +273,15 @@ export function applyLyricsOffsetAndSlotsToScene(
       atFrame: shiftFrame(m.atFrame, offsetFrames, 0),
     }));
     changed = true;
+  } else if (scene.module === "IG_CHAT_STORY" && hasOffset) {
+    nextProps.messages = scene.props.messages.map((m) => ({
+      ...m,
+      atFrame: shiftFrame(m.atFrame, offsetFrames, 0),
+      ...(m.reactionAtFrame !== undefined
+        ? { reactionAtFrame: shiftFrame(m.reactionAtFrame, offsetFrames, 0) }
+        : {}),
+    }));
+    changed = true;
   } else if (scene.module === "FREEFORM_MOTION_CANVAS" && hasOffset) {
     nextProps.layers = scene.props.layers.map((layer) => {
       if (layer.type !== "text" && layer.type !== "stamp_badge") {
@@ -366,6 +383,22 @@ function renderSceneModule(scene: Scene, context: SceneRenderContext): React.Rea
       return <DuotoneVinylCutout props={scene.props} context={context} />;
     case "POSTAGE_STAMP_LETTER_FINALE":
       return <PostageStampLetterFinale props={scene.props} context={context} />;
+    case "CLOUD_TYPO_STAGE":
+      return <CloudTypoStage props={scene.props} context={context} />;
+    case "IG_CHAT_STORY":
+      return <IgChatStory props={scene.props} context={context} />;
+    case "HEAVENLY_PARALLAX_COLLAGE":
+      return <HeavenlyParallaxCollage props={scene.props} context={context} />;
+    case "PASTEL_MOGRAPH_CUTOUT_LYRICS":
+      return <PastelMographCutoutLyrics props={scene.props} context={context} />;
+    case "SOCIAL_UI_MULTIAPP_STORY":
+      return <SocialUiMultiappStory props={scene.props} context={context} />;
+    case "DOODLE_FRAME_STICKER_JJ":
+      return <DoodleFrameStickerJj props={scene.props} context={context} />;
+    case "TAPED_WALL_WORLD_JOURNEY":
+      return <TapedWallWorldJourney props={scene.props} context={context} />;
+    case "ORBITAL_SPACE_LASER_STAGE":
+      return <OrbitalSpaceLaserStage props={scene.props} context={context} />;
     case "CUSTOM_FORGED_MODULE": {
       const resolvedCompiledJs =
         scene.props.compiledJs ||
@@ -481,6 +514,7 @@ export const MasterComposition: React.FC<MasterCompositionProps> = ({
       halftoneOverlay: 0,
       chromaticBeatBoost: 0,
       borderFrameStyle: "none",
+      prismaticVignette: 0,
       ...(blueprint.globalFx ?? {}),
       ...(customProps?.globalFx ?? {}),
     };
