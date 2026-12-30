@@ -282,9 +282,16 @@ function nowTimeLabel(): string {
 
 function stageOrderIndex(stage: string): number {
   if (stage === "SCRAPING") return 0;
-  if (stage === "VISION_ANALYSIS") return 1;
+  if (stage === "VISION_ANALYSIS" || stage === "VISION") return 1;
   if (stage === "GENERATING_TSX") return 2;
-  if (stage === "COMPILING_ESBUILD" || stage.startsWith("SELF_FIX_")) return 3;
+  if (
+    stage === "COMPILING_ESBUILD" ||
+    stage === "ESBUILD" ||
+    stage === "VISUAL_QA" ||
+    stage.startsWith("SELF_FIX_")
+  ) {
+    return 3;
+  }
   if (stage === "DONE") return 4;
   return -1;
 }
@@ -304,7 +311,7 @@ function buildLiveForgeBlueprint(params: {
     params.aspectRatio === "16:9" || params.aspectRatio === "1:1" ? 1080 : 1920;
   const durationInFrames = Math.max(
     60,
-    Math.min(1800, Math.round(params.durationInFrames || 240))
+    Math.min(3600, Math.round(params.durationInFrames || 240))
   );
 
   const rawPhotos = Array.isArray(params.propsSchema.photos)
@@ -620,13 +627,30 @@ export default function AdminForgePage() {
     setInlineName(mod.name);
     setSourceTsx(mod.source_tsx);
     setCompiledJs(mod.compiled_js);
-    setPropsSchema(mod.props_schema_json || DEFAULT_PROPS_SCHEMA);
+    const schemaObj = (mod.props_schema_json || DEFAULT_PROPS_SCHEMA) as Record<
+      string,
+      unknown
+    >;
+    setPropsSchema(schemaObj);
     setModuleKind(mod.module_kind);
     setCompileStatus(mod.compiled_js ? "ok" : "idle");
     setTestTexts({});
     setTestPhotos({});
-    setPreviewAudioUrl(null);
-    setPreviewDurationFrames(240);
+    const savedAudio =
+      typeof schemaObj._referenceAudioUrl === "string" &&
+      schemaObj._referenceAudioUrl.trim()
+        ? schemaObj._referenceAudioUrl
+        : null;
+    const savedFrames =
+      typeof schemaObj._referenceDurationFrames === "number" &&
+      schemaObj._referenceDurationFrames >= 60
+        ? schemaObj._referenceDurationFrames
+        : 240;
+    setPreviewAudioUrl(savedAudio);
+    setPreviewDurationFrames(savedFrames);
+    if (savedAudio) {
+      setIsMuted(false);
+    }
     setStoreTitle(mod.name);
     setStoreDesc(mod.description);
     setSwitcherOpen(false);
@@ -1543,10 +1567,26 @@ export default function AdminForgePage() {
                         )}
                         {msg.job.audio_url && (
                           <span className="border border-emerald-500/40 bg-emerald-500/10 px-1.5 py-0.5 text-emerald-300">
-                            AUDIO SYNCED
+                            AUDIO SYNCED ({(msg.job.duration_in_frames / 60).toFixed(1)}s)
+                          </span>
+                        )}
+                        {msg.job.qa_report && (
+                          <span className="border border-sky-400/40 bg-sky-400/10 px-1.5 py-0.5 text-sky-300">
+                            QA {msg.job.qa_report.score ?? "-"}/10
+                            {msg.job.qa_report.revised ? " · REVISED" : ""}
                           </span>
                         )}
                       </div>
+
+                      {/* Vision Deconstruction Summary Proof */}
+                      {msg.job.vision_summary && (
+                        <div className="border border-[#E6FF2A]/35 bg-[#E6FF2A]/[0.06] p-2.5 font-mono text-[10px] leading-relaxed text-[#E6FF2A]">
+                          <span className="font-bold">[VISION] </span>
+                          <span className="text-[#F4F5F7]">
+                            {msg.job.vision_summary}
+                          </span>
+                        </div>
+                      )}
 
                       {/* Live Progress Log */}
                       {msg.job.progress_log.length > 0 && (

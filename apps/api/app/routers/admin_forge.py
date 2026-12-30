@@ -57,6 +57,11 @@ from app.services.recipe_memory import (
     sanitize_recipe_payload,
 )
 from app.services.storage import get_storage_provider
+from app.services.tiktok_scraper import (
+    ScrapedMedia,
+    cleanup_scrape_dir,
+    scrape_reference_video,
+)
 
 router = APIRouter(prefix="/api/admin/forge", tags=["Admin AI Code Forge"])
 runtime_router = APIRouter(
@@ -85,6 +90,8 @@ class ForgeJobState:
     error_message: Optional[str] = None
     audio_url: Optional[str] = None
     duration_in_frames: int = 240
+    vision_summary: Optional[str] = None
+    qa_report: Optional[dict[str, Any]] = None
     preview_frames: list[dict[str, Any]] = field(default_factory=list)
     module: Optional[dict[str, Any]] = None
     created_at: str = field(
@@ -120,6 +127,8 @@ class ForgeJobState:
             "error_message": self.error_message,
             "audio_url": self.audio_url,
             "duration_in_frames": self.duration_in_frames,
+            "vision_summary": self.vision_summary,
+            "qa_report": self.qa_report,
             "preview_frames": list(self.preview_frames),
             "module": self.module,
             "created_at": self.created_at,
@@ -284,56 +293,92 @@ async def _ensure_unique_slug(
         suffix += 1
 
 
-async def _resolve_reference_video_path(
+async def _scrape_reference_strict(
     db: AsyncSession,
+    *,
+    job: ForgeJobState,
     video_url: Optional[str],
     uploaded_video_asset_id: Optional[UUID],
-    job: Optional[ForgeJobState] = None,
-) -> Optional[Path]:
-    """Optionally locate uploaded reference video asset or download TikTok URL for Forge observation."""
-    if uploaded_video_asset_id is not None:
-        if job:
-            job.push("SCRAPING", 10, "Memuat video MP4 referensi yang diunggah...")
+) -> Optional[ScrapedMedia]:
+    """
+    STRICT reference acquisition via `scrape_reference_video` (`app.services.tiktok_scraper`).
+    NEVER silently skips when `video_url` or `uploaded_video_asset_id` is provided!
+    Raises an actionable RuntimeError so the job immediately halts as FAILED.
+    """
+    has_asset = uploaded_video_asset_id is not None
+    cleaned_url = (video_url or "").strip()
+    has_url = bool(cleaned_url)
+
+    if not has_asset and not has_url:
+        return None
+
+    scrape_job_key = f"forge_{job.job_id[:12]}"
+
+    if has_asset:
+        job.push("SCRAPING", 10, "Membaca video MP4 referensi & mengekstrak audio permanen...")
         asset_res = await db.execute(
             select(UserAsset).where(UserAsset.id == uploaded_video_asset_id)
         )
         asset = asset_res.scalar_one_or_none()
-        if asset and asset.storage_key:
-            candidate = settings.resolved_local_storage_path / asset.storage_key
-            if candidate.is_file():
-                if job:
-                    job.push("SCRAPING", 18, f"Video MP4 siap: {asset.original_name}")
-                return candidate
-
-    if video_url and video_url.strip().startswith(("http://", "https://")):
-        if job:
-            job.push("SCRAPING", 10, "Mengunduh video referensi dari URL (yt-dlp)...")
+        if asset is None or not asset.storage_key:
+            raise RuntimeError(
+                "Aset video MP4 referensi tidak ditemukan di database. Silakan unggah ulang MP4."
+            )
+        candidate = (settings.resolved_local_storage_path / asset.storage_key).resolve()
+        if not candidate.is_file():
+            raise RuntimeError(
+                f"File MP4 referensi tidak ditemukan di storage lokal ({asset.original_name}). Silakan unggah ulang."
+            )
         try:
-            from app.services.tiktok_scraper import download_tiktok_video
-
-            job_dir = (
-                settings.resolved_local_storage_path
-                / "temp_scrape"
-                / f"forge_ref_{uuid.uuid4().hex[:10]}"
-            )
-            job_dir.mkdir(parents=True, exist_ok=True)
-            dl = await asyncio.wait_for(
-                download_tiktok_video(video_url.strip(), job_dir),
-                timeout=35.0,
-            )
-            if dl and getattr(dl, "video_path", None) and Path(dl.video_path).is_file():
-                if job:
-                    job.push("SCRAPING", 18, "Video referensi berhasil diunduh.")
-                return Path(dl.video_path)
+            scraped = await scrape_reference_video(scrape_job_key, str(candidate))
         except Exception as exc:
-            if job:
-                job.push(
-                    "SCRAPING",
-                    18,
-                    f"Unduh referensi dilewati ({type(exc).__name__}: {str(exc)[:140]}), lanjut dari prompt.",
-                )
+            raise RuntimeError(
+                f"Gagal memproses file MP4 referensi ({asset.original_name}): {exc}"
+            ) from exc
+        job.push(
+            "SCRAPING",
+            18,
+            f"Video MP4 referensi siap: {asset.original_name}"
+            + (
+                " · audio permanen terekstrak."
+                if scraped.public_audio_url
+                else " (tanpa track audio)."
+            ),
+        )
+        return scraped
 
-    return None
+    # TikTok / URL reference
+    if not cleaned_url.startswith(("http://", "https://")):
+        raise RuntimeError(
+            "URL video referensi tidak valid (harus diawali http:// atau https://). Silakan periksa link atau upload MP4 lokal."
+        )
+
+    job.push("SCRAPING", 10, f"Mengunduh video referensi dari URL ({cleaned_url[:64]}) via yt-dlp...")
+    try:
+        scraped = await asyncio.wait_for(
+            scrape_reference_video(scrape_job_key, cleaned_url),
+            timeout=50.0,
+        )
+    except asyncio.TimeoutError as exc:
+        raise RuntimeError(
+            "Gagal mengunduh link TikTok: timeout melebihi 50 detik. Silakan coba upload MP4 lokal."
+        ) from exc
+    except Exception as exc:
+        raise RuntimeError(
+            f"Gagal mengunduh link TikTok: {exc}. Silakan coba upload MP4 lokal."
+        ) from exc
+
+    job.push(
+        "SCRAPING",
+        18,
+        f'Video berhasil diunduh: "{scraped.source_title[:50]}"'
+        + (
+            " · audio permanen tersimpan."
+            if scraped.public_audio_url
+            else " (tanpa track audio)."
+        ),
+    )
+    return scraped
 
 
 # =============================================================================
@@ -348,6 +393,7 @@ async def _execute_forge_job(
     admin_id: UUID,
     app_instance: Any,
 ) -> None:
+    scraped_media: Optional[ScrapedMedia] = None
     try:
         async with _open_bg_db(app_instance) as db:
             existing_row: Optional[CustomModule] = None
@@ -375,15 +421,19 @@ async def _execute_forge_job(
                     "props_schema_json": existing_row.props_schema_json,
                 }
 
-            ref_video = await _resolve_reference_video_path(
-                db, body.video_url, body.uploaded_video_asset_id, job=job
+            # STRICT: fails fast if video_url / uploaded_video_asset_id cannot be scraped/read!
+            scraped_media = await _scrape_reference_strict(
+                db,
+                job=job,
+                video_url=body.video_url,
+                uploaded_video_asset_id=body.uploaded_video_asset_id,
             )
 
             gen = await generate_or_iterate_forged_module(
                 prompt=body.prompt,
                 module_kind=body.module_kind,
                 aspect_ratio=body.aspect_ratio,
-                reference_video_path=ref_video,
+                scraped_media=scraped_media,
                 existing_module=existing_dict,
                 render_previews=body.render_previews,
                 max_fix_attempts=3,
@@ -393,6 +443,8 @@ async def _execute_forge_job(
             job.fix_attempts = int(gen.get("fix_attempts") or 1)
             job.audio_url = gen.get("audio_url")
             job.duration_in_frames = int(gen.get("duration_in_frames") or 240)
+            job.vision_summary = gen.get("vision_summary")
+            job.qa_report = gen.get("qa_report")
 
             if not gen.get("ok"):
                 err_list = [str(e) for e in (gen.get("errors") or [])]
@@ -495,12 +547,15 @@ async def _execute_forge_job(
                 f'Modul "{mod.slug}" v{mod.version} siap diputar 60fps ({job.compile_ms}ms).',
             )
     except Exception as exc:
-        msg = f"{type(exc).__name__}: {str(exc)[:500]}"
+        msg = str(exc)[:600] if isinstance(exc, RuntimeError) else f"{type(exc).__name__}: {str(exc)[:500]}"
         job.status = "FAILED"
         job.stage = "FAILED"
         job.error_message = msg
         job.errors = [msg]
         job.push("FAILED", 100, msg)
+    finally:
+        if scraped_media is not None:
+            cleanup_scrape_dir(scraped_media.scrape_dir)
 
 
 def _enqueue_forge_job(

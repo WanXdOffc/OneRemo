@@ -600,6 +600,13 @@ export interface ForgeJobResponse {
   error_message: string | null;
   audio_url: string | null;
   duration_in_frames: number;
+  vision_summary?: string | null;
+  qa_report?: {
+    passed?: boolean;
+    score?: number;
+    issues?: string[];
+    revised?: boolean;
+  } | null;
   preview_frames: ForgePreviewFrame[];
   module: CustomModuleItem | null;
   created_at: string;

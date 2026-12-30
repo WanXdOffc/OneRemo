@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import asyncio
+import subprocess
 import uuid
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from typing import Any
 
 from httpx import ASGITransport, AsyncClient
@@ -19,17 +21,25 @@ from app.core.security import create_access_token
 from app.main import app
 from app.models import (
     AIMotionRecipe,
+    AssetFileType,
+    AssetRole,
     CustomModule,
+    CustomModuleKind,
     CustomModuleStatus,
     PlanType,
     RecipeStatus,
     Template,
     TemplateStatus,
     User,
+    UserAsset,
     UserRole,
 )
 from app.services import catalog_registry
-from app.services.forge_service import _run_local_node_forge_compile
+from app.services.forge_service import (
+    _run_local_node_forge_compile,
+    compute_forge_target_duration_frames,
+)
+from app.services.tiktok_scraper import resolve_media_binary
 
 
 @compiles(JSONB, "sqlite")
@@ -228,22 +238,106 @@ def test_forge_e2e_rbac_generate_iterate_edit_promote_and_runtime_bundle(monkeyp
             mod_id = mod["id"]
             mod_slug = mod["slug"]
 
-            # 3b. Async Job + Polling with TikTok reference URL (gracefully handles scrape + finishes DONE)
-            r_tiktok = await client.post(
+            # 3b. STRICT NO-SILENT-SKIP: Unreachable TikTok URL MUST FAIL immediately (never blind DONE)
+            r_bad_tiktok = await client.post(
                 "/api/admin/forge/generate",
                 headers=_auth_headers(admin_u),
                 json={
                     "prompt": "Kinetic neon beat lyrics synced to reference",
                     "module_kind": "SCENE_MODULE",
                     "aspect_ratio": "1:1",
-                    "video_url": "https://www.tiktok.com/@demo/video/1234567890",
+                    "video_url": "https://www.tiktok.com/@invalid_nonexistent_user/video/0000000000",
                     "render_previews": False,
                 },
             )
-            assert r_tiktok.status_code == 202, r_tiktok.text
-            done_tiktok = await _poll_until_done(r_tiktok.json()["job_id"])
-            assert done_tiktok["status"] == "DONE", done_tiktok
-            assert any("SCRAPING" in line for line in done_tiktok["progress_log"])
+            assert r_bad_tiktok.status_code == 202, r_bad_tiktok.text
+            failed_tiktok = await _poll_until_done(r_bad_tiktok.json()["job_id"])
+            assert failed_tiktok["status"] == "FAILED", failed_tiktok
+            assert "Gagal mengunduh link TikTok" in (failed_tiktok["error_message"] or "")
+            assert failed_tiktok["module"] is None
+
+            # 3c. REAL LOCAL MP4 REFERENCE PIPELINE: [SCRAPING] + [VISION] + [ESBUILD] + Audio Sync + Cleanup
+            ffmpeg_bin = resolve_media_binary("ffmpeg")
+            uploads_dir = settings.resolved_local_storage_path / "uploads" / "forge_test"
+            uploads_dir.mkdir(parents=True, exist_ok=True)
+            ref_mp4_name = f"ref_cloud_{uuid.uuid4().hex[:8]}.mp4"
+            ref_mp4_path = uploads_dir / ref_mp4_name
+            proc = subprocess.run(
+                [
+                    ffmpeg_bin,
+                    "-y",
+                    "-f",
+                    "lavfi",
+                    "-i",
+                    "color=c=0x8EC5FC:s=540x960:r=30:d=3.5",
+                    "-f",
+                    "lavfi",
+                    "-i",
+                    "sine=frequency=440:duration=3.5",
+                    "-c:v",
+                    "libx264",
+                    "-pix_fmt",
+                    "yuv420p",
+                    "-c:a",
+                    "aac",
+                    "-shortest",
+                    str(ref_mp4_path),
+                ],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=True,
+            )
+            assert proc.returncode == 0 and ref_mp4_path.is_file()
+
+            rel_key = ref_mp4_path.relative_to(settings.resolved_local_storage_path).as_posix()
+            ref_asset = UserAsset(
+                id=uuid.uuid4(),
+                user_id=admin_u.id,
+                file_type=AssetFileType.VIDEO,
+                role=AssetRole.BACKGROUND,
+                original_name=ref_mp4_name,
+                storage_key=rel_key,
+                public_url=f"{settings.public_storage_base_url.rstrip('/')}/{rel_key}",
+            )
+            sync_sess.add(ref_asset)
+            sync_sess.commit()
+
+            try:
+                r_mp4 = await client.post(
+                    "/api/admin/forge/generate",
+                    headers=_auth_headers(admin_u),
+                    json={
+                        "prompt": "Efek teks awan fluffy putih lembut di langit pastel",
+                        "module_kind": "SCENE_MODULE",
+                        "aspect_ratio": "9:16",
+                        "uploaded_video_asset_id": str(ref_asset.id),
+                        "render_previews": False,
+                    },
+                )
+                assert r_mp4.status_code == 202, r_mp4.text
+                mp4_job_id = r_mp4.json()["job_id"]
+                done_mp4 = await _poll_until_done(mp4_job_id)
+                assert done_mp4["status"] == "DONE", done_mp4
+                assert any("[SCRAPING]" in line for line in done_mp4["progress_log"])
+                assert any("[VISION]" in line for line in done_mp4["progress_log"])
+                assert any("[ESBUILD]" in line for line in done_mp4["progress_log"])
+                assert done_mp4["vision_summary"] is not None
+                assert done_mp4["audio_url"] is not None
+                assert 180 <= done_mp4["duration_in_frames"] <= 240  # ~3.5s @ 60fps
+
+                # Verify temp_scrape dir was cleaned up in `finally` while permanent audio remains
+                temp_dir = settings.resolved_local_storage_path / "temp_scrape" / f"forge_{mp4_job_id[:12]}"
+                assert not temp_dir.exists()
+                audio_rel = done_mp4["audio_url"].split("/storage/", 1)[1]
+                saved_audio_file = settings.resolved_local_storage_path / audio_rel
+                assert saved_audio_file.is_file()
+                saved_audio_file.unlink(missing_ok=True)
+            finally:
+                ref_mp4_path.unlink(missing_ok=True)
+
+            # Duration policy check: Scene Module capped at 15s (900f), Full Template keeps full duration
+            assert compute_forge_target_duration_frames(22.0, CustomModuleKind.SCENE_MODULE) == 900
+            assert compute_forge_target_duration_frames(22.0, CustomModuleKind.FULL_TEMPLATE) == 1320
 
             # 4. Admin iterates on existing module via Async Job + Polling -> version increments to 2
             r_iter = await client.post(
