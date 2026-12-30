@@ -1,6 +1,2 @@
-07:28:21: Starting worker for 2 functions: run_ai_generate_job, cron:cleanup_expired_storage
-07:28:22: redis_version=8.4.0 mem_usage=606.000B clients_connected=1 db_keys=11
-08:00:00:   1.13s → cron:cleanup_expired_storage()
-08:00:06: recording health: Dec-30 08:00:06 j_complete=0 j_failed=0 j_retried=0 j_ongoing=1 queued=1
-08:00:08:   7.74s ← cron:cleanup_expired_storage ● {'removed_renders': 2, 'recovered_stale_jobs': 0}
-08:00:16: recording health: Dec-30 08:00:16 j_complete=1 j_failed=0 j_retried=0 j_ongoing=0 queued=0
+09:09:18: Starting worker for 2 functions: run_ai_generate_job, cron:cleanup_expired_storage
+09:09:18: redis_version=8.4.0 mem_usage=831.000B clients_connected=1 db_keys=13

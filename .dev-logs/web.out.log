@@ -7,44 +7,28 @@
    - Network:      http://192.168.1.21:3000
 
  ✓ Starting...
- ✓ Ready in 4.5s
- ○ Compiling /admin/forge ...
- ✓ Compiled /admin/forge in 11.5s (1960 modules)
- GET /admin/forge 200 in 13552ms
- ✓ Compiled in 1904ms (914 modules)
- ✓ Compiled in 306ms (900 modules)
+ ✓ Ready in 4.6s
+ ○ Compiling /admin ...
+ ✓ Compiled /admin in 8.7s (1702 modules)
+ ✓ Compiled in 1488ms (785 modules)
+ GET /admin 200 in 10314ms
+ ✓ Compiled in 206ms (771 modules)
+ GET /admin 200 in 150ms
+ ○ Compiling /admin/catalog ...
+ ✓ Compiled /admin/catalog in 1614ms (1701 modules)
+ GET /admin/catalog 200 in 1916ms
  ○ Compiling / ...
- ✓ Compiled / in 3.2s (2069 modules)
- GET / 200 in 4297ms
- GET /admin/forge 200 in 506ms
- GET / 200 in 159ms
- ✓ Compiled in 1531ms (2083 modules)
- GET /admin/forge 200 in 364ms
- ✓ Compiled in 3.7s (2093 modules)
- GET /admin/forge 200 in 2193ms
- GET /admin/forge 200 in 2763ms
- ✓ Compiled in 2.1s (2093 modules)
- GET /admin/forge 200 in 417ms
- ✓ Compiled in 3.1s (2093 modules)
- GET /admin/forge 200 in 1671ms
- GET /admin/forge 200 in 3081ms
- GET /admin/forge 200 in 195ms
- GET /admin/forge 200 in 113ms
- ✓ Compiled in 3.7s (2105 modules)
- ✓ Compiled in 967ms (986 modules)
- GET /admin/forge 200 in 679ms
- GET /admin/forge 200 in 72ms
- ✓ Compiled in 3s (2097 modules)
- ✓ Compiled in 1449ms (2097 modules)
- ✓ Compiled in 2.6s (2113 modules)
- ✓ Compiled in 874ms (2113 modules)
- ✓ Compiled in 833ms (2113 modules)
- ✓ Compiled in 855ms (2113 modules)
- ✓ Compiled in 1307ms (2113 modules)
- ✓ Compiled in 1365ms (997 modules)
- GET /admin/forge 200 in 430ms
- ✓ Compiled in 2.7s (2113 modules)
- GET /admin/forge 200 in 367ms
- ✓ Compiled in 663ms (2113 modules)
- ✓ Compiled in 2.4s (2127 modules)
- GET /admin/forge 200 in 314ms
+ ✓ Compiled / in 3.9s (2102 modules)
+ GET / 200 in 4864ms
+ GET / 200 in 123ms
+ GET / 200 in 63ms
+ ○ Compiling /store/[slug] ...
+ ✓ Compiled /store/[slug] in 1845ms (2123 modules)
+ GET /store/pastel-mograph-cutout 200 in 3870ms
+ GET /store/pastel-mograph-cutout 200 in 84ms
+ GET /store/pastel-mograph-cutout 200 in 61ms
+ ○ Compiling /store ...
+ ✓ Compiled /store in 1256ms (2138 modules)
+ GET /store 200 in 1519ms
+ GET /store/volumetric-cloud-heaven 200 in 121ms
+ GET /store 200 in 54ms
